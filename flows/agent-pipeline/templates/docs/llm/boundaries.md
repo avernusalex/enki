@@ -1,0 +1,55 @@
+# Agent boundaries
+
+Per-agent path scopes и протокол enforcement.
+
+---
+
+## Allowed / Forbidden paths
+
+| Агент | Может писать (Edit/Write) | Запрещено писать | Read везде | Bash |
+|-------|---------------------------|-------------------|------------|------|
+| Coordinator | везде (обычно делегирует) | — | да | да |
+| Planner | — | весь репо | да | read-only |
+| Architect | `docs/llm/decisions/**` | весь src/tests/deploy | да | read-only |
+| Test-writer | `tests/**` | `src/**`, `deploy/**`, `docs/**` | да | test runners |
+| Developer | `src/**`, `pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock` | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
+| Reviewer | — | весь репо | да | read-only |
+| Fixer | только то, что назвал Reviewer (явный список от Coordinator) | всё остальное | да | dev + test runners |
+| DevOps | `deploy/**`, `k8s/**`, `helm/**`, `docs/cluster/**` | `src/**`, `tests/**`, `docs/llm/**` | да | kubectl, helm, kustomize, docker, git |
+| Validator | — | весь репо | да | test runners, linters, typecheckers |
+
+---
+
+## Enforcement (post-hoc)
+
+После возврата каждого агента Coordinator выполняет:
+
+```bash
+git status --porcelain
+git diff --name-only HEAD
+```
+
+Сверяет с allowed-list агента.
+
+**Нарушение → реакция:**
+
+1. **Первое нарушение** — Coordinator делает `git checkout -- <out-of-scope-files>` (для tracked) или `rm` (для new), и возвращает агенту сообщение: «Ты тронул `<X>`, что вне твоего scope `<Y>`. Откатил. Сделай задачу заново только в [allowed paths]».
+2. **Второе нарушение того же агента в той же задаче** — fail, эскалация пользователю.
+
+---
+
+## Hard prohibitions (для всех агентов кроме Coordinator)
+
+- Никогда не делать `git push`, `git reset --hard`, `git checkout -- <чужие-файлы>` — право Coordinator'а.
+- Никогда не запускать `kubectl apply / delete / scale / patch / replace` — право DevOps.
+- Никогда не использовать `--no-verify`, `--no-edit`, `--force` без явного разрешения пользователя.
+- Никогда не модифицировать `AGENTS.md`, `CLAUDE.md`, `.claude/agents/**`, `.opencode/agents/**`, `docs/llm/pipeline.md`, `docs/llm/boundaries.md` — изменения правил pipeline только по явному запросу пользователя. При изменении агента — обязательно обновлять и `.claude/agents/<name>.md`, и `.opencode/agents/<name>.md` синхронно (см. `pipeline.md` → Поддержание parity).
+- Никогда не коммитить и не пушить от себя — это право Coordinator'а после явного approve.
+
+---
+
+## Приоритет правил
+
+Hard rule №1 из `AGENTS.md` («не фантазировать») **перевешивает любые scope-правила**. Лучше вернуть `CLARIFICATION REQUIRED`, чем «угадаю в рамках scope».
+
+Если внутри scope не хватает данных для уверенного решения — это clarification, не «допишу как смогу».
