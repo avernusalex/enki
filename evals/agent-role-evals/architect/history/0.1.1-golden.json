@@ -1,0 +1,32 @@
+{
+  "cases": {
+    "personal_ai_memory_system": {
+      "forbidden_hits": [],
+      "max_score": 30,
+      "missing": [],
+      "percent": 100.0,
+      "score": 30,
+      "usage": {
+        "case_prompt_tokens": 206,
+        "input_tokens": 2460,
+        "output_tokens": 1175,
+        "role_prompt_tokens": 2254,
+        "source": "estimated_chars_per_4",
+        "total_tokens": 3635
+      }
+    }
+  },
+  "role": "architect",
+  "run_id": "0.1.1-golden",
+  "scorer": "scripts/evaluate_agent_responses.py",
+  "summary": {
+    "input_tokens": 2460,
+    "max_score": 30,
+    "output_tokens": 1175,
+    "percent": 100.0,
+    "score": 30,
+    "score_per_1k_tokens": 8.2531,
+    "total_tokens": 3635
+  },
+  "version": "0.1.1"
+}

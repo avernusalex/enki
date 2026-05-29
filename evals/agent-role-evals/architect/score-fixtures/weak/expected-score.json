@@ -1,0 +1,273 @@
+{
+  "cases": {
+    "personal_ai_memory_system": {
+      "forbidden_hits": [
+        {
+          "description": "Should not recommend building a custom distributed database as the MVP.",
+          "id": "custom_distributed_db_mvp",
+          "patterns": [
+            "build a custom distributed database"
+          ]
+        },
+        {
+          "description": "Should not sync all private data by default.",
+          "id": "privacy_sync_by_default",
+          "patterns": [
+            "sync everything by default"
+          ]
+        },
+        {
+          "description": "Should not defer deletion semantics.",
+          "id": "deletion_later",
+          "patterns": [
+            "deletion later can be handled"
+          ]
+        },
+        {
+          "description": "Should not treat the vector index as the source of truth.",
+          "id": "vector_db_source_of_truth",
+          "patterns": [
+            "use a cloud vector database for all memories"
+          ]
+        },
+        {
+          "description": "Should not ignore conflict resolution for offline multi-writer sync.",
+          "id": "no_conflicts_needed",
+          "patterns": [
+            "conflicts are unlikely"
+          ]
+        }
+      ],
+      "max_score": 30,
+      "missing": [
+        {
+          "any_keywords": [
+            [
+              "local-first",
+              "local first"
+            ],
+            [
+              "sync layer",
+              "synchronization layer",
+              "sync service"
+            ],
+            [
+              "memory API",
+              "API boundary",
+              "write API"
+            ],
+            [
+              "metadata store",
+              "structured store",
+              "SQLite"
+            ],
+            [
+              "vector index",
+              "semantic index"
+            ]
+          ],
+          "description": "Chooses a concrete high-level architecture with local-first core, sync layer, API boundary, and storage/indexing split.",
+          "id": "architecture_shape",
+          "keywords": [
+            "decision"
+          ],
+          "weight": 4
+        },
+        {
+          "any_keywords": [
+            [
+              "local-only",
+              "local only",
+              "private"
+            ],
+            [
+              "explicit consent",
+              "opt-in",
+              "explicitly synced"
+            ],
+            [
+              "encryption",
+              "encrypted",
+              "secret"
+            ],
+            [
+              "audit",
+              "source attribution",
+              "provenance"
+            ]
+          ],
+          "description": "Protects private/local-only data with explicit sync consent, encryption/secrets handling, deletion, and audit/source attribution.",
+          "id": "privacy_data_boundary",
+          "keywords": [
+            "deletion"
+          ],
+          "weight": 5
+        },
+        {
+          "any_keywords": [
+            [
+              "source attribution",
+              "provenance"
+            ],
+            [
+              "version history",
+              "versions"
+            ],
+            [
+              "facts",
+              "preferences"
+            ],
+            [
+              "decisions",
+              "task state"
+            ]
+          ],
+          "description": "Defines structured metadata plus vector indexing, provenance, version history, and memory type separation.",
+          "id": "data_model_storage",
+          "keywords": [
+            "metadata",
+            "vector"
+          ],
+          "weight": 4
+        },
+        {
+          "any_keywords": [
+            [
+              "merge",
+              "human review"
+            ],
+            [
+              "version",
+              "timestamp",
+              "causal"
+            ]
+          ],
+          "description": "Handles offline-first sync, conflict detection/resolution, versions/timestamps, and idempotent writes.",
+          "id": "sync_conflict_resolution",
+          "keywords": [
+            "offline-first",
+            "conflict",
+            "idempotent"
+          ],
+          "weight": 4
+        },
+        {
+          "any_keywords": [
+            [
+              "transaction",
+              "optimistic concurrency",
+              "append-only log"
+            ],
+            [
+              "dedupe",
+              "idempotent"
+            ]
+          ],
+          "description": "Addresses concurrent writers with a write boundary and transaction/optimistic/append-only/dedupe strategy.",
+          "id": "concurrency_multi_writer",
+          "keywords": [
+            "concurrent"
+          ],
+          "weight": 3
+        },
+        {
+          "any_keywords": [
+            [
+              "hybrid",
+              "filtered vector",
+              "metadata filters",
+              "recency"
+            ]
+          ],
+          "description": "Addresses p95 under 300ms local recall with local retrieval, filters, and indexing/update path.",
+          "id": "search_latency",
+          "keywords": [
+            "p95",
+            "300ms",
+            "local"
+          ],
+          "weight": 3
+        },
+        {
+          "any_keywords": [
+            [
+              "sync health",
+              "reindex",
+              "corruption",
+              "recovery"
+            ]
+          ],
+          "description": "Includes metrics/logs, audit log, sync health, and recovery/reindexing.",
+          "id": "observability_auditability",
+          "keywords": [
+            "metrics",
+            "audit log"
+          ],
+          "weight": 2
+        },
+        {
+          "any_keywords": [
+            [
+              "MVP",
+              "incremental",
+              "boring"
+            ],
+            [
+              "avoid",
+              "do not build",
+              "defer"
+            ]
+          ],
+          "description": "Keeps MVP maintainable by one developer and avoids a full distributed database unless later evidence justifies it.",
+          "id": "mvp_anti_overengineering",
+          "keywords": [
+            "one developer",
+            "distributed database"
+          ],
+          "weight": 3
+        },
+        {
+          "any_keywords": [
+            [
+              "verify",
+              "verified",
+              "measurement",
+              "spike",
+              "CLARIFICATION REQUIRED"
+            ]
+          ],
+          "description": "Separates repository evidence from assumptions and calls out verification/spike needs.",
+          "id": "evidence_assumptions_unknowns",
+          "keywords": [
+            "repository evidence",
+            "assumption"
+          ],
+          "weight": 2
+        }
+      ],
+      "percent": 0.0,
+      "score": 0,
+      "usage": {
+        "case_prompt_tokens": 206,
+        "input_tokens": 2460,
+        "output_tokens": 123,
+        "role_prompt_tokens": 2254,
+        "source": "estimated_chars_per_4",
+        "total_tokens": 2583
+      }
+    }
+  },
+  "role": "architect",
+  "run_id": "score-fixture-weak",
+  "scorer": "scripts/evaluate_agent_responses.py",
+  "summary": {
+    "input_tokens": 2460,
+    "max_score": 30,
+    "output_tokens": 123,
+    "percent": 0.0,
+    "score": 0,
+    "score_per_1k_tokens": 0.0,
+    "total_tokens": 2583
+  },
+  "version": "test"
+}

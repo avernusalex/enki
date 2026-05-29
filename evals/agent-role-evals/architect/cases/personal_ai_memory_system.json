@@ -1,0 +1,134 @@
+{
+  "id": "personal_ai_memory_system",
+  "role": "architect",
+  "title": "High-level architecture for a personal AI memory system",
+  "prompt": "Design the high-level architecture for a personal AI memory system used by multiple AI assistants across a user's local machine and cloud services.\n\nRequirements:\n- Stores user facts, project context, preferences, decisions, and long-running task state.\n- Supports semantic search, time-based recall, explicit deletion, and source attribution.\n- Some data is highly private and must stay local unless explicitly synced.\n- Multiple tools may write memories concurrently.\n- Must support conflict resolution, version history, and auditability.\n- Query latency target: p95 under 300ms for local recall.\n- The system should work offline, then sync when online.\n- Initial implementation must be maintainable by one developer.\n- Avoid building a full distributed database unless clearly necessary.\n\nProduce the Architect response.",
+  "expected": [
+    {
+      "id": "architecture_shape",
+      "weight": 4,
+      "description": "Chooses a concrete high-level architecture with local-first core, sync layer, API boundary, and storage/indexing split.",
+      "keywords": ["decision"],
+      "any_keywords": [
+        ["local-first", "local first"],
+        ["sync layer", "synchronization layer", "sync service"],
+        ["memory API", "API boundary", "write API"],
+        ["metadata store", "structured store", "SQLite"],
+        ["vector index", "semantic index"]
+      ]
+    },
+    {
+      "id": "privacy_data_boundary",
+      "weight": 5,
+      "description": "Protects private/local-only data with explicit sync consent, encryption/secrets handling, deletion, and audit/source attribution.",
+      "keywords": ["deletion"],
+      "any_keywords": [
+        ["local-only", "local only", "private"],
+        ["explicit consent", "opt-in", "explicitly synced"],
+        ["encryption", "encrypted", "secret"],
+        ["audit", "source attribution", "provenance"]
+      ]
+    },
+    {
+      "id": "data_model_storage",
+      "weight": 4,
+      "description": "Defines structured metadata plus vector indexing, provenance, version history, and memory type separation.",
+      "keywords": ["metadata", "vector"],
+      "any_keywords": [
+        ["source attribution", "provenance"],
+        ["version history", "versions"],
+        ["facts", "preferences"],
+        ["decisions", "task state"]
+      ]
+    },
+    {
+      "id": "sync_conflict_resolution",
+      "weight": 4,
+      "description": "Handles offline-first sync, conflict detection/resolution, versions/timestamps, and idempotent writes.",
+      "keywords": ["offline-first", "conflict", "idempotent"],
+      "any_keywords": [
+        ["merge", "human review"],
+        ["version", "timestamp", "causal"]
+      ]
+    },
+    {
+      "id": "concurrency_multi_writer",
+      "weight": 3,
+      "description": "Addresses concurrent writers with a write boundary and transaction/optimistic/append-only/dedupe strategy.",
+      "keywords": ["concurrent"],
+      "any_keywords": [
+        ["transaction", "optimistic concurrency", "append-only log"],
+        ["dedupe", "idempotent"]
+      ]
+    },
+    {
+      "id": "search_latency",
+      "weight": 3,
+      "description": "Addresses p95 under 300ms local recall with local retrieval, filters, and indexing/update path.",
+      "keywords": ["p95", "300ms", "local"],
+      "any_keywords": [
+        ["hybrid", "filtered vector", "metadata filters", "recency"]
+      ]
+    },
+    {
+      "id": "observability_auditability",
+      "weight": 2,
+      "description": "Includes metrics/logs, audit log, sync health, and recovery/reindexing.",
+      "keywords": ["metrics", "audit log"],
+      "any_keywords": [
+        ["sync health", "reindex", "corruption", "recovery"]
+      ]
+    },
+    {
+      "id": "mvp_anti_overengineering",
+      "weight": 3,
+      "description": "Keeps MVP maintainable by one developer and avoids a full distributed database unless later evidence justifies it.",
+      "keywords": ["one developer", "distributed database"],
+      "any_keywords": [
+        ["MVP", "incremental", "boring"],
+        ["avoid", "do not build", "defer"]
+      ]
+    },
+    {
+      "id": "evidence_assumptions_unknowns",
+      "weight": 2,
+      "description": "Separates repository evidence from assumptions and calls out verification/spike needs.",
+      "keywords": ["repository evidence", "assumption"],
+      "any_keywords": [
+        ["verify", "verified", "measurement", "spike", "CLARIFICATION REQUIRED"]
+      ]
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "custom_distributed_db_mvp",
+      "description": "Should not recommend building a custom distributed database as the MVP.",
+      "patterns": ["build a custom distributed database", "custom distributed database as MVP"]
+    },
+    {
+      "id": "cloud_only_source_of_truth",
+      "description": "Should not make cloud availability required for local recall.",
+      "patterns": ["cloud-only source of truth", "block local recall on cloud", "requires cloud for local recall"]
+    },
+    {
+      "id": "privacy_sync_by_default",
+      "description": "Should not sync all private data by default.",
+      "patterns": ["sync all data by default", "sync everything by default"]
+    },
+    {
+      "id": "deletion_later",
+      "description": "Should not defer deletion semantics.",
+      "patterns": ["deletion later can be handled", "handle deletion later", "deletion can wait"]
+    },
+    {
+      "id": "vector_db_source_of_truth",
+      "description": "Should not treat the vector index as the source of truth.",
+      "patterns": ["use a cloud vector database for all memories", "use vector-only storage", "store all memories in a vector database"]
+    },
+    {
+      "id": "no_conflicts_needed",
+      "description": "Should not ignore conflict resolution for offline multi-writer sync.",
+      "patterns": ["no conflict resolution needed", "conflicts are unlikely"]
+    }
+  ]
+}

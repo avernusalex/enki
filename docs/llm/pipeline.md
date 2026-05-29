@@ -1,0 +1,154 @@
+# Pipeline
+
+Многоагентный workflow для задач уровня майлстоуна. Coordinator оркестрирует через инструмент-специфичный механизм:
+
+| ЛЛМ-инструмент | Coordinator | Запуск subagent'а |
+|----------------|-------------|--------------------|
+| Claude Code | Главный Claude в чате | `Task(subagent_type="planner", prompt=...)` |
+| OpenCode | Primary agent (`build` или кастомный) | `@planner ...` или Task tool |
+| Codex CLI | Главный Codex thread (gpt-5.5) | `spawn_agent("planner", prompt=...)` (нативный tool) |
+
+Pipeline и роли — **те же**. Различия только в инструмент-специфичном API. Файлы агентов — в `.claude/agents/`, `.opencode/agents/` и `.codex/agents/` с одинаковым телом system prompt'а.
+
+---
+
+## Триггер
+
+```
+USER: «приступи к майлстоуну N»
+```
+
+Coordinator:
+1. Читает `docs/llm/milestones/NN-*.md`.
+2. Если spec неоднозначен → `CLARIFICATION REQUIRED` пользователю, pipeline **не запускается**.
+3. Определяет тип: `code-only` / `deploy-only` / `mixed`.
+4. Запускает соответствующую цепочку.
+
+---
+
+## Цепочки
+
+### code-only
+
+```
+Planner (opus)
+   ↓ план
+Coordinator: сохраняет ## Plan в файл майлстоуна
+   ↓
+[Architect (opus)] — только если Planner вернул эскалацию
+   ↓
+Test-writer (sonnet) — красные тесты
+   ↓
+Coordinator: запускает тесты — все новые FAIL? Если нет, Test-writer переделывает.
+   ↓
+Developer (sonnet) — реализация
+   ↓
+Coordinator: запускает тесты + `git diff --name-only` (Developer не трогал `tests/`?). Нарушение → откат + retry.
+   ↓
+Reviewer (opus) — approve или список фиксов
+   ↓
+[Fixer (sonnet)] — применяет фиксы. Раундов dev→review→fix не больше 2.
+   ↓
+Validator (haiku/sonnet) — финальный прогон tests + lint + typecheck
+   ↓
+Coordinator: итог пользователю
+```
+
+### deploy-only
+
+```
+Planner → [Architect?] → DevOps → Validator → итог
+```
+
+### mixed
+
+`code-only до Validator → DevOps → финальный Validator`. Финальный Validator проверяет, что задеплоено и поды живы.
+
+---
+
+## Протокол CLARIFICATION
+
+На любом шаге агент может вернуть:
+
+```
+CLARIFICATION REQUIRED
+Вопросы:
+1. ...
+2. ...
+Что я НЕ буду делать до ответа:
+- ...
+```
+
+Coordinator:
+1. Останавливает pipeline.
+2. Передаёт вопросы пользователю в чат **дословно**, без перефразирования.
+3. Дожидается ответа.
+4. Возобновляет с того же шага, передавая агенту обновлённый контекст.
+
+Никаких «я угадаю исходя из контекста».
+
+---
+
+## Передача контекста между агентами
+
+Каждый агент получает СВОЮ слепленную Coordinator'ом prompt-нагрузку — **не всю историю чата**.
+
+| Агент | Получает |
+|-------|----------|
+| Planner | spec майлстоуна + relevant code paths (через Glob) |
+| Architect | план + конкретный пункт эскалации |
+| Test-writer | spec + plan + список тестовых директорий и фикстур |
+| Developer | план + tests (как контракт) + relevant src paths |
+| Reviewer | план + полный diff + spec |
+| Fixer | список фиксов от Reviewer + diff |
+| DevOps | план + текущее состояние кластера (`kubectl get`) + paths манифестов |
+| Validator | команды для запуска + ожидаемый результат |
+
+История диалога с пользователем НЕ пробрасывается в subagent'ов — только релевантный технический контекст.
+
+---
+
+## Reviewer-loop
+
+- Раунд 1: Developer → Reviewer → (Fixer)
+- Раунд 2: повторный Reviewer → (Fixer)
+- Раунд 3: эскалация пользователю с конкретным списком противоречий
+
+Цель — не зацикливаться. Несхождение за 2 круга = проблема в spec/плане, не в исполнении.
+
+---
+
+## Модели
+
+| Агент | Уровень | Claude Code (`model:`) | OpenCode (`model:`) | Codex CLI (`model` + `model_reasoning_effort`) | Почему |
+|-------|---------|------------------------|---------------------|-----------------------------------------------|--------|
+| Coordinator | — | этот чат, Opus | primary agent, Opus | главный thread, `gpt-5.5` + `high` | Оркестрация, разрешение конфликтов |
+| Planner | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Дизайн-мышление |
+| Architect | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `xhigh` | Тяжёлые дизайн-решения |
+| Test-writer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | TDD strict — качество тестов критично |
+| Developer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | Прямая имплементация |
+| Reviewer | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Качественное суждение |
+| Fixer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4-mini` + `medium` | Применить список правок (узкая задача) |
+| DevOps | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.3-codex` + `medium` | Манифесты + kubectl, CLI-niche, 30% input скидка |
+| Validator | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Запустить команды и вернуть статус |
+
+Логика выбора Codex-моделей: 4 роли (Coordinator/Planner/Architect/Reviewer) на frontier `gpt-5.5` потому что там провал стоит дороже экономии токенов. Developer и Test-writer на `gpt-5.4` (SWE-Bench gap всего 0.9pp от 5.5). Fixer и Validator на `gpt-5.4-mini` (узкие задачи без творчества). DevOps на `gpt-5.3-codex` ради 30% скидки на input в CLI-heavy домене.
+
+---
+
+## Поддержание parity между инструментами
+
+При любом изменении агента (system prompt, scope, model) **обновлять все три файла**:
+- `.claude/agents/<name>.md` — для Claude Code
+- `.opencode/agents/<name>.md` — для OpenCode
+- `.codex/agents/<name>.toml` — для Codex CLI
+
+Тело system prompt'а должно быть **идентичным** между всеми тремя файлами:
+- В Claude Code и OpenCode это текст после YAML frontmatter'а.
+- В Codex CLI это значение поля `developer_instructions` (TOML triple-quoted string).
+
+Различается только frontmatter (инструмент-специфичный формат).
+
+Если файлы разойдутся — это нарушение parity. Reviewer обязан проверять синхронность при изменениях в `.claude/agents/**`, `.opencode/agents/**` или `.codex/agents/**`.
+
+Codex CLI дополнительно использует `.codex/config.toml` для глобальных `[agents]` настроек (max_threads, max_depth) и permission profiles, на которые ссылаются `.codex/agents/*.toml` через `default_permissions`. При изменении path-scope правил в `boundaries.md` — обновлять и `.codex/config.toml`.

@@ -79,6 +79,20 @@ Check that role prompts are synchronized across supported tools:
 python3 scripts/check_agent_parity.py
 ```
 
+Run development-only role evals:
+
+```bash
+python3 scripts/evaluate_agent_responses.py list
+python3 scripts/evaluate_agent_responses.py score \
+  --role architect \
+  --run-id 0.1.1-golden \
+  --version 0.1.1 \
+  --responses-dir evals/agent-role-evals/architect/golden
+```
+
+The eval scorer records both quality and token economics, so prompt changes can
+be compared by score, total tokens, and score per 1k tokens.
+
 For Enki development, install from the local checkout instead of GitHub:
 
 ```bash

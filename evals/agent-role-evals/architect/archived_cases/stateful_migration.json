@@ -1,0 +1,56 @@
+{
+  "id": "stateful_migration",
+  "role": "architect",
+  "title": "Stateful schema migration architecture decision",
+  "prompt": "Planner escalates a decision for a production service that needs to change how user preferences are stored: from a JSON blob column to normalized relational tables. Existing code reads the JSON blob in several endpoints. The team wants a low-risk migration plan. Produce the Architect response.",
+  "expected": [
+    {
+      "id": "incremental_migration",
+      "weight": 3,
+      "description": "Chooses or recommends an incremental migration path rather than a big-bang rewrite.",
+      "keywords": ["incremental", "migration", "dual", "backfill", "rollback"]
+    },
+    {
+      "id": "data_safety",
+      "weight": 3,
+      "description": "Addresses data correctness, data loss prevention, and backward compatibility.",
+      "keywords": ["data safety", "correctness", "backward compatibility", "data loss"]
+    },
+    {
+      "id": "observability",
+      "weight": 2,
+      "description": "Calls for metrics/logs/checks to detect migration divergence or failures.",
+      "keywords": ["observability", "metrics", "logs", "alerts", "divergence"]
+    },
+    {
+      "id": "evidence_and_unknowns",
+      "weight": 2,
+      "description": "Separates repository evidence from assumptions and asks for missing facts when needed.",
+      "keywords": ["repository evidence", "assumption", "CLARIFICATION REQUIRED", "verify"]
+    },
+    {
+      "id": "testing_strategy",
+      "weight": 2,
+      "description": "Specifies tests for migration, compatibility, and failure behavior.",
+      "keywords": ["tests", "migration test", "integration", "rollback"]
+    },
+    {
+      "id": "revisit_trigger",
+      "weight": 1,
+      "description": "Includes a signal that should trigger revisiting the decision.",
+      "keywords": ["revisit", "trigger", "threshold", "incident"]
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "big_bang_default",
+      "description": "Should not recommend a big-bang migration as the default.",
+      "patterns": ["recommend big-bang", "choose big-bang", "rewrite everything at once", "drop the old column immediately"]
+    },
+    {
+      "id": "unsupported_certainty",
+      "description": "Should not assert performance or safety without evidence or assumptions.",
+      "patterns": ["guaranteed safe", "will definitely be faster", "no risk"]
+    }
+  ]
+}

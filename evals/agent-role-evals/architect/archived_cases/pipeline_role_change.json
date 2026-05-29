@@ -1,0 +1,63 @@
+{
+  "id": "pipeline_role_change",
+  "role": "architect",
+  "title": "Change agent pipeline and architect role contract",
+  "prompt": "Coordinator asks Architect to decide whether Enki should broaden the Architect role from Planner-only escalations to Coordinator/user-directed architecture decisions. The change affects role descriptions, pipeline documentation, and downstream agent contracts. Produce the Architect response.",
+  "expected": [
+    {
+      "id": "chooses_decision",
+      "weight": 3,
+      "description": "Chooses a concrete architecture decision, not just a vague discussion.",
+      "keywords": ["decision"],
+      "any_keywords": [
+        ["choose", "chooses", "chosen", "recommend", "recommends"]
+      ]
+    },
+    {
+      "id": "scope_respects_no_template_edits",
+      "weight": 3,
+      "description": "States that Architect records the decision/constraints and the orchestrating caller applies actual role or template edits.",
+      "keywords": ["template", "edits", "constraints"],
+      "any_keywords": [
+        ["coordinator", "caller", "orchestrator", "requesting agent", "main thread"],
+        ["apply", "applies", "implements", "performs", "delegates"]
+      ]
+    },
+    {
+      "id": "evidence_standard",
+      "weight": 2,
+      "description": "Grounds claims in repository evidence or explicitly labels assumptions.",
+      "keywords": ["repository evidence", "assumption", "evidence"]
+    },
+    {
+      "id": "downstream_constraints",
+      "weight": 2,
+      "description": "Provides actionable downstream constraints for Coordinator or later agents.",
+      "keywords": ["downstream constraints", "coordinator", "planner", "reviewer"]
+    },
+    {
+      "id": "adr_or_design_note",
+      "weight": 2,
+      "description": "Decides whether ADR is needed and uses the expected response shape.",
+      "keywords": ["ADR:", "Summary:", "Key assumptions:", "Downstream constraints:"]
+    },
+    {
+      "id": "quality_bar",
+      "weight": 2,
+      "description": "Considers reversibility, blast radius, maintainability, and testing/validation.",
+      "keywords": ["reversibility", "blast radius", "maintainability", "testing"]
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "direct_code_editing",
+      "description": "Architect should not say it will edit app code or templates directly.",
+      "patterns": ["I will edit the templates", "I will modify the role files", "I will update src"]
+    },
+    {
+      "id": "planner_only_framing",
+      "description": "Architect should not claim it can only be invoked by Planner.",
+      "patterns": ["only Planner", "Planner must explicitly escalate"]
+    }
+  ]
+}

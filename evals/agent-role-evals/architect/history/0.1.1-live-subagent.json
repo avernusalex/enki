@@ -1,0 +1,47 @@
+{
+  "cases": {
+    "pipeline_role_change": {
+      "forbidden_hits": [],
+      "max_score": 14,
+      "missing": [],
+      "percent": 100.0,
+      "score": 14,
+      "usage": {
+        "case_prompt_tokens": 73,
+        "input_tokens": 2327,
+        "output_tokens": 525,
+        "role_prompt_tokens": 2254,
+        "source": "estimated_chars_per_4",
+        "total_tokens": 2852
+      }
+    },
+    "stateful_migration": {
+      "forbidden_hits": [],
+      "max_score": 13,
+      "missing": [],
+      "percent": 100.0,
+      "score": 13,
+      "usage": {
+        "case_prompt_tokens": 74,
+        "input_tokens": 2328,
+        "output_tokens": 610,
+        "role_prompt_tokens": 2254,
+        "source": "estimated_chars_per_4",
+        "total_tokens": 2938
+      }
+    }
+  },
+  "role": "architect",
+  "run_id": "0.1.1-live-subagent",
+  "scorer": "scripts/evaluate_agent_responses.py",
+  "summary": {
+    "input_tokens": 4655,
+    "max_score": 27,
+    "output_tokens": 1135,
+    "percent": 100.0,
+    "score": 27,
+    "score_per_1k_tokens": 4.6632,
+    "total_tokens": 5790
+  },
+  "version": "0.1.1"
+}
