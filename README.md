@@ -73,6 +73,10 @@ By default the script installs `flows/agent-pipeline/templates` into the target
 repository and creates a backup copy of any overwritten file under
 `.enki/backups/<timestamp>/`.
 
+Install and update also add Enki-managed paths to the target repository's local
+`.git/info/exclude`, so agent definitions and `.enki/` support files remain
+local by default instead of appearing as files to commit in the target project.
+
 Check that role prompts are synchronized across supported tools:
 
 ```bash

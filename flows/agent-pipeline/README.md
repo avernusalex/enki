@@ -38,3 +38,7 @@ python3 scripts/check_agent_parity.py
 The installed repository receives `.enki/sync_agent_flow.py` and
 `.enki/flow.lock`. New Coordinator sessions should run the updater first so the
 local repo picks up newer Enki role and pipeline changes from GitHub.
+
+The installer records the copied flow paths in the target repository's local
+`.git/info/exclude`, including `.enki/`, so Enki's working files stay local to
+that project unless the project explicitly chooses to track them.

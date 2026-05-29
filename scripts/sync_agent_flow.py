@@ -18,6 +18,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FLOW = "agent-pipeline"
 ENKI_REPO_URL = "https://github.com/avernusalex/enki.git"
 DEFAULT_REF = "main"
+LOCAL_EXCLUDE_BEGIN = "# >>> enki managed files >>>"
+LOCAL_EXCLUDE_END = "# <<< enki managed files <<<"
 
 
 def parse_args() -> argparse.Namespace:
@@ -86,6 +88,48 @@ def git_commit(checkout: Path) -> str:
 
 def iter_template_files(template_root: Path) -> list[Path]:
     return sorted(path for path in template_root.rglob("*") if path.is_file())
+
+
+def local_exclude_patterns(template_root: Path) -> list[str]:
+    pattern_set: set[str] = set()
+    for path in iter_template_files(template_root):
+        parts = path.relative_to(template_root).parts
+        if parts[0].startswith("."):
+            pattern_set.add(f"/{parts[0]}/")
+        elif parts[0] == "docs" and len(parts) > 1:
+            pattern_set.add(f"/{parts[0]}/{parts[1]}/")
+        else:
+            pattern_set.add(f"/{parts[0]}")
+    patterns = sorted(pattern_set)
+    patterns.append("/.enki/")
+    return patterns
+
+
+def update_local_git_exclude(target: Path, patterns: list[str], *, dry_run: bool) -> None:
+    exclude_path = target / ".git" / "info" / "exclude"
+    block = "\n".join([LOCAL_EXCLUDE_BEGIN, *patterns, LOCAL_EXCLUDE_END])
+
+    if exclude_path.exists():
+        content = exclude_path.read_text()
+    else:
+        content = ""
+
+    if LOCAL_EXCLUDE_BEGIN in content and LOCAL_EXCLUDE_END in content:
+        before, rest = content.split(LOCAL_EXCLUDE_BEGIN, 1)
+        _, after = rest.split(LOCAL_EXCLUDE_END, 1)
+        new_content = before.rstrip() + "\n" + block + after
+    else:
+        separator = "" if not content or content.endswith("\n") else "\n"
+        new_content = content + separator + block + "\n"
+
+    if new_content == content:
+        print("same    .git/info/exclude")
+        return
+
+    print(("create  " if not exclude_path.exists() else "update  ") + ".git/info/exclude")
+    if not dry_run:
+        exclude_path.parent.mkdir(parents=True, exist_ok=True)
+        exclude_path.write_text(new_content)
 
 
 def ensure_repo(target: Path) -> None:
@@ -197,6 +241,12 @@ def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) 
     template_root = source_root / "flows" / args.flow / "templates"
     if not template_root.exists():
         raise SystemExit(f"Unknown flow or missing templates: {template_root}")
+
+    update_local_git_exclude(
+        target,
+        local_exclude_patterns(template_root),
+        dry_run=args.dry_run,
+    )
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     backup_root = target / ".enki" / "backups" / timestamp
