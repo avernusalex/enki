@@ -53,6 +53,27 @@ extends = ":workspace"
 ".opencode/**" = "read"
 ".codex/**" = "read"
 
+[permissions.agent-src-only-junior]
+description = "Developer-Junior scope: write src/** and services/**/src/** only; manifests/lockfiles are read-only. A manifest edit always means the task is not junior-level."
+extends = ":workspace"
+
+[permissions.agent-src-only-junior.filesystem.":workspace_roots"]
+"tests/**" = "read"
+"deploy/**" = "read"
+"k8s/**" = "read"
+"helm/**" = "read"
+"docs/**" = "read"
+"AGENTS.md" = "read"
+"CLAUDE.md" = "read"
+".claude/**" = "read"
+".opencode/**" = "read"
+".codex/**" = "read"
+"pyproject.toml" = "read"
+"requirements*.txt" = "read"
+"package.json" = "read"
+"package-lock.json" = "read"
+"*.lock" = "read"
+
 [permissions.agent-deploy-only]
 description = "DevOps scope: write documented deployment/build/runtime config paths; read src, tests, and docs/llm."
 extends = ":workspace"

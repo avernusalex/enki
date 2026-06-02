@@ -69,6 +69,12 @@ Key constraints:
 - DevOps never modifies application source or tests.
 - Coordinator checks `git diff --name-only` after each agent against
   `docs/llm/boundaries.md`.
+- Planner selects the Developer level (`junior` or `senior`) and records it
+  in the plan. `senior` is the default; `junior` is allowed only when the
+  task passes the full Triviality Checklist of the `developer-junior` role.
+  If `developer-junior` returns `ESCALATE TO SENIOR DEVELOPER`, Coordinator
+  re-routes the task to the senior `developer` without user involvement and
+  counts the attempt as one dev->review->fix round.
 
 ### 5. Keep Documentation Normative
 
