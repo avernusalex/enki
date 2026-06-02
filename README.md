@@ -77,6 +77,36 @@ Install and update also add Enki-managed paths to the target repository's local
 `.git/info/exclude`, so agent definitions and `.enki/` support files remain
 local by default instead of appearing as files to commit in the target project.
 
+`docs/llm/audit/**` and `docs/llm/ops/**` files are versioned seed templates.
+Audit templates store repository evidence by category: product, codebase,
+architecture, code health, quality, dependencies, security, operations,
+documentation, risks, and questions. Ops templates store normative build,
+deploy, runtime, secret, rollback, and verification rules.
+
+Enki creates missing audit/ops templates, but once a target repository edits
+them with project-specific answers, later updates skip those local files. If
+Enki ships a different `Template-Version`, the new template is written to
+`.enki/reference/<flow>/<path>` so the Coordinator can ask the user whether and
+how to merge it. References are tracked in
+`.enki/reference/<flow>/.manifest.json` so a manual `enki update` before a
+Codex/Coordinator session still leaves a pending decision for the next session.
+After the user decides to merge, skip, or keep the local file, acknowledge the
+reference:
+
+```bash
+enki references acknowledge . docs/llm/audit/README.md
+```
+
+The fallback updater supports the same state without an installed `enki`
+command:
+
+```bash
+python3 .enki/sync_agent_flow.py . --ack-reference docs/llm/audit/README.md
+```
+
+Once acknowledged, unchanged references do not prompt again. A later template
+change rewrites the reference and makes it pending again.
+
 Check that role prompts are synchronized across supported tools:
 
 ```bash

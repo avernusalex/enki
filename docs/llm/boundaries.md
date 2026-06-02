@@ -15,7 +15,8 @@ Per-agent path scopes и протокол enforcement.
 | Developer | `src/**`, `pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock` | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
 | Reviewer | — | весь репо | да | read-only |
 | Fixer | только то, что назвал Reviewer (явный список от Coordinator) | всё остальное | да | dev + test runners |
-| DevOps | `deploy/**`, `k8s/**`, `helm/**`, `docs/cluster/**` | `src/**`, `tests/**`, `docs/llm/**` | да | kubectl, helm, kustomize, docker, git |
+| Auditor | `docs/llm/audit/**`, `docs/llm/ops/**`, `docs/llm/tech-debt.md` | `src/**`, `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `.github/**`, `docs/llm/**` outside allowed audit files | да | read-only repo inspection |
+| DevOps | paths explicitly allowed by `docs/llm/ops/deployment.md` / `docs/llm/ops/builds.md` (commonly `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, documented CI/compose/systemd/serverless config, operational docs outside `docs/llm/**` named by ops rules) | `src/**`, `tests/**`, `docs/llm/**` | да | commands documented in `docs/llm/ops/**`, plan, or requester/Coordinator input |
 | Validator | — | весь репо | да | test runners, linters, typecheckers |
 
 ---
@@ -41,7 +42,7 @@ git diff --name-only HEAD
 ## Hard prohibitions (для всех агентов кроме Coordinator)
 
 - Никогда не делать `git push`, `git reset --hard`, `git checkout -- <чужие-файлы>` — право Coordinator'а.
-- Никогда не запускать `kubectl apply / delete / scale / patch / replace` — право DevOps.
+- Никогда не запускать deploy/runtime mutation commands (`kubectl apply/delete/scale/patch/replace`, `helm upgrade`, `terraform apply/destroy`, `docker compose up`, system service mutations, cloud deploy commands, etc.) — право DevOps и только если это разрешено `docs/llm/ops/**` или requester/Coordinator context. R4 critical/destructive actions still require explicit user approval for the exact action, target, and scope.
 - Никогда не использовать `--no-verify`, `--no-edit`, `--force` без явного разрешения пользователя.
 - Никогда не модифицировать `AGENTS.md`, `CLAUDE.md`, `.claude/agents/**`, `.opencode/agents/**`, `docs/llm/pipeline.md`, `docs/llm/boundaries.md` — изменения правил pipeline только по явному запросу пользователя. При изменении агента — обязательно обновлять и `.claude/agents/<name>.md`, и `.opencode/agents/<name>.md` синхронно (см. `pipeline.md` → Поддержание parity).
 - Никогда не коммитить и не пушить от себя — это право Coordinator'а после явного approve.

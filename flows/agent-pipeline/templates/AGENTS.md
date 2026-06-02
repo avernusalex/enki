@@ -82,6 +82,41 @@ If the repository has `docs/llm/tech-debt.md`, every new known limitation,
 temporary workaround, or "not yet implemented" note must have an entry there in
 the same change. Close or update debt entries when the implementation changes.
 
+### 7. Preserve Project-Owned Templates
+
+Some Enki templates seed project-specific files that the target repository owns
+after installation, such as `docs/llm/audit/**` and `docs/llm/ops/**`.
+
+Rules for these templates:
+
+- Every seed template must declare `Template-Version: N`.
+- Seed templates must not contain a status field that tries to track whether a
+  user has filled them.
+- Project-owned template paths must be registered in the updater's separate
+  project-owned template list.
+- `enki update` must not overwrite local project-owned template files.
+- When Enki ships a different template version, `enki update` writes the new
+  template to `.enki/reference/<flow>/<path>`, records it as `pending` in
+  `.enki/reference/<flow>/.manifest.json`, and leaves the local file intact.
+- Pending referenced templates stay pending across sessions, including when
+  `enki update` was run manually before the Coordinator session started.
+- If the same reference file already exists and is acknowledged, `enki update`
+  reports it as unchanged and Coordinator must not ask about it again.
+- Coordinator must ask the user whether and how to merge pending referenced
+  template updates before changing project-owned files.
+- After the user decides to merge, skip, or keep the local project-owned file,
+  Coordinator must acknowledge the reference so it is not asked again:
+
+  ```bash
+  enki references acknowledge . <project-owned-path>
+  ```
+
+  If the system-level `enki` command is not installed, use:
+
+  ```bash
+  python3 .enki/sync_agent_flow.py . --ack-reference <project-owned-path>
+  ```
+
 ## VCS
 
 Use git. Recommended inspection commands:
@@ -101,9 +136,20 @@ explicitly asks.
 |--------|--------|
 | "start milestone N" / "приступи к майлстоуну N" | Read `docs/llm/milestones/NN-*.md` and run the pipeline |
 | "sync state" / "синкни память" | Update project state docs from current facts |
+| "audit" / "аудит" | Run Auditor to audit repository code, architecture, docs, and operations, then update `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers |
 
 Outside milestone work, use ordinary engineering judgment while preserving the
 hard rules above.
+
+## Repository Audit
+
+When `docs/llm/audit/**` is missing, mostly `unset`, stale, or when
+`docs/llm/ops/**` blocks DevOps with missing operational facts, use Auditor.
+
+Auditor reads repository evidence and user answers, then writes only
+`docs/llm/audit/**`, `docs/llm/ops/**`, and `docs/llm/tech-debt.md`. DevOps
+reads ops rules later and must not edit them. This keeps repository/ops context
+authoring separate from implementation and runtime execution.
 
 ## New Session Bootstrap
 
@@ -130,8 +176,17 @@ At the beginning of a new Coordinator session, read:
 
 2. Re-read `AGENTS.md` after the update, because these instructions may have
    changed.
-3. Read `docs/llm/STATE.md`, if it exists.
-4. Read the relevant milestone/spec file, if the user references one.
+3. If the update reports pending project-owned template references under
+   `.enki/reference/**`, inspect those files and explicitly ask the user whether
+   and how to merge the new template parts before editing the local
+   project-owned files. Pending references may have been created by a manual
+   `enki update` before this session. After the user decides to merge, skip, or
+   keep the local file, acknowledge each handled reference with
+   `enki references acknowledge . <path>` or the fallback
+   `python3 .enki/sync_agent_flow.py . --ack-reference <path>`. Do not ask
+   again for references reported as unchanged or already acknowledged.
+4. Read `docs/llm/STATE.md`, if it exists.
+5. Read the relevant milestone/spec file, if the user references one.
 
 If state docs contain pending clarification, surface it before starting new
 work.
