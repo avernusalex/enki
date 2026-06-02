@@ -12,7 +12,8 @@ Per-agent path scopes и протокол enforcement.
 | Planner | — | весь репо | да | read-only |
 | Architect | `docs/llm/decisions/**` | весь src/tests/deploy | да | read-only |
 | Test-writer | `tests/**` | `src/**`, `deploy/**`, `docs/**` | да | test runners |
-| Developer | `src/**`, `pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock` | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
+| Developer (senior) | `src/**`, `services/**/src/**`, `pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock` | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
+| Developer-Junior | `src/**`, `services/**/src/**` (только файлы, явно названные Planner'ом) | `tests/**`, `deploy/**`, `docs/**`, манифесты и локфайлы (`pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock`) | да | dev + test runners |
 | Reviewer | — | весь репо | да | read-only |
 | Fixer | только то, что назвал Reviewer (явный список от Coordinator) | всё остальное | да | dev + test runners |
 | Auditor | `docs/llm/audit/**`, `docs/llm/ops/**`, `docs/llm/tech-debt.md` | `src/**`, `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `.github/**`, `docs/llm/**` outside allowed audit files | да | read-only repo inspection |

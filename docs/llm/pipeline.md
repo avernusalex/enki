@@ -41,9 +41,10 @@ Test-writer (sonnet) — красные тесты
    ↓
 Coordinator: запускает тесты — все новые FAIL? Если нет, Test-writer переделывает.
    ↓
-Developer (sonnet) — реализация
+Developer (senior, sonnet) или Developer-Junior (haiku) — реализация. Уровень берётся из поля `### Developer level` в плане Planner'а. По умолчанию — senior.
    ↓
 Coordinator: запускает тесты + `git diff --name-only` (Developer не трогал `tests/`?). Нарушение → откат + retry.
+Если Developer-Junior вернул блок `ESCALATE TO SENIOR DEVELOPER` — Coordinator поднимает задачу на senior Developer'а без участия пользователя. Это считается одним раундом dev→review→fix (см. ниже).
    ↓
 Reviewer (opus) — approve или список фиксов
    ↓
@@ -98,7 +99,8 @@ Coordinator:
 | Planner | spec майлстоуна + relevant code paths (через Glob) |
 | Architect | план + конкретный пункт эскалации |
 | Test-writer | spec + plan + список тестовых директорий и фикстур |
-| Developer | план + tests (как контракт) + relevant src paths |
+| Developer (senior) | план + tests (как контракт) + relevant src paths + `Developer level: senior` маркер |
+| Developer-Junior | план + tests (как контракт) + явный список разрешённых файлов от Planner'а + `Developer level: junior` маркер |
 | Reviewer | план + полный diff + spec |
 | Fixer | список фиксов от Reviewer + diff |
 | DevOps | план + текущее состояние кластера (`kubectl get`) + paths манифестов |
@@ -126,13 +128,14 @@ Coordinator:
 | Planner | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Дизайн-мышление |
 | Architect | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `xhigh` | Тяжёлые дизайн-решения |
 | Test-writer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | TDD strict — качество тестов критично |
-| Developer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | Прямая имплементация |
+| Developer (senior) | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | Прямая имплементация, дефолтный уровень |
+| Developer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные правки по существующему паттерну; экономика — ~15× дешевле senior'а на input |
 | Reviewer | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Качественное суждение |
 | Fixer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4-mini` + `medium` | Применить список правок (узкая задача) |
 | DevOps | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.3-codex` + `medium` | Манифесты + kubectl, CLI-niche, 30% input скидка |
 | Validator | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Запустить команды и вернуть статус |
 
-Логика выбора Codex-моделей: 4 роли (Coordinator/Planner/Architect/Reviewer) на frontier `gpt-5.5` потому что там провал стоит дороже экономии токенов. Developer и Test-writer на `gpt-5.4` (SWE-Bench gap всего 0.9pp от 5.5). Fixer и Validator на `gpt-5.4-mini` (узкие задачи без творчества). DevOps на `gpt-5.3-codex` ради 30% скидки на input в CLI-heavy домене.
+Логика выбора Codex-моделей: 4 роли (Coordinator/Planner/Architect/Reviewer) на frontier `gpt-5.5` потому что там провал стоит дороже экономии токенов. Developer (senior) и Test-writer на `gpt-5.4` (SWE-Bench gap всего 0.9pp от 5.5). Developer-Junior, Fixer и Validator на `gpt-5.4-mini` (узкие задачи без творчества; для junior это смысл существования роли — резать стоимость на тривиальных правках). DevOps на `gpt-5.3-codex` ради 30% скидки на input в CLI-heavy домене.
 
 ---
 

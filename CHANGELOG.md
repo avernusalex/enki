@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.1.4 - 2026-06-02
+
+### Added
+- Added `developer-junior` role for small, low-risk implementation work — a
+  cheaper-model counterpart to the senior `developer` for tasks that pass a
+  strict triviality checklist (≤2 files, ≤~30 LOC, no new dependencies, no new
+  modules/contracts, no concurrency, no security-sensitive surfaces).
+- Added `agent-src-only-junior` Codex permission profile: same as
+  `agent-src-only` but with manifests and lockfiles downgraded to read-only.
+- Added Planner-driven Developer-level routing: every plan now ends with a
+  `### Developer level` line (`junior` or `senior` with a one-line reason)
+  that Coordinator uses to dispatch the implementation step.
+- Added `ESCALATE TO SENIOR DEVELOPER` response shape for
+  `developer-junior` — Coordinator automatically re-routes to senior without
+  user involvement when a task turns out non-trivial.
+
+### Changed
+- Rewrote senior `developer` role in English with explicit Iteration Protocol,
+  Dependency Policy, Code Quality Bar, Anti-Patterns, and Stop / Escalation
+  Conditions. The role description now states it is the default and lists the
+  signals that make a task non-trivial.
+- Updated Planner role (all three formats) with the rule for selecting
+  `junior` vs `senior` and added `Developer level` to its response template.
+- Updated `docs/llm/pipeline.md` flow diagram, context-passing table, and
+  model table to reflect the two developer levels and their Codex models
+  (`gpt-5.4` for senior, `gpt-5.4-mini` + `low` reasoning for junior).
+- Updated `docs/llm/boundaries.md` with a separate `Developer-Junior` row
+  whose scope excludes manifests and lockfiles.
+- Updated `AGENTS.md` Pipeline Discipline section to describe Developer-level
+  selection and the auto re-route on junior escalation.
+
 ## 0.1.2 - 2026-05-31
 
 ### Added
