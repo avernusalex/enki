@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.1.5 - 2026-06-05
+
+### Added
+- Added `test-writer-junior` role for trivial test work — pure-function
+  happy paths and simple `pytest.raises` error paths that mirror an existing
+  pattern. Strict triviality checklist: no new `conftest.py` / fixtures, no
+  mocks, no async, no integration, no new dependencies. Escalates to senior
+  Test-writer via `ESCALATE TO SENIOR TEST-WRITER` the moment the task
+  exceeds the checklist.
+- Added `agent-tests-only-junior` Codex permission profile: same as
+  `agent-tests-only` but with `tests/conftest.py` and `tests/**/conftest.py`
+  downgraded to read-only — structural enforcement of the "no new fixtures"
+  rule.
+- Added Planner-driven Test-writer-level routing: every plan now ends with a
+  `### Test-writer level` line (`junior` or `senior` with a one-line reason)
+  that Coordinator uses to dispatch the test-writing step.
+
+### Changed
+- Rewrote senior `test-writer` role in English with explicit Test Level
+  Taxonomy (unit / integration / contract / e2e with speed budgets),
+  Mock / Real Policy (5-tier hierarchy with "do not mock the unit under
+  test" rules), Negative-case Checklist (boundary, empty, oversize, encoding,
+  errors, idempotency, concurrency, partial failure, time), Iteration
+  Protocol, Test Quality Bar (10 criteria), Anti-Patterns, and
+  Stop / Escalation Conditions. The Response Format now includes an
+  AC → Test mapping table with level and mock policy per test.
+- Updated Planner role (all three formats) with the rule for selecting the
+  Test-writer level and added the matching line to its response template.
+  The junior bar is explicitly stricter than for Developer because a bad
+  test freezes the wrong contract into the codebase.
+- Updated `docs/llm/pipeline.md` flow diagram, context-passing table, and
+  model table to reflect the two test-writer levels and their Codex models
+  (`gpt-5.4` for senior, `gpt-5.4-mini` + `low` reasoning for junior).
+- Updated `docs/llm/boundaries.md` with a separate `Test-writer-Junior` row
+  whose scope excludes any `conftest.py` edit.
+- Updated `AGENTS.md` Pipeline Discipline section to describe Test-writer
+  level selection and the auto re-route on junior escalation.
+
 ## 0.1.4 - 2026-06-02
 
 ### Added

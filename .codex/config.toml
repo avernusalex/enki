@@ -37,6 +37,30 @@ extends = ":workspace"
 "package-lock.json" = "read"
 "*.lock" = "read"
 
+[permissions.agent-tests-only-junior]
+description = "Test-writer-Junior scope: write tests/** only, but conftest.py files are read-only — no new or changed fixtures. A conftest edit always means the task is not junior-level."
+extends = ":workspace"
+
+[permissions.agent-tests-only-junior.filesystem.":workspace_roots"]
+"src/**" = "read"
+"services/**/src/**" = "read"
+"deploy/**" = "read"
+"k8s/**" = "read"
+"helm/**" = "read"
+"docs/**" = "read"
+"AGENTS.md" = "read"
+"CLAUDE.md" = "read"
+".claude/**" = "read"
+".opencode/**" = "read"
+".codex/**" = "read"
+"pyproject.toml" = "read"
+"requirements*.txt" = "read"
+"package.json" = "read"
+"package-lock.json" = "read"
+"*.lock" = "read"
+"tests/conftest.py" = "read"
+"tests/**/conftest.py" = "read"
+
 [permissions.agent-src-only]
 description = "Developer scope: write src/**, services/**/src/**, and build configs; read elsewhere."
 extends = ":workspace"

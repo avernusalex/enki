@@ -75,6 +75,14 @@ Key constraints:
   If `developer-junior` returns `ESCALATE TO SENIOR DEVELOPER`, Coordinator
   re-routes the task to the senior `developer` without user involvement and
   counts the attempt as one dev->review->fix round.
+- Planner also selects the Test-writer level (`junior` or `senior`) and
+  records it in the plan. `senior` is the default; `junior` is allowed only
+  when **every** acceptance criterion passes the Triviality Checklist of the
+  `test-writer-junior` role (pure-function happy path or simple
+  `pytest.raises`, no new fixtures, no mocks, no async, no integration). If
+  `test-writer-junior` returns `ESCALATE TO SENIOR TEST-WRITER`, Coordinator
+  re-routes the milestone to the senior `test-writer` without user
+  involvement.
 
 ### 5. Keep Documentation Normative
 

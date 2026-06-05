@@ -11,7 +11,8 @@ Per-agent path scopes и протокол enforcement.
 | Coordinator | везде (обычно делегирует) | — | да | да |
 | Planner | — | весь репо | да | read-only |
 | Architect | `docs/llm/decisions/**` | весь src/tests/deploy | да | read-only |
-| Test-writer | `tests/**` | `src/**`, `deploy/**`, `docs/**` | да | test runners |
+| Test-writer (senior) | `tests/**` (включая `conftest.py` и фикстуры) | `src/**`, `deploy/**`, `docs/**` | да | test runners |
+| Test-writer-Junior | `tests/**` (только тестовые файлы, явно названные Planner'ом; `tests/conftest.py` и любой вложенный `conftest.py` — read-only) | `src/**`, `deploy/**`, `docs/**`, любой `conftest.py`, манифесты | да | test runners |
 | Developer (senior) | `src/**`, `services/**/src/**`, `pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock` | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
 | Developer-Junior | `src/**`, `services/**/src/**` (только файлы, явно названные Planner'ом) | `tests/**`, `deploy/**`, `docs/**`, манифесты и локфайлы (`pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock`) | да | dev + test runners |
 | Reviewer | — | весь репо | да | read-only |
