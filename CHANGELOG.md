@@ -1,5 +1,136 @@
 # Changelog
 
+## 0.1.6 - 2026-06-18
+
+### Added
+- Added a chat command convention so flows are invoked with a reserved prefix:
+  a message to the agent that starts with `enki ` (trailing space) is a flow
+  command with the grammar `enki <flow>[:<mode>] <prompt>`. New Enki-managed
+  registry `docs/llm/commands.md` is the single source of truth for the
+  grammar, the Coordinator dispatch rules, and the list of flows
+  (`pipeline`, `pipeline:plan`, `audit`, `sync`). `<prompt>` is either a
+  selector for an existing artifact (e.g. `enki pipeline 01`) or a goal the
+  Coordinator turns into a draft spec whose acceptance criteria the user must
+  confirm before the flow runs. An unknown flow is answered with the available
+  list, never a guess. `commands.md` is Enki-managed (overwritten by
+  `enki update`); new commands are added via a PR against upstream, not
+  locally. `commands.md` is registered read-only in the Auditor Codex
+  permission profile alongside the other governance files.
+
+### Removed
+- **BREAKING:** Removed the old natural-language trigger phrases
+  ("start milestone N" / "приступи к майлстоуну N", "sync state" /
+  "синкни память", "audit" / "аудит") from `AGENTS.md`. They are replaced by
+  the `enki <flow> <prompt>` command convention above. The `AGENTS.md`
+  "Trigger Phrases" section is now "Command Convention", and the
+  `docs/llm/pipeline.md` trigger section uses `enki pipeline <prompt>`. After
+  `enki update`, installed repositories must use the new prefix.
+
+### Changed
+- Rewrote the senior `planner` role (all three formats) in English with an
+  explicit Iteration Protocol (read spec → read real code → derive observable
+  contract per AC → open-source check → file list → test plan → level
+  selection → quality bar), a Plan Quality Bar self-check table, a planning
+  Anti-Patterns list, and explicit Stop / Escalation Conditions. This brings
+  Planner — the root of the pipeline — up to the rigor level of the roles it
+  feeds (`developer`, `test-writer`). The level-selection rules now refer to
+  the `developer-junior` / `test-writer-junior` Triviality Checklists instead
+  of restating them verbatim, removing duplication that could drift. The
+  Coordinator response format is now English (`### Approach`, `### Files`,
+  etc.) and gained a `### Plan Quality Bar` section.
+- Removed the leaked environment-specific infrastructure binding
+  `kubectl get --context=homekube` from the Planner role; read-only discovery
+  is now described neutrally as commands allowed by the project's ops rules.
+- Neutralized infrastructure and language bindings in the `validator` role
+  (all three formats): `kubectl get pods -n <ns>` cluster-health is now a
+  generic runtime/health-check command, the destructive-command example no
+  longer hardcodes `kubectl delete`, and the CLARIFICATION example no longer
+  assumes a Python project or a Kubernetes namespace.
+- Neutralized the language binding in the `fixer` role response format
+  (all three formats): the test-run example `$ pytest ...` is now a generic
+  `$ <test cmd>`, and the example path lost its `.py` extension.
+- Neutralized the `pytest.raises` reference in the `AGENTS.md` Pipeline
+  Discipline section (root and template copies) to "a simple expected-exception
+  test", matching the flow's language-neutral positioning.
+- Made the test-writing roles fully language-agnostic so the pipeline works on
+  any ecosystem (Python, Go, Terraform, PHP, ...), not just Python/pytest.
+  Every framework-specific token was removed from the role prompts; agents now
+  learn the project's conventions from its existing tests instead of assuming a
+  named tool:
+  - Senior `test-writer` (all three formats): the Test Level Taxonomy, Test
+    Double Policy (renamed from "Mock / Real Policy"), Negative-case Checklist,
+    Quality Bar, and Anti-Patterns no longer name `pytest`, `conftest.py`,
+    `fixtures`, `freezegun`/`time-machine`, `testcontainers`, `sqlite`,
+    `vcr.py`/`responses`/`respx`/`pytest-httpx`, `unittest.mock`/`pytest-mock`,
+    `tmp_path`, `pydantic`, or `AssertionError`/`ImportError`. They describe the
+    universal concept (shared test setup, test double, controlled clock,
+    disposable real instance, missing-symbol failure) and instruct the agent to
+    mirror the project's framework. Speed budgets are now relative to the
+    project's own suite rather than fixed millisecond numbers. Added an explicit
+    "Stay language-agnostic" directive.
+  - `test-writer-junior` (all three formats): the Triviality Checklist no longer
+    uses `conftest.py`/`pytest.raises`/`unittest.mock`/`freezegun`/`parametrize`
+    as structural rules. "No new shared test setup of any kind (fixtures,
+    bootstrap, base test classes, shared helpers — whatever form the project
+    uses)" replaces "No new `conftest.py`", preserving the same triviality
+    intent across languages.
+- Made the `developer` and `developer-junior` roles (all three formats)
+  ecosystem-neutral: "Root build configs: `pyproject.toml`, `requirements*.txt`,
+  `package.json`, ..." is now "the project's manifests and lockfiles, in
+  whatever form its ecosystem uses". Removed the `.py` extension from the
+  `reviewer` response-format example path.
+- Reworked the `.codex/config.toml` permission profiles to enforce only the
+  pipeline's own directory conventions (`src`, `tests`, `deploy`, `docs`),
+  which are language-neutral. Removed the language-specific file globs
+  (`tests/conftest.py`, `tests/**/conftest.py`, `pyproject.toml`,
+  `requirements*.txt`, `package.json`, `package-lock.json`) that re-locked the
+  flow to Python/JS. A generic `*.lock` glob is kept because it matches
+  lockfiles across ecosystems. File-level rules ("test-writers add no
+  dependency", "junior adds no shared test setup") now rely on the role prompts
+  plus the Coordinator's post-hoc `git diff` enforcement, which the flow
+  already uses as its primary boundary check.
+- Updated `docs/llm/boundaries.md` and `docs/llm/pipeline.md` (root and template
+  copies) to match: per-agent scopes describe "shared test setup" and "the
+  project's manifests/lockfiles" instead of `conftest.py` and Python manifest
+  names, and the Test-writer-Junior model rationale says "expected-exception
+  tests" instead of `pytest.raises`.
+
+### Added
+- Added `test-writer-junior` role for trivial test work — pure-function
+  happy paths and simple `pytest.raises` error paths that mirror an existing
+  pattern. Strict triviality checklist: no new `conftest.py` / fixtures, no
+  mocks, no async, no integration, no new dependencies. Escalates to senior
+  Test-writer via `ESCALATE TO SENIOR TEST-WRITER` the moment the task
+  exceeds the checklist.
+- Added `agent-tests-only-junior` Codex permission profile: same as
+  `agent-tests-only` but with `tests/conftest.py` and `tests/**/conftest.py`
+  downgraded to read-only — structural enforcement of the "no new fixtures"
+  rule.
+- Added Planner-driven Test-writer-level routing: every plan now ends with a
+  `### Test-writer level` line (`junior` or `senior` with a one-line reason)
+  that Coordinator uses to dispatch the test-writing step.
+
+### Changed
+- Rewrote senior `test-writer` role in English with explicit Test Level
+  Taxonomy (unit / integration / contract / e2e with speed budgets),
+  Mock / Real Policy (5-tier hierarchy with "do not mock the unit under
+  test" rules), Negative-case Checklist (boundary, empty, oversize, encoding,
+  errors, idempotency, concurrency, partial failure, time), Iteration
+  Protocol, Test Quality Bar (10 criteria), Anti-Patterns, and
+  Stop / Escalation Conditions. The Response Format now includes an
+  AC → Test mapping table with level and mock policy per test.
+- Updated Planner role (all three formats) with the rule for selecting the
+  Test-writer level and added the matching line to its response template.
+  The junior bar is explicitly stricter than for Developer because a bad
+  test freezes the wrong contract into the codebase.
+- Updated `docs/llm/pipeline.md` flow diagram, context-passing table, and
+  model table to reflect the two test-writer levels and their Codex models
+  (`gpt-5.4` for senior, `gpt-5.4-mini` + `low` reasoning for junior).
+- Updated `docs/llm/boundaries.md` with a separate `Test-writer-Junior` row
+  whose scope excludes any `conftest.py` edit.
+- Updated `AGENTS.md` Pipeline Discipline section to describe Test-writer
+  level selection and the auto re-route on junior escalation.
+
 ## 0.1.4 - 2026-06-02
 
 ### Added

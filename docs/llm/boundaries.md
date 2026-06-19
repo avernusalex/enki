@@ -11,9 +11,10 @@ Per-agent path scopes и протокол enforcement.
 | Coordinator | везде (обычно делегирует) | — | да | да |
 | Planner | — | весь репо | да | read-only |
 | Architect | `docs/llm/decisions/**` | весь src/tests/deploy | да | read-only |
-| Test-writer | `tests/**` | `src/**`, `deploy/**`, `docs/**` | да | test runners |
-| Developer (senior) | `src/**`, `services/**/src/**`, `pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock` | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
-| Developer-Junior | `src/**`, `services/**/src/**` (только файлы, явно названные Planner'ом) | `tests/**`, `deploy/**`, `docs/**`, манифесты и локфайлы (`pyproject.toml`, `requirements*.txt`, `package*.json`, `*.lock`) | да | dev + test runners |
+| Test-writer (senior) | `tests/**` (включая shared test setup: фикстуры, bootstrap, базовые тест-классы, общие helper'ы — в любой форме, принятой в проекте) | `src/**`, `deploy/**`, `docs/**` | да | test runners |
+| Test-writer-Junior | `tests/**` (только тестовые файлы, явно названные Planner'ом; любой shared test setup — read-only) | `src/**`, `deploy/**`, `docs/**`, shared test setup, манифесты/локфайлы | да | test runners |
+| Developer (senior) | `src/**`, `services/**/src/**`, манифесты и локфайлы проекта (в любой форме для его экосистемы) | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
+| Developer-Junior | `src/**`, `services/**/src/**` (только файлы, явно названные Planner'ом) | `tests/**`, `deploy/**`, `docs/**`, манифесты и локфайлы проекта | да | dev + test runners |
 | Reviewer | — | весь репо | да | read-only |
 | Fixer | только то, что назвал Reviewer (явный список от Coordinator) | всё остальное | да | dev + test runners |
 | Auditor | `docs/llm/audit/**`, `docs/llm/ops/**`, `docs/llm/tech-debt.md` | `src/**`, `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `.github/**`, `docs/llm/**` outside allowed audit files | да | read-only repo inspection |

@@ -9,6 +9,15 @@
 #   "deny" blocks reads too
 #
 # Profiles inherit from `:workspace`, then downgrade out-of-scope paths.
+#
+# Language-agnostic: these profiles enforce the pipeline's own directory
+# conventions (src, tests, deploy, docs), which are language-neutral. They do
+# not enumerate language-specific manifest, lockfile, or shared-test-setup
+# file names — that would re-lock the flow to one ecosystem. File-level rules
+# such as "test-writers add no dependency" and "junior adds no shared test
+# setup" live in the role prompts and are enforced by the Coordinator's
+# post-hoc `git diff` check against `docs/llm/boundaries.md`. A generic
+# `*.lock` glob is kept because it matches lockfiles across ecosystems.
 
 default_permissions = ":workspace"
 
@@ -31,10 +40,24 @@ extends = ":workspace"
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
+"*.lock" = "read"
+
+[permissions.agent-tests-only-junior]
+description = "Test-writer-Junior scope: write only the tests/** files Planner named. No new shared test setup — enforced by Planner's named-files list and the Coordinator's post-hoc git-diff check, language-agnostically."
+extends = ":workspace"
+
+[permissions.agent-tests-only-junior.filesystem.":workspace_roots"]
+"src/**" = "read"
+"services/**/src/**" = "read"
+"deploy/**" = "read"
+"k8s/**" = "read"
+"helm/**" = "read"
+"docs/**" = "read"
+"AGENTS.md" = "read"
+"CLAUDE.md" = "read"
+".claude/**" = "read"
+".opencode/**" = "read"
+".codex/**" = "read"
 "*.lock" = "read"
 
 [permissions.agent-src-only]
@@ -54,7 +77,7 @@ extends = ":workspace"
 ".codex/**" = "read"
 
 [permissions.agent-src-only-junior]
-description = "Developer-Junior scope: write src/** and services/**/src/** only; manifests/lockfiles are read-only. A manifest edit always means the task is not junior-level."
+description = "Developer-Junior scope: write src/** and services/**/src/** only; manifests/lockfiles are out of scope. A manifest edit always means the task is not junior-level — enforced by the Coordinator's post-hoc git-diff check, language-agnostically."
 extends = ":workspace"
 
 [permissions.agent-src-only-junior.filesystem.":workspace_roots"]
@@ -68,10 +91,6 @@ extends = ":workspace"
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
 "*.lock" = "read"
 
 [permissions.agent-deploy-only]
@@ -91,10 +110,6 @@ enabled = true
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
 "*.lock" = "read"
 
 [permissions.agent-audit-only]
@@ -117,6 +132,7 @@ extends = ":workspace"
 "docs/llm/tech-debt.md" = "write"
 "docs/llm/pipeline.md" = "read"
 "docs/llm/boundaries.md" = "read"
+"docs/llm/commands.md" = "read"
 "docs/llm/STATE.md" = "read"
 "docs/llm/milestones/**" = "read"
 "docs/llm/decisions/**" = "read"
@@ -125,8 +141,3 @@ extends = ":workspace"
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
-"*.lock" = "read"

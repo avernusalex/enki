@@ -75,6 +75,14 @@ Key constraints:
   If `developer-junior` returns `ESCALATE TO SENIOR DEVELOPER`, Coordinator
   re-routes the task to the senior `developer` without user involvement and
   counts the attempt as one dev->review->fix round.
+- Planner also selects the Test-writer level (`junior` or `senior`) and
+  records it in the plan. `senior` is the default; `junior` is allowed only
+  when **every** acceptance criterion passes the Triviality Checklist of the
+  `test-writer-junior` role (pure-function happy path or a simple
+  expected-exception test, no new fixtures, no mocks, no async, no
+  integration). If `test-writer-junior` returns
+  `ESCALATE TO SENIOR TEST-WRITER`, Coordinator re-routes the milestone to the
+  senior `test-writer` without user involvement.
 
 ### 5. Keep Documentation Normative
 
@@ -136,15 +144,36 @@ git diff
 Do not commit, push, force-push, or reset unless the user or Coordinator
 explicitly asks.
 
-## Trigger Phrases
+## Command Convention
 
-| Phrase | Action |
-|--------|--------|
-| "start milestone N" / "приступи к майлстоуну N" | Read `docs/llm/milestones/NN-*.md` and run the pipeline |
-| "sync state" / "синкни память" | Update project state docs from current facts |
-| "audit" / "аудит" | Run Auditor to audit repository code, architecture, docs, and operations, then update `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers |
+Users invoke flows from chat with a reserved prefix. A chat message that starts
+with `enki ` (note the trailing space) is a **flow command**; any other message
+is ordinary conversation.
 
-Outside milestone work, use ordinary engineering judgment while preserving the
+```
+enki <flow>[:<mode>] <prompt>
+```
+
+The single source of truth for the grammar, the Coordinator dispatch rules, and
+the registry of available flows is [`docs/llm/commands.md`](docs/llm/commands.md).
+That file is Enki-managed: it is overwritten by `enki update` and stays
+consistent with upstream. To add or change a command, open a pull request
+against the upstream Enki repository — do not add project-local commands.
+
+Current flows (see `docs/llm/commands.md` for the authoritative list and modes):
+
+| Command | Action |
+|---------|--------|
+| `enki pipeline <prompt>` | Run the full milestone chain. `<prompt>` is a milestone selector (e.g. `enki pipeline 01`) or a goal to generate a milestone spec from (Coordinator drafts it and confirms the acceptance criteria before running). |
+| `enki pipeline:plan <prompt>` | Planning only (Planner, plus Architect if escalated); no tests or implementation. |
+| `enki audit <prompt>` | Run Auditor over the repository; update `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. |
+| `enki sync` | Refresh `docs/llm/STATE.md` from current facts. |
+
+An unknown flow is answered with the available list, never a guess. A generated
+spec must have its acceptance criteria confirmed by the user before the flow
+runs (hard rule #1).
+
+Outside flow commands, use ordinary engineering judgment while preserving the
 hard rules above.
 
 ## Repository Audit

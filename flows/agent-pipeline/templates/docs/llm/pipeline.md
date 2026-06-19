@@ -15,14 +15,18 @@ Pipeline и роли — **те же**. Различия только в инс�
 ## Триггер
 
 ```
-USER: «приступи к майлстоуну N»
+USER: enki pipeline <prompt>
 ```
 
+`<prompt>` — либо селектор существующего майлстоуна (напр. `enki pipeline 01`), либо цель, из которой Coordinator генерирует черновик spec. Грамматика команд и реестр флоу — в `docs/llm/commands.md`.
+
 Coordinator:
-1. Читает `docs/llm/milestones/NN-*.md`.
+1. Резолвит `<prompt>`: селектор → читает `docs/llm/milestones/NN-*.md`; цель → генерирует черновик майлстоуна и **подтверждает acceptance criteria** у пользователя перед запуском (нельзя выдумывать AC).
 2. Если spec неоднозначен → `CLARIFICATION REQUIRED` пользователю, pipeline **не запускается**.
 3. Определяет тип: `code-only` / `deploy-only` / `mixed`.
 4. Запускает соответствующую цепочку.
+
+Режим `enki pipeline:plan <prompt>` запускает только планирование (Planner, плюс Architect при эскалации), без тестов и имплементации.
 
 ---
 
@@ -37,9 +41,10 @@ Coordinator: сохраняет ## Plan в файл майлстоуна
    ↓
 [Architect (opus)] — только если Planner вернул эскалацию
    ↓
-Test-writer (sonnet) — красные тесты
+Test-writer (senior, sonnet) или Test-writer-Junior (haiku) — красные тесты. Уровень берётся из поля `### Test-writer level` в плане Planner'а. По умолчанию — senior.
    ↓
-Coordinator: запускает тесты — все новые FAIL? Если нет, Test-writer переделывает.
+Coordinator: запускает тесты — все новые FAIL по правильной причине (AssertionError / ImportError)? Если нет, Test-writer переделывает.
+Если Test-writer-Junior вернул блок `ESCALATE TO SENIOR TEST-WRITER` — Coordinator поднимает задачу на senior Test-writer'а без участия пользователя, аналогично Developer-level escalation.
    ↓
 Developer (senior, sonnet) или Developer-Junior (haiku) — реализация. Уровень берётся из поля `### Developer level` в плане Planner'а. По умолчанию — senior.
    ↓
@@ -98,7 +103,8 @@ Coordinator:
 |-------|----------|
 | Planner | spec майлстоуна + relevant code paths (через Glob) |
 | Architect | план + конкретный пункт эскалации |
-| Test-writer | spec + plan + список тестовых директорий и фикстур |
+| Test-writer (senior) | spec + plan + список тестовых директорий и фикстур + `Test-writer level: senior` маркер |
+| Test-writer-Junior | spec + plan + явный список разрешённых тестовых файлов от Planner'а + `Test-writer level: junior` маркер |
 | Developer (senior) | план + tests (как контракт) + relevant src paths + `Developer level: senior` маркер |
 | Developer-Junior | план + tests (как контракт) + явный список разрешённых файлов от Planner'а + `Developer level: junior` маркер |
 | Reviewer | план + полный diff + spec |
@@ -127,7 +133,8 @@ Coordinator:
 | Coordinator | — | этот чат, Opus | primary agent, Opus | главный thread, `gpt-5.5` + `high` | Оркестрация, разрешение конфликтов |
 | Planner | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Дизайн-мышление |
 | Architect | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `xhigh` | Тяжёлые дизайн-решения |
-| Test-writer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | TDD strict — качество тестов критично |
+| Test-writer (senior) | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | TDD strict — качество тестов критично; дефолтный уровень |
+| Test-writer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные happy-path и expected-exception тесты по существующему паттерну; экономия ~3× на input против senior'а |
 | Developer (senior) | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | Прямая имплементация, дефолтный уровень |
 | Developer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные правки по существующему паттерну; экономика — ~15× дешевле senior'а на input |
 | Reviewer | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Качественное суждение |
@@ -135,7 +142,7 @@ Coordinator:
 | DevOps | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.3-codex` + `medium` | Манифесты + kubectl, CLI-niche, 30% input скидка |
 | Validator | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Запустить команды и вернуть статус |
 
-Логика выбора Codex-моделей: 4 роли (Coordinator/Planner/Architect/Reviewer) на frontier `gpt-5.5` потому что там провал стоит дороже экономии токенов. Developer (senior) и Test-writer на `gpt-5.4` (SWE-Bench gap всего 0.9pp от 5.5). Developer-Junior, Fixer и Validator на `gpt-5.4-mini` (узкие задачи без творчества; для junior это смысл существования роли — резать стоимость на тривиальных правках). DevOps на `gpt-5.3-codex` ради 30% скидки на input в CLI-heavy домене.
+Логика выбора Codex-моделей: 4 роли (Coordinator/Planner/Architect/Reviewer) на frontier `gpt-5.5` потому что там провал стоит дороже экономии токенов. Developer (senior) и Test-writer (senior) на `gpt-5.4` (SWE-Bench gap всего 0.9pp от 5.5). Developer-Junior, Test-writer-Junior, Fixer и Validator на `gpt-5.4-mini` (узкие задачи без творчества; для junior-ролей это смысл существования — резать стоимость на тривиальных правках и pattern-mirroring тестах). DevOps на `gpt-5.3-codex` ради 30% скидки на input в CLI-heavy домене.
 
 ---
 

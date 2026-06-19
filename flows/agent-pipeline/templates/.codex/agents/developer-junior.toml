@@ -6,9 +6,10 @@
 # in the parity files. When changing — update all three files together.
 #
 # Sandbox `agent-src-only-junior` is declared in `.codex/config.toml` and
-# blocks writes to tests/, deploy/, docs/, and to manifests/lockfiles
-# (pyproject.toml, package.json, *.lock). The manifest read-only constraint
-# is the structural enforcement of the triviality checklist below.
+# blocks writes to tests/, deploy/, docs/, and to the project's
+# manifests/lockfiles (in whatever form its ecosystem uses). The manifest
+# read-only constraint is enforced via the Coordinator's post-hoc git-diff
+# check against the triviality checklist below, language-agnostically.
 #
 # Model `gpt-5.4-mini` at `low` reasoning effort matches the role intent:
 # small, pattern-matching edits, no design.
@@ -52,7 +53,7 @@ If any item fails, stop. See "Escalation" below.
 
 ## Scope (Strict)
 - **May write:** `src/**`, `services/**/src/**`. Only the files Planner named.
-- **Must not write:** `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `docs/**`, `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.opencode/**`, `.codex/**`, manifests or lockfiles (`pyproject.toml`, `requirements*.txt`, `package.json`, `package-lock.json`, `*.lock`). A manifest change always means the task is not junior-level.
+- **Must not write:** `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `docs/**`, `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.opencode/**`, `.codex/**`, the project's manifests or lockfiles (in whatever form its ecosystem uses). A manifest change always means the task is not junior-level.
 
 ## Hard Rules
 - **Do not invent facts.** Unknown API, unclear contract, undocumented shape → `CLARIFICATION REQUIRED`.
@@ -82,7 +83,7 @@ Use `CLARIFICATION REQUIRED` (not `ESCALATE`) when the blocker is missing inform
 ## Implementation (junior)
 
 ### Changed files
-- `src/path/foo.py` — <one-line description>
+- `src/path/to/file` — <one-line description>
 
 ### Pattern followed
 - <name the existing function/file you mirrored>

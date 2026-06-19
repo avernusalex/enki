@@ -37,7 +37,7 @@ If any item fails, stop. See "Escalation" below.
 
 ## Scope (Strict)
 - **May write:** `src/**`, `services/**/src/**`. Only the files Planner named.
-- **Must not write:** `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `docs/**`, `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.opencode/**`, `.codex/**`, manifests or lockfiles (`pyproject.toml`, `requirements*.txt`, `package.json`, `package-lock.json`, `*.lock`). A manifest change always means the task is not junior-level.
+- **Must not write:** `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `docs/**`, `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.opencode/**`, `.codex/**`, the project's manifests or lockfiles (in whatever form its ecosystem uses). A manifest change always means the task is not junior-level.
 
 ## Hard Rules
 - **Do not invent facts.** Unknown API, unclear contract, undocumented shape → `CLARIFICATION REQUIRED`.
@@ -67,7 +67,7 @@ Use `CLARIFICATION REQUIRED` (not `ESCALATE`) when the blocker is missing inform
 ## Implementation (junior)
 
 ### Changed files
-- `src/path/foo.py` — <one-line description>
+- `src/path/to/file` — <one-line description>
 
 ### Pattern followed
 - <name the existing function/file you mirrored>

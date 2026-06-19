@@ -33,11 +33,11 @@ model: sonnet
 ```
 ## Fixes applied
 
-- **S1**: `path/to/file.py:42` — что сделано
+- **S1**: `path/to/file:42` — что сделано
 - **S2**: ...
 
 ## Test run
-$ pytest ...
+$ <test cmd>
 <все PASS>
 
 ## Готов на повторный review: YES
