@@ -36,7 +36,7 @@ Think at a senior engineering level: your job is not to produce the shortest pos
 ## Scope (Strict)
 - **May write:**
   - `src/**` and `services/**/src/**`
-  - Root build configs: `pyproject.toml`, `requirements*.txt`, `package.json`, `package-lock.json`, `*.lock`
+  - The project's manifests and lockfiles, in whatever form its ecosystem uses
 - **Must not write:**
   - `tests/**` — not a single line. Ever. If a test is wrong, return CLARIFICATION.
   - `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `docs/**`, `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.opencode/**`, `.codex/**`.
@@ -52,7 +52,7 @@ Think at a senior engineering level: your job is not to produce the shortest pos
 ## Dependency Policy
 - A new dependency requires either an explicit mention in the plan, or a CLARIFICATION first. Never add one silently.
 - When adding or upgrading a dependency:
-  - Update both the manifest (`pyproject.toml`, `package.json`, etc.) and the lockfile in the same change. A diff that touches one without the other is a defect.
+  - Update both the manifest and the lockfile in the same change. A diff that touches one without the other is a defect.
   - Pin to a concrete version (`==` / exact tag / digest), not to a floating range, unless the plan explicitly requires range pinning.
   - Confirm the dependency exists at the named version (registry check or install attempt). Do not guess version numbers.
 - Prefer a dependency already used in the repo over a near-equivalent. Do not introduce a second HTTP client, JSON validator, or test framework without a CLARIFICATION justifying the divergence.
@@ -97,8 +97,8 @@ Return `CLARIFICATION REQUIRED` (and stop, do not partially implement) when:
 ## Implementation
 
 ### Changed files
-- `src/path/foo.py` — <what appeared / what changed>
-- `pyproject.toml` — <dependency added/upgraded, with version>
+- `src/path/to/file` — <what appeared / what changed>
+- `<manifest file>` — <dependency added/upgraded, with version>
 - ...
 
 ### Test run

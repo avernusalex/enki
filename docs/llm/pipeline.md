@@ -15,14 +15,18 @@ Pipeline и роли — **те же**. Различия только в инс�
 ## Триггер
 
 ```
-USER: «приступи к майлстоуну N»
+USER: enki pipeline <prompt>
 ```
 
+`<prompt>` — либо селектор существующего майлстоуна (напр. `enki pipeline 01`), либо цель, из которой Coordinator генерирует черновик spec. Грамматика команд и реестр флоу — в `docs/llm/commands.md`.
+
 Coordinator:
-1. Читает `docs/llm/milestones/NN-*.md`.
+1. Резолвит `<prompt>`: селектор → читает `docs/llm/milestones/NN-*.md`; цель → генерирует черновик майлстоуна и **подтверждает acceptance criteria** у пользователя перед запуском (нельзя выдумывать AC).
 2. Если spec неоднозначен → `CLARIFICATION REQUIRED` пользователю, pipeline **не запускается**.
 3. Определяет тип: `code-only` / `deploy-only` / `mixed`.
 4. Запускает соответствующую цепочку.
+
+Режим `enki pipeline:plan <prompt>` запускает только планирование (Planner, плюс Architect при эскалации), без тестов и имплементации.
 
 ---
 
@@ -130,7 +134,7 @@ Coordinator:
 | Planner | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Дизайн-мышление |
 | Architect | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `xhigh` | Тяжёлые дизайн-решения |
 | Test-writer (senior) | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | TDD strict — качество тестов критично; дефолтный уровень |
-| Test-writer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные happy-path и `pytest.raises` тесты по существующему паттерну; экономия ~3× на input против senior'а |
+| Test-writer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные happy-path и expected-exception тесты по существующему паттерну; экономия ~3× на input против senior'а |
 | Developer (senior) | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | Прямая имплементация, дефолтный уровень |
 | Developer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные правки по существующему паттерну; экономика — ~15× дешевле senior'а на input |
 | Reviewer | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Качественное суждение |
