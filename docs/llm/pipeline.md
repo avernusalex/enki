@@ -53,9 +53,9 @@ Coordinator: запускает тесты + `git diff --name-only` (Developer �
    ↓
 Reviewer (opus) — approve или список фиксов
    ↓
-[Fixer (sonnet)] — применяет фиксы. Раундов dev→review→fix не больше 2.
+[Fixer (sonnet)] — применяет фиксы из списка Reviewer'а. Раундов dev→review→fix не больше 2. Fixer никогда не трогает `tests/**`: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на Test-writer'а, а не на Fixer'а.
    ↓
-Validator (haiku/sonnet) — финальный прогон tests + lint + typecheck
+Validator (haiku) — финальный прогон переданных Coordinator'ом команд (tests + lint + typecheck, опц. runtime/health)
    ↓
 Coordinator: итог пользователю
 ```

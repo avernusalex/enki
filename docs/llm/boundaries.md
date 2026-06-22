@@ -16,10 +16,10 @@ Per-agent path scopes и протокол enforcement.
 | Developer (senior) | `src/**`, `services/**/src/**`, манифесты и локфайлы проекта (в любой форме для его экосистемы) | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
 | Developer-Junior | `src/**`, `services/**/src/**` (только файлы, явно названные Planner'ом) | `tests/**`, `deploy/**`, `docs/**`, манифесты и локфайлы проекта | да | dev + test runners |
 | Reviewer | — | весь репо | да | read-only |
-| Fixer | только то, что назвал Reviewer (явный список от Coordinator) | всё остальное | да | dev + test runners |
+| Fixer | только файлы из списка findings Reviewer'а (явный список от Coordinator); **никогда `tests/**`** | `tests/**` и всё остальное вне списка | да | dev + test runners |
 | Auditor | `docs/llm/audit/**`, `docs/llm/ops/**`, `docs/llm/tech-debt.md` | `src/**`, `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `.github/**`, `docs/llm/**` outside allowed audit files | да | read-only repo inspection |
 | DevOps | paths explicitly allowed by `docs/llm/ops/deployment.md` / `docs/llm/ops/builds.md` (commonly `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, documented CI/compose/systemd/serverless config, operational docs outside `docs/llm/**` named by ops rules) | `src/**`, `tests/**`, `docs/llm/**` | да | commands documented in `docs/llm/ops/**`, plan, or requester/Coordinator input |
-| Validator | — | весь репо | да | test runners, linters, typecheckers |
+| Validator | — | весь репо | да | команды, переданные Coordinator'ом (test runners, linters, typecheckers, опционально runtime/health-check); ничего деструктивного |
 
 ---
 

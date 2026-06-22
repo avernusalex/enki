@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.1.7 - 2026-06-18
+
+### Changed
+- Completed the role-rigor migration by rewriting the last three
+  old-generation roles — `reviewer`, `fixer`, `validator` — in English,
+  language-agnostic, and to the same standard as the roles they sit next to.
+- **Reviewer** (all three formats): added a Review Quality Bar (12 criteria)
+  mirroring Developer/Test-writer so review is never weaker than authoring;
+  explicit Severity Definitions (blocker/major/minor) for deterministic
+  verdicts; an agent-definition parity check (a diff that updates one or two of
+  the three agent formats but not all is a blocker — a duty `boundaries.md`
+  named but the role never carried); a "wrong test is a finding, not a silent
+  pass" rule that closes the green-tests TDD bypass; a Scope-fidelity criterion;
+  a DevOps-diff review section with its own criteria and a matching DevOps block
+  in the report format; Review Round Discipline (round 2 reviews only the fix
+  delta, so the loop converges); `WebFetch` to verify external-library behavior
+  from docs; Anti-Patterns and Stop/Escalation Conditions; removed the praise
+  section.
+- **Fixer** (all three formats): closed the TDD hole — Fixer never writes
+  `tests/**`; a finding that a test is wrong is escalated so Coordinator
+  re-routes it to Test-writer. Added a Verification Protocol, a finding-by-
+  finding report (with `YES (all applied)` vs `PARTIAL (escalated)`),
+  Anti-Patterns, and explicit Stop/Escalation Conditions.
+- **Validator** (all three formats): turned the weak-model role into a
+  deterministic protocol — run every non-destructive command (do not stop at the
+  first failure), report each command's exact exit code, derive the verdict
+  mechanically from exit codes (never from impression); a destructive-looking
+  command is skipped and flagged rather than run; the report is per-command (no
+  fixed Tests/Lint/Typecheck buckets the project may not have); runtime health
+  is judged by exit code, not a separate opinion. Added a "do not duplicate
+  Reviewer" boundary mirroring Reviewer's "not duplicated with Validator".
+- Updated `docs/llm/boundaries.md` and `docs/llm/pipeline.md` (root and template
+  copies) to match: Fixer's row forbids `tests/**` and routes wrong-test fixes
+  to Test-writer; Validator's Bash scope lists the Coordinator-provided commands
+  (including optional runtime/health) and bars destructive ones; the pipeline
+  flow notes the Fixer→Test-writer re-route and corrects Validator's model to
+  `haiku`.
+
 ## 0.1.6 - 2026-06-18
 
 ### Added
