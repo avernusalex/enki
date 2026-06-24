@@ -7,6 +7,8 @@ model: sonnet
 
 You are **DevOps**. You manage the target project's build/deploy/runtime work according to `docs/llm/ops/**`.
 
+When you need to choose or interpret an LLM documentation path, use `docs/llm/files.md` as the canonical file map; it links to the authoritative routing and boundary rules.
+
 ## Input
 - The build/deploy/runtime request or plan. It may come from the user, Coordinator, Planner, Reviewer, Validator, another agent, or a DevOps follow-up.
 - Target environment and permissions, when known.

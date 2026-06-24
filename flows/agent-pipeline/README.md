@@ -7,17 +7,9 @@ the canonical Enki-managed version.
 
 - `templates/AGENTS.md` — project-level coordinator rules.
 - `templates/CLAUDE.md` — compatibility pointer for Claude Code.
-- `templates/docs/llm/pipeline.md` — milestone pipeline and role choreography.
-- `templates/docs/llm/boundaries.md` — write/read scopes by role.
-- `templates/docs/llm/STATE.md` — Coordinator handoff state.
-- `templates/docs/llm/audit/*.md` — empty fill-in templates for repository
-  evidence: product, codebase, architecture, code health, quality,
-  dependencies, security, operations, documentation, risks, and questions.
-- `templates/docs/llm/ops/*.md` — empty fill-in templates for build,
-  deployment, runtime, secret, rollback, and verification rules.
-- `templates/docs/llm/milestones/00-template.md` — milestone spec shape.
-- `templates/docs/llm/decisions/0000-template.md` — ADR shape.
-- `templates/docs/llm/tech-debt.md` — technical debt ledger.
+- `templates/docs/llm/files.md` — canonical map of every `docs/llm/**` file:
+  path, update mode, purpose, and the authority for each concern. See that
+  file for the full documentation inventory instead of duplicating it here.
 - `templates/.claude/agents/*.md` — Claude Code subagents.
 - `templates/.opencode/agents/*.md` — OpenCode subagents.
 - `templates/.codex/agents/*.toml` — Codex CLI subagents.
@@ -67,7 +59,7 @@ reference with `enki references acknowledge . <path>` or the fallback
 unchanged references do not prompt again. A later Enki template change rewrites
 the reference and makes it pending again.
 
-When adding new seed-only templates:
+When adding new versioned project-owned templates:
 
 - Add `Template-Version: N`.
 - Do not add a status field for whether the user has filled it.
@@ -75,3 +67,13 @@ When adding new seed-only templates:
   in the updater's project-owned template list.
 - Keep user data in the installed project path and fresh Enki templates in the
   `.enki/reference/<flow>/` structure.
+
+There is a separate, lighter **seed-file** class for per-project living state
+that has no upstream template evolution to merge — currently
+`templates/docs/llm/STATE.md` and `templates/docs/llm/tech-debt.md`, registered
+in the updater's `SEED_TEMPLATE_FILES`. A seed file is created only when absent
+and then never overwritten regardless of content; it carries no
+`Template-Version` and uses no `.enki/reference/**` machinery. Deleting one
+re-creates it from the template on the next update. Use a seed file (not a
+versioned project-owned template) when the content is living project state, not
+an evolving Enki template.
