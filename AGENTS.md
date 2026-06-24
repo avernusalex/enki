@@ -131,6 +131,18 @@ Rules for these templates:
   python3 .enki/sync_agent_flow.py . --ack-reference <project-owned-path>
   ```
 
+There is also a lighter-weight **seed file** class, distinct from the
+versioned project-owned templates above. Seed files (registered in the
+updater's `SEED_TEMPLATE_FILES`, currently `docs/llm/STATE.md` and
+`docs/llm/tech-debt.md`) are living project state, not versioned templates:
+
+- `enki update` creates a seed file only when it is absent, then never
+  overwrites it regardless of content.
+- Seed files carry no `Template-Version` and use no `.enki/reference/**`
+  machinery; deleting one re-creates it from the template on the next update.
+- Use a seed file (not a versioned project-owned template) when the content is
+  per-project living state with no upstream template evolution to merge.
+
 ## VCS
 
 Use git. Recommended inspection commands:
@@ -221,7 +233,9 @@ At the beginning of a new Coordinator session, read:
    `python3 .enki/sync_agent_flow.py . --ack-reference <path>`. Do not ask
    again for references reported as unchanged or already acknowledged.
 4. Read `docs/llm/STATE.md`, if it exists.
-5. Read the relevant milestone/spec file, if the user references one.
+5. Read `docs/llm/files.md`, if it exists, for the canonical map of `docs/llm/**`
+   files, their update modes, and the authority for each concern.
+6. Read the relevant milestone/spec file, if the user references one.
 
 If state docs contain pending clarification, surface it before starting new
 work.

@@ -1,5 +1,116 @@
 # Changelog
 
+## 0.1.8 - 2026-06-22
+
+### Added
+- **`docs/llm/files.md`** — a canonical, Enki-managed map of every `docs/llm/**`
+  file: path, update mode (Enki-managed / Enki-managed seed / project-owned
+  versioned seed), one-line purpose, and the authority for each concern. It is a
+  *map*, not a new authority: it links to `docs/llm/boundaries.md` for write
+  permissions and to `docs/llm/audit/README.md` for evidence routing rather than
+  duplicating them. Not project-owned and carries no `Template-Version`, so
+  `enki update` overwrites it like `pipeline.md` / `boundaries.md`.
+- **Single file-map reference in every role** (all three formats for all 11
+  agents): one identical sentence pointing each agent at `docs/llm/files.md` as
+  the canonical file map. Adding a new `docs/llm/**` file now means editing one
+  table row instead of hunting scattered per-agent path lists.
+- **Seed-file class in the installer** (`src/enki/cli.py` and
+  `scripts/sync_agent_flow.py`, kept identical): `docs/llm/STATE.md` and
+  `docs/llm/tech-debt.md` are now `SEED_TEMPLATE_FILES` — created by
+  `enki update` when absent, then never overwritten regardless of content (no
+  `Template-Version`, no `.enki/reference/**` machinery). The third update class
+  sits in `sync_file` after the create/same checks and before the project-owned
+  branch, with a `RuntimeError` guard against a path being both seed and
+  project-owned. `docs/llm/files.md` records both files as `Enki-managed seed`.
+- **First test suite in the repo** — `tests/test_sync_file.py` (pytest, run via
+  `uv run pytest`) locks the five `sync_file` update classes: create-when-absent,
+  same, seed-preserved, enki-managed-overwrite, project-owned-skip, plus the
+  seed/project-owned mutual-exclusion guard. This is a regression net for the
+  data-loss fix below. Added a `dev` dependency group (`pytest>=8`) and a
+  `tool.pytest.ini_options` block to `pyproject.toml`, and a `.gitignore` for
+  Python/test artifacts.
+- **`scripts/check_files_map.py`** — a drift guard (sibling to
+  `check_agent_parity.py`) that fails when `docs/llm/files.md` and the actual
+  `docs/llm/**` file set disagree, so the map cannot silently rot the way the
+  flow README's inventory previously did.
+
+### Fixed
+- **`enki update` destroyed Coordinator state.** `docs/llm/STATE.md` (the
+  per-session handoff log) and `docs/llm/tech-debt.md` (the debt ledger) were
+  neither project-owned nor protected, so `sync_file` overwrote a user's living
+  state once it differed from the template. They are now seed files (see above)
+  and survive every update; deleting one re-seeds it on the next update.
+
+### Changed
+- **`flows/agent-pipeline/README.md`**: replaced the hand-maintained `docs/llm/**`
+  contents list with a pointer to `templates/docs/llm/files.md`, removing the
+  duplicate inventory that drifted from the actual file set.
+- **Auditor** (all three formats): brought the last old-generation role up to the
+  same rigor as the Jun-22 cohort, completing the role-rigor migration.
+  - Replaced the hard-coded, partial `Audit docs updated` example list (which
+    omitted real files like `risks.md` / `questions.md` and read as exhaustive)
+    with two illustrative rows plus an explicit "destinations come from the
+    routing table in `docs/llm/audit/README.md`, not from this list" disclaimer.
+  - Added an **Audit Quality Bar** (10 criteria — evidence grounding,
+    fact/assumption separation, routing fidelity, staleness handling, permission
+    conservatism, secret hygiene, question economy, template integrity, debt
+    capture, minimal duplication), mirrored as a self-check block in the report
+    format so the role evaluates itself before returning, like Planner /
+    Developer / Reviewer.
+  - Added **Confidence labeling**: every fact and finding carries one evidence
+    level on a single source axis — `[verified]` / `[user]` / `[assumption]` —
+    placed in an audit file's evidence/source column and in brackets after each
+    report finding. A fact that affects security, permissions, data safety, or
+    operational authority may never be an `[assumption]`; it is verified,
+    user-sourced, or an open question. Freshness is explicitly a separate axis,
+    handled by the refresh flow (re-verify, then update or remove), not by an
+    evidence-level tag.
+  - Added an **Anti-Patterns** section (record-belief-as-fact, authorize-from-
+    example, fill-unset-from-convention, ask-already-answered, copy-instead-of-
+    link, ignore-routing-table, miss-adjacent-impact-on-focused-audit, let-stale-
+    fact-survive-refresh).
+  - Added two **Stop Conditions**: a focused audit that surfaces a contradiction
+    with an out-of-scope audit file, and a missing/malformed routing table that
+    leaves the destination undeterminable.
+  - Rewrote the **description** to encode the contract (read-only; evidence-backed
+    and confidence-tagged; unknowns stay unset; no permission inference from
+    convention/examples; no secret values; CLARIFICATION over guessing).
+  - Aligned the report format to the project style (em-dash list separators).
+  - Added a `What You Do` step to update the Audit overview block in
+    `docs/llm/audit/README.md` (last audit date, audited-by, repository purpose,
+    confidence) — the routing table assigns that block to the auditor, but no
+    step previously told the role to maintain it.
+  - Made the stale-fact rule deterministic: update the fact when the thing it
+    describes still exists, remove it when the thing no longer exists.
+  - Corrected the Stop Conditions header — `instead of recording evidence or
+    writing rules` — since several conditions concern audit facts, not just ops
+    rules.
+  - Removed the duplicate "authorize-from-example" anti-pattern (the same rule
+    already lives in Evidence Rules as a hard rule).
+- **`docs/llm/files.md`** header: clarified that only `files.md` itself is
+  overwritten on update; other rows have their own update mode (do not assume
+  every row is overwritten). Rewrote the `Enki-managed seed` definition to match
+  the new installer behavior (created when absent, preserved thereafter,
+  re-seeded if deleted).
+- **`docs/llm/boundaries.md`** (root + template): added `docs/llm/files.md` to
+  the hard-prohibition list, so agents may not edit the Enki-managed file map
+  without an explicit user request (it sat unprotected next to `pipeline.md` /
+  `boundaries.md`).
+- **`AGENTS.md`** (root + template): New Session Bootstrap now reads
+  `docs/llm/files.md` so the Coordinator learns the file map at session start.
+- **`AGENTS.md` (Hard Rule #7) and `flows/agent-pipeline/README.md`** now
+  document the seed-file class alongside versioned project-owned templates, so
+  the update contract is complete: seed files are unversioned living state
+  (created once, never overwritten, no `.enki/reference/**` merge), distinct from
+  versioned project-owned templates.
+- **`docs/llm/files.md` Update modes**: disambiguated the word "seed" — a
+  *seed file* (`SEED_TEMPLATE_FILES`, unversioned living state) versus a
+  *versioned project-owned template* (`PROJECT_OWNED_TEMPLATE_DIRS`,
+  `Template-Version` + reference merge) — since both modes previously read as
+  "seed".
+- **Stopped tracking build artifacts**: removed five committed `__pycache__/*.pyc`
+  files from version control (now covered by the new `.gitignore`).
+
 ## 0.1.7 - 2026-06-18
 
 ### Changed

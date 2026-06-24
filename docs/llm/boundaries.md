@@ -46,7 +46,7 @@ git diff --name-only HEAD
 - Никогда не делать `git push`, `git reset --hard`, `git checkout -- <чужие-файлы>` — право Coordinator'а.
 - Никогда не запускать deploy/runtime mutation commands (`kubectl apply/delete/scale/patch/replace`, `helm upgrade`, `terraform apply/destroy`, `docker compose up`, system service mutations, cloud deploy commands, etc.) — право DevOps и только если это разрешено `docs/llm/ops/**` или requester/Coordinator context. R4 critical/destructive actions still require explicit user approval for the exact action, target, and scope.
 - Никогда не использовать `--no-verify`, `--no-edit`, `--force` без явного разрешения пользователя.
-- Никогда не модифицировать `AGENTS.md`, `CLAUDE.md`, `.claude/agents/**`, `.opencode/agents/**`, `docs/llm/pipeline.md`, `docs/llm/boundaries.md` — изменения правил pipeline только по явному запросу пользователя. При изменении агента — обязательно обновлять и `.claude/agents/<name>.md`, и `.opencode/agents/<name>.md` синхронно (см. `pipeline.md` → Поддержание parity).
+- Никогда не модифицировать `AGENTS.md`, `CLAUDE.md`, `.claude/agents/**`, `.opencode/agents/**`, `docs/llm/pipeline.md`, `docs/llm/boundaries.md`, `docs/llm/files.md` — изменения правил pipeline только по явному запросу пользователя. При изменении агента — обязательно обновлять и `.claude/agents/<name>.md`, и `.opencode/agents/<name>.md` синхронно (см. `pipeline.md` → Поддержание parity).
 - Никогда не коммитить и не пушить от себя — это право Coordinator'а после явного approve.
 
 ---

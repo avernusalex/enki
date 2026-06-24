@@ -1,0 +1,11 @@
+# Python build/test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# uv (zero runtime deps; lock not needed for the shipped installer)
+uv.lock
