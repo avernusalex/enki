@@ -1,5 +1,112 @@
 # Changelog
 
+## 0.1.9 - 2026-06-29
+
+### Added
+- **`iac` pipeline chain** for infrastructure-as-code milestones (terraform,
+  opentofu, ansible, puppet, chef, helm, kustomize, kubectl, pulumi,
+  cloudformation, crossplane). The chain runs Planner → optional Architect →
+  `iac-test-writer` → `iac-developer` → Reviewer → optional Fixer → Validator,
+  with an optional DevOps apply step only when the milestone explicitly requests
+  apply against real infrastructure at a confirmed risk level. The chain has no
+  junior tier — every IaC change works against real blast radius even when the
+  source diff is small. Invoked via `enki pipeline:iac <prompt>`; never selected
+  automatically from `code-only` to prevent accidental real-infra runs.
+- **`iac-test-writer` role** (all three formats: `.claude/agents/`,
+  `.opencode/agents/`, `.codex/agents/`) — writes failing IaC tests against a
+  disposable target before any IaC code exists. Test Level Taxonomy:
+  plan-as-contract, policy-as-code, converge-idempotence, state-verification.
+  Test Double Policy ordered hierarchy (disposable real > emulator > recorded
+  plan > fake inventory > stub). Negative-case Checklist covering drift,
+  idempotence, no-op apply, blast radius, partial apply, secret handling,
+  policy compliance, pinning, state backend, boundary, multi-env, time. Strictly
+  limited to `tests/iac/**` and `policies/**`; never runs `apply`, `destroy`, or
+  `import` against real infrastructure.
+- **`iac-developer` role** (all three formats) — implements IaC source to make
+  failing IaC tests pass against a disposable target. Code Quality Bar:
+  correctness, fit, minimality, idempotence, blast radius, pinning, state
+  backend, secret handling, policy compliance, observability, readability.
+  Strictly limited to `terraform/**`, `ansible/**`, `puppet/**`, `chef/**`,
+  `helm/**`, `k8s/**`, `infra/**`, `pulumi/**`, `cloudformation/**`,
+  `crossplane/**`, and the matching IaC lockfiles; never touches
+  `tests/iac/**`/`policies/**`; never runs apply/destroy against real
+  infrastructure.
+- **DevOps "IaC Handoff" section** (all three formats) — DevOps now accepts the
+  approved IaC artifact handed off by the `iac` chain (terraform `plan -out`,
+  ansible-playbook artifact, helm template, kubectl diff, pulumi preview, or
+  CloudFormation change-set) and runs a 5-step pre-apply gate: artifact
+  identity → target-env match → blast-radius re-check → R3/R4 risk approval →
+  rollback path available. Post-apply verification re-runs idempotence,
+  state-verification, and policy probes from `tests/iac/**`. DevOps must not
+  re-plan-and-apply a fresh plan instead of the approved artifact, must not
+  mutate IaC source during apply, and must not destroy without explicit R4.
+- **`docs/llm/ops/iac.md`** — versioned project-owned seed (Template-Version 1)
+  with the normative IaC rules: tool selection, source paths,
+  `iac-developer` vs `iac-test-writer` write scopes, disposable target, allowed
+  commands per role, allowed DevOps IaC apply commands, state backend, secret
+  resolution policy, pinning policy, full apply procedure, rollback path,
+  preflight requirements, and audit questions. `iac-test-writer` and
+  `iac-developer` are read-only on this file; only Auditor and the user
+  maintain it.
+- **`docs/llm/audit/iac.md`** — versioned project-owned seed (Template-Version
+  1) with read-only IaC evidence: IaC stack inventory, modules/roles/charts,
+  providers, state backends, secret references, IaC test infrastructure, CI
+  integration, drift evidence, and audit questions. Summary only; normative
+  rules belong in `ops/iac.md`.
+- **Two new Codex sandboxes** in `.codex/config.toml`:
+  - `agent-iac-tests-only` — write `tests/iac/**` and `policies/**`; read all
+    IaC source dirs and language sources; consumed by `iac-test-writer`.
+  - `agent-iac-only` — write all IaC source dirs and `*.lock`; read
+    `tests/iac/**` and `policies/**`; consumed by `iac-developer`.
+- **Three new tests** in `tests/test_sync_file.py` locking the classification of
+  `audit/iac.md` and `ops/iac.md` as versioned project-owned templates (not
+  seed files), so a future installer refactor cannot accidentally start
+  overwriting user-edited IaC ops rules or audit evidence on `enki update`.
+- **Milestone spec `docs/llm/milestones/01-iac-roles.md`** documenting AC-1..
+  AC-17, scope (in/out), constraints, and validation steps for the IaC chain
+  rollout. Incident/SLO flows postponed to 0.1.10+.
+
+### Changed
+- **`AGENTS.md`** (root + template, kept identical): Pipeline Discipline section
+  now lists the `iac` chain alongside `code-only`/`deploy-only`/`mixed`, plus
+  six new key constraints covering the test-writer/developer split for IaC,
+  the no-apply-against-real-infra rule, and the absence of a junior tier.
+- **`docs/llm/pipeline.md`**: added the full `iac` chain diagram, the
+  `enki pipeline:iac` mode description, two new context-passing rows
+  (`iac-test-writer`, `iac-developer`), and two new model-table rows. IaC
+  developer routes through `gpt-5.3-codex medium` (same CLI-niche discount
+  rationale as DevOps); IaC test-writer routes through `gpt-5.4 medium`.
+- **`docs/llm/boundaries.md`**: added two scope rows (`iac-test-writer` →
+  `tests/iac/**`,`policies/**`; `iac-developer` → IaC source dirs + lockfiles)
+  and extended the global mutation-command prohibition list to enumerate
+  `terraform apply/destroy/import/state mv/state rm`, `opentofu apply/destroy`,
+  `pulumi up/destroy/refresh`, `ansible-playbook` without `--check`,
+  `puppet apply` against non-disposable, `chef-client` against non-disposable,
+  `aws cloudformation create/update/delete-stack`, `helm install/upgrade/
+  uninstall/rollback`, and `aws cloudformation execute-change-set`. Apply
+  rights remain DevOps-only under `docs/llm/ops/iac.md`.
+- **`docs/llm/audit/README.md`** (Template-Version 3 → 4): added an `iac` row to
+  the evidence-routing table, added `iac.md` to the Read order, and added an
+  Infrastructure-as-code bucket to the unset-summary skeleton.
+- **`docs/llm/ops/README.md`**: added `iac.md` to the Read order with a guard
+  ("only when the project ships IaC") so non-IaC projects do not get false
+  positives from the file's presence.
+- **`docs/llm/files.md`**: two new rows for `audit/iac.md` (project-owned
+  versioned seed, normative rules in `ops/iac.md`) and `ops/iac.md`
+  (project-owned versioned seed, authoritative for the `iac` chain and IaC
+  apply).
+- **`docs/llm/commands.md`**: documented `pipeline:iac` in the Registry and the
+  Examples section, including the prerequisite that `docs/llm/ops/iac.md` must
+  be filled before the chain runs.
+- **Version bump**: `pyproject.toml` 0.1.8 → 0.1.9.
+
+### Operational
+- 13 roles (was 11) — `check_agent_parity.py` auto-detects the new pair from
+  `.codex/agents/*.toml`.
+- `PROJECT_OWNED_TEMPLATE_DIRS` already covers `docs/llm/audit/` and
+  `docs/llm/ops/`, so no installer code change was required for the two new
+  seed files — they classify automatically.
+
 ## 0.1.8 - 2026-06-22
 
 ### Added

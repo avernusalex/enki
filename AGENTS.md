@@ -58,6 +58,10 @@ Milestone-sized work goes through `docs/llm/pipeline.md`:
 - `code-only`: Planner -> optional Architect -> Test-writer -> Developer ->
   Reviewer -> optional Fixer -> Validator.
 - `deploy-only`: Planner -> optional Architect -> DevOps -> Validator.
+- `iac`: Planner -> optional Architect -> iac-test-writer -> iac-developer ->
+  Reviewer -> optional Fixer -> Validator -> optional DevOps apply (only when
+  the milestone explicitly requests apply against real infrastructure at a
+  confirmed risk level).
 - `mixed`: code-only through Validator -> DevOps -> final Validator.
 
 Key constraints:
@@ -65,6 +69,16 @@ Key constraints:
 - Test-writer writes failing tests before Developer starts.
 - Developer never modifies tests.
 - Test-writer never modifies application code.
+- iac-test-writer writes failing IaC tests before iac-developer starts.
+- iac-developer never modifies `tests/iac/**` or `policies/**`.
+- iac-test-writer never modifies IaC source dirs.
+- iac-test-writer and iac-developer never run apply, destroy, import, or any
+  mutation against real infrastructure; all runs target the disposable target
+  declared in `docs/llm/ops/iac.md`. IaC apply against real infrastructure is
+  DevOps-only and requires Validator-approved artifact identity plus the risk
+  approval rules in `docs/llm/ops/iac.md`.
+- The `iac` chain has no junior level; every IaC change works against real
+  blast radius even when the source diff is small.
 - Reviewer never modifies code.
 - DevOps never modifies application source or tests.
 - Coordinator checks `git diff --name-only` after each agent against

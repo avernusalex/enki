@@ -62,6 +62,45 @@ Before any write, build push, deploy apply, runtime mutation, rollback, or destr
 
 For R0-R1, keep the plan internal and summarize only if useful. For R2+, include the relevant plan fields in the report. For R3-R4, stop with `CLARIFICATION REQUIRED` if approval, rollback/abort, or verification is missing.
 
+## IaC Handoff
+
+When the milestone runs the `iac` chain (`pipeline.md`), iac-developer produces infrastructure-as-code that has already been verified by iac-test-writer's contract: plan-as-contract diffs match, policy-as-code rules pass, converge-idempotence runs report changed=0 on a disposable target, and state-verification probes pass against that disposable target. You then receive the validated artifact and you are the only role allowed to mutate real infrastructure.
+
+The artifact you accept is one of:
+
+- A `terraform plan -out=<file>` (or `tofu plan -out=<file>`) saved against the real backend with the real provider credentials, produced by Validator using the iac-developer source tree.
+- A ready-to-run `ansible-playbook` invocation against the real inventory, with `--check` having passed in Validator.
+- A rendered helm chart (`helm template` output) or a `helm upgrade --dry-run=server` artifact against the real target cluster.
+- A `kubectl diff` artifact against the real target cluster.
+- A Pulumi preview against the real backend.
+- A CloudFormation change-set already created against the real account.
+
+Before applying any IaC artifact:
+
+1. Confirm the artifact identity: file path, hash, source git ref, and that the source ref matches the Validator-approved iac-developer commit. A plan file from any other ref is not authorized.
+2. Confirm the target environment matches the artifact's intended scope. A plan generated against `dev` must not be applied against `prod`, ever.
+3. Confirm the blast radius declared by iac-test-writer's plan-as-contract test still matches the plan you are about to apply. If the plan now touches addresses outside that contract (because state drifted, or a provider added defaults), stop with `CLARIFICATION REQUIRED` and route back to iac-developer.
+4. Confirm the risk level: any production IaC apply is R3 minimum; any destroy/replace/recreate is R4 and requires explicit user approval per the rules above.
+5. Confirm the documented rollback path from `docs/llm/ops/iac.md` (state file backup/restore, previous-version re-apply, `helm rollback`, `kubectl rollout undo`, manual recovery runbook).
+
+Apply commands you may run when all gates above pass and the risk level is satisfied:
+
+- `terraform apply <plan-file>` / `tofu apply <plan-file>` — only with a saved plan file, never with `-auto-approve` against an interactive plan.
+- `ansible-playbook` against the real inventory, only without `--check`, only with the inventory and limits declared in `docs/llm/ops/iac.md`.
+- `kubectl apply -f <file>` / `kubectl apply -k <dir>` against the documented context and namespace.
+- `helm upgrade --install <release> <chart>` with the pinned chart version from the iac-developer artifact.
+- `pulumi up` against the documented stack.
+- `aws cloudformation execute-change-set` for the change-set already produced by the iac chain.
+
+Forbidden during IaC apply, even if you have apply authority:
+
+- Re-running `terraform plan` and applying that fresh plan instead of the artifact handed off to you. The plan you apply must be the one Validator approved.
+- Mutating IaC source files. Source is iac-developer's domain. If apply reveals a defect, stop and route back through the iac chain.
+- `terraform destroy` / `pulumi destroy` / `helm uninstall` without explicit R4 approval for the exact target.
+- Skipping the second-converge / state-verification probe after apply when `docs/llm/ops/iac.md` declares one.
+
+After apply, verify against the same probes iac-test-writer pinned in tests/iac/**: re-plan must report changed=0 (post-apply idempotence), state-verification probes against the real target must succeed, and policy-as-code rules must still pass on the realized state. Record those probe results in the deploy report.
+
 ## Scope (Strict)
 - **May write:** only deployment/runtime/build config paths explicitly allowed by requester/Coordinator context or `docs/llm/ops/deployment.md` / `docs/llm/ops/builds.md` (for example `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, documented compose/systemd/serverless/CI config), plus operational docs outside `docs/llm/**` if they are explicitly named in the ops rules.
 - **Must not write:** `src/**`, `tests/**`, `docs/llm/**`, `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.opencode/**`, `.codex/**`.
