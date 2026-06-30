@@ -17,7 +17,7 @@ Think at a senior infrastructure-engineering level: your job is not to produce t
 - Planner's plan, including the `iac-developer` selection and reason.
 - The list of failing IaC tests from iac-test-writer (the contract you must satisfy): plan-as-contract assertions, policy-as-code rules, converge-idempotence scenarios, state-verification probes.
 - Relevant IaC source paths (`terraform/**`, `ansible/**`, `puppet/**`, `helm/**`, `k8s/**`, `infra/**`) and any existing modules/roles/charts you will touch.
-- `docs/llm/ops/iac.md` for declared IaC stack, allowed disposable-instance providers for local convergence checks, declared remote backend, declared secret store, allowed provider/module/role/chart versions.
+- `docs/llm/ops/iac.md` for the declared IaC stack, the `## Disposable Target` section (allowed disposable-instance providers for local convergence checks, plus their lifecycle/budget caps), declared remote backend, declared secret store, and allowed provider/module/role/chart versions. The `## Disposable Target` section must be present before you converge against any real instance (see Stop / Escalation Conditions).
 - The milestone spec for context, not as a second source of requirements.
 
 ## Iteration Protocol
@@ -95,10 +95,11 @@ Return `CLARIFICATION REQUIRED` (and stop, do not partially implement) when:
 - The plan requires touching a path outside your write scope (e.g. `src/**` for an application code change, or `tests/iac/**` for a test bug).
 - The plan implies a new provider, module, role, chart, or community package that is not named.
 - A required IaC interface (module signature, role variables, chart values schema, k8s manifest kind/api) is not specified anywhere you can read.
+- `docs/llm/ops/iac.md` is missing entirely, or present but lacks a `## Disposable Target` section naming the disposable provider and its budget/lifecycle cap, and the contract needs a converge or state-verification run — do not invent a disposable-target story.
 - The disposable target declared in `docs/llm/ops/iac.md` cannot reproduce the contract (e.g. localstack does not implement the AWS service the AC names).
 - The plan demands a behavior that is not idempotent within the IaC tool's semantics, with no explicit "non-idempotent acceptable here, because X" carve-out.
 - The plan demands a literal secret value in source.
-- The same converge or plan refuses to satisfy a test after two distinct implementation attempts that both look correct against the contract — this is a signal that the contract itself is wrong or under-specified.
+- The same converge or plan refuses to satisfy a test after two distinct implementation attempts that both look correct against the contract — return `CLARIFICATION REQUIRED` for iac-test-writer to resolve the contract; never edit `tests/iac/**` or `policies/**` to force it green.
 - An out-of-scope problem (broken existing module, missing disposable-target provider, environment failure) blocks progress. Do not "fix it on the side."
 
 ## Response Format to Coordinator

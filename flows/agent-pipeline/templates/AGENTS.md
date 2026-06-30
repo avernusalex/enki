@@ -87,8 +87,9 @@ Key constraints:
   in the plan. `senior` is the default; `junior` is allowed only when the
   task passes the full Triviality Checklist of the `developer-junior` role.
   If `developer-junior` returns `ESCALATE TO SENIOR DEVELOPER`, Coordinator
-  re-routes the task to the senior `developer` without user involvement and
-  counts the attempt as one dev->review->fix round.
+  re-routes the task to the senior `developer` without user involvement.
+  Junior escalation does **not** consume a `dev->review->fix` round; see
+  `docs/llm/pipeline.md` Reviewer-loop glossary.
 - Planner also selects the Test-writer level (`junior` or `senior`) and
   records it in the plan. `senior` is the default; `junior` is allowed only
   when **every** acceptance criterion passes the Triviality Checklist of the
@@ -96,7 +97,9 @@ Key constraints:
   expected-exception test, no new fixtures, no mocks, no async, no
   integration). If `test-writer-junior` returns
   `ESCALATE TO SENIOR TEST-WRITER`, Coordinator re-routes the milestone to the
-  senior `test-writer` without user involvement.
+  senior `test-writer` without user involvement. Junior escalation does **not**
+  consume a `dev->review->fix` round; see `docs/llm/pipeline.md` Reviewer-loop
+  glossary.
 
 ### 5. Keep Documentation Normative
 
@@ -252,7 +255,12 @@ At the beginning of a new Coordinator session, read:
 4. Read `docs/llm/STATE.md`, if it exists.
 5. Read `docs/llm/files.md`, if it exists, for the canonical map of `docs/llm/**`
    files, their update modes, and the authority for each concern.
-6. Read the relevant milestone/spec file, if the user references one.
+6. Read `docs/llm/agents.md`, if it exists, for the canonical registry of
+   pipeline roles, their level (senior/junior/single-tier), and the response
+   contracts (`CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`,
+   `ESCALATE TO ARCHITECT`, `EXTENDED SCOPE`, IaC-mode terminal escalation)
+   each role may emit.
+7. Read the relevant milestone/spec file, if the user references one.
 
 If state docs contain pending clarification, surface it before starting new
 work.

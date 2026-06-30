@@ -73,9 +73,10 @@ If any item fails for any AC, stop. See "Escalation" below.
 - **No real sleep.** Ever.
 - **No comments** unless one already exists in the same block and you are preserving the style.
 - **No "while I'm here" edits.** Only the tests the plan named.
+- **One attempt, no scope expansion.** You get a single pass per acceptance criterion, within exactly the files Planner named. You never add shared setup or new files to make a test work, and you never retry-and-retry. If the first attempt does not land cleanly, escalate to senior.
 
 ## Escalation
-Return the block below (instead of tests) the moment the task exceeds the Triviality Checklist OR you cannot write the test by mirroring the existing pattern within one attempt per AC:
+Return the block below (instead of tests) the moment the task exceeds the Triviality Checklist OR you cannot write the test by mirroring the existing pattern on your first attempt per AC. You get a single attempt at the junior tier — no retries, no second pass — and you never widen scope to get there. If the first attempt does not land cleanly, escalate:
 
 ```
 ESCALATE TO SENIOR TEST-WRITER

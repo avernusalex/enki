@@ -1,0 +1,180 @@
+# Agent Registry
+
+This file is **Enki-managed**: `enki update` overwrites it. It is the canonical
+registry of pipeline roles, the level each role exists at, and the structured
+response contracts each role may emit when it cannot or will not produce a
+normal deliverable.
+
+This file is **not** the authority for:
+
+- pipeline choreography and chain sequencing — see `docs/llm/pipeline.md`;
+- per-agent write/read scopes — see `docs/llm/boundaries.md`;
+- chat command grammar — see `docs/llm/commands.md`;
+- file-map of `docs/llm/**` — see `docs/llm/files.md`.
+
+When those authorities and this registry disagree, the authority wins; treat
+the mismatch as drift to fix.
+
+## Role registry
+
+| Role | Level | Chains | System prompt files |
+|------|-------|--------|---------------------|
+| Coordinator | single-tier (this chat / primary agent / main Codex thread) | all | — (not a subagent) |
+| Planner | single-tier | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/planner.md`, `.opencode/agents/planner.md`, `.codex/agents/planner.toml` |
+| Architect | single-tier (optional, on Planner escalation) | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/architect.md`, `.opencode/agents/architect.md`, `.codex/agents/architect.toml` |
+| Test-writer (senior) | senior (default) | `code-only`, `mixed` | `.claude/agents/test-writer.md`, `.opencode/agents/test-writer.md`, `.codex/agents/test-writer.toml` |
+| Test-writer-Junior | junior (opt-in by Planner) | `code-only`, `mixed` | `.claude/agents/test-writer-junior.md`, `.opencode/agents/test-writer-junior.md`, `.codex/agents/test-writer-junior.toml` |
+| Developer (senior) | senior (default) | `code-only`, `mixed` | `.claude/agents/developer.md`, `.opencode/agents/developer.md`, `.codex/agents/developer.toml` |
+| Developer-Junior | junior (opt-in by Planner) | `code-only`, `mixed` | `.claude/agents/developer-junior.md`, `.opencode/agents/developer-junior.md`, `.codex/agents/developer-junior.toml` |
+| iac-test-writer | single-tier (no junior variant) | `iac` | `.claude/agents/iac-test-writer.md`, `.opencode/agents/iac-test-writer.md`, `.codex/agents/iac-test-writer.toml` |
+| iac-developer | single-tier (no junior variant) | `iac` | `.claude/agents/iac-developer.md`, `.opencode/agents/iac-developer.md`, `.codex/agents/iac-developer.toml` |
+| Reviewer | single-tier | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/reviewer.md`, `.opencode/agents/reviewer.md`, `.codex/agents/reviewer.toml` |
+| Fixer | single-tier (optional, on Reviewer findings) | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/fixer.md`, `.opencode/agents/fixer.md`, `.codex/agents/fixer.toml` |
+| DevOps | single-tier | `deploy-only`, `mixed`, optional in `iac` for apply | `.claude/agents/devops.md`, `.opencode/agents/devops.md`, `.codex/agents/devops.toml` |
+| Auditor | single-tier | invoked via `enki audit`, not a pipeline chain | `.claude/agents/auditor.md`, `.opencode/agents/auditor.md`, `.codex/agents/auditor.toml` |
+| Validator | single-tier | all chains | `.claude/agents/validator.md`, `.opencode/agents/validator.md`, `.codex/agents/validator.toml` |
+
+The system prompt body must be byte-identical across the three formats for the
+same role (`.claude/agents/<name>.md`, `.opencode/agents/<name>.md`,
+`.codex/agents/<name>.toml`'s `developer_instructions`). Frontmatter/config
+syntax differs by tool. Parity is enforced by
+`scripts/check_agent_parity.py`.
+
+## Response contracts
+
+Any agent may return one of the structured blocks below instead of a normal
+deliverable. These are the only structured signals the Coordinator interprets.
+Anything else is treated as a normal deliverable and judged on content.
+
+### `CLARIFICATION REQUIRED`
+
+Emitted by **any role** when the milestone spec, plan, or upstream artifact is
+ambiguous and the agent refuses to guess (`AGENTS.md` hard rule #1).
+
+```
+CLARIFICATION REQUIRED
+Questions:
+1. ...
+2. ...
+What I will not do until answered:
+- ...
+```
+
+- Coordinator stops the pipeline, forwards the block to the user **verbatim**,
+  waits for an answer, then resumes from the same step with the answer added
+  to context.
+- Does **not** consume a `dev->review->fix` round.
+
+### `ESCALATE TO SENIOR DEVELOPER`
+
+Emitted by **Developer-Junior** when the task exceeds its Triviality
+Checklist (see the `developer-junior` role file for the canonical checklist).
+
+```
+ESCALATE TO SENIOR DEVELOPER
+Reason: <why the task is not trivial>
+```
+
+- Coordinator re-routes the task to senior `developer` without user
+  involvement.
+- Does **not** consume a `dev->review->fix` round.
+
+### `ESCALATE TO SENIOR TEST-WRITER`
+
+Emitted by **Test-writer-Junior** when any acceptance criterion exceeds its
+Triviality Checklist (see the `test-writer-junior` role file for the canonical
+checklist).
+
+```
+ESCALATE TO SENIOR TEST-WRITER
+Reason: <why the milestone is not trivial>
+```
+
+- Coordinator re-routes the milestone to senior `test-writer` without user
+  involvement.
+- Does **not** consume a `dev->review->fix` round.
+
+### `ESCALATE TO ARCHITECT`
+
+Emitted by **Planner** when a design decision needs Architect-level reasoning
+(multi-module contract change, new dependency, security/runtime boundary,
+schema decision, blast-radius ≥ R3 for IaC).
+
+```
+ESCALATE TO ARCHITECT: <one-line reason>
+Decision needed: <the specific question Architect must answer>
+Context: <relevant facts: paths, prior decisions, constraints>
+```
+
+- Coordinator routes to Architect with this block + the spec. Architect
+  responds with one of its four formats (see below).
+- Does **not** consume a `dev->review->fix` round.
+
+### `EXTENDED SCOPE`
+
+Emitted by **senior Developer** (only) when the implementation needs files
+outside the Planner's explicit allowed-list but within the **same module /
+scope**.
+
+```
+EXTENDED SCOPE: <comma-separated paths> — <reason>
+```
+
+- Coordinator validates that all listed paths sit inside the same module /
+  scope boundary as the original allowed-list. If yes, Coordinator extends the
+  allowed-list and Developer continues. If any path crosses a module boundary,
+  Developer must instead return `CLARIFICATION REQUIRED`.
+- Junior-level Developer never emits `EXTENDED SCOPE`; it must escalate to
+  senior instead.
+- Does **not** consume a `dev->review->fix` round.
+
+### Architect response formats
+
+Architect returns exactly one of:
+
+- `APPROVE` — the Planner's escalation question is answered, no amendments
+  needed. Body explains the decision.
+- `APPROVE WITH AMENDMENTS` — decision is yes-with-changes. Body lists the
+  amendments the plan must adopt before execution.
+- `CLARIFICATION REQUIRED` — Architect cannot decide without more user input.
+  Same block format as the generic `CLARIFICATION REQUIRED` above.
+- `BLOCKING CONFLICT: <one-line reason>` — the request conflicts with a
+  durable architectural decision (existing ADR, security boundary, contract).
+  Body cites the conflict and proposes the path forward (revise milestone,
+  open new ADR, etc.). Coordinator routes this block to the user verbatim.
+
+### IaC-mode terminal escalation (Validator)
+
+Validator in the `iac` chain returns a terminal-escalation block on FAIL
+(plan-as-contract divergence, drift, policy violation, artifact identity
+mismatch). The IaC pipeline does **not** auto-revert to iac-developer or
+iac-test-writer on Validator failure; Coordinator forwards the block to the
+user.
+
+```
+IAC VALIDATOR FAIL
+Stage: <plan-as-contract | drift | policy | artifact-identity>
+Expected: <what the test/policy/artifact required>
+Observed: <what the run produced>
+Artifact: <path + hash + git ref>
+Recommended next step: <human-readable suggestion>
+```
+
+## Round accounting
+
+The Reviewer-loop glossary lives in `docs/llm/pipeline.md`. Quick reference:
+
+| Event | Consumes a round? |
+|-------|-------------------|
+| Reviewer findings → Fixer → re-Reviewer | yes (one round) |
+| Reviewer findings marked test-bug → Test-writer fix → re-Reviewer | yes (one round) |
+| `ESCALATE TO SENIOR DEVELOPER` from Developer-Junior | no |
+| `ESCALATE TO SENIOR TEST-WRITER` from Test-writer-Junior | no |
+| `ESCALATE TO ARCHITECT` from Planner | no |
+| `CLARIFICATION REQUIRED` from any role | no |
+| `EXTENDED SCOPE` from senior Developer (in-module) | no |
+| `IAC VALIDATOR FAIL` (terminal — pipeline stops) | n/a |
+
+The hard limit is 2 rounds per milestone in `code-only`, `deploy-only`, and
+`mixed` chains. In `iac`, Reviewer-loop bounds apply only up to Validator;
+Validator FAIL is terminal and is not a round.

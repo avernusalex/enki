@@ -29,6 +29,50 @@
   `unknown flow. Available: full, plan, iac, audit, sync`. Runtime
   behavior of every flow is unchanged from 0.1.9 — only the command
   surface and grammar change.
+- **Handoff contracts, round accounting, and chain routing hardened**
+  (Milestone 02) across every role prompt and the pipeline docs. No chain
+  *structure* changes beyond making already-implied steps explicit.
+  - **New `docs/llm/agents.md` registry** (Enki-managed): canonical role
+    inventory (Coordinator + 13 subagents) with level and chains, the
+    response-contract catalogue (`CLARIFICATION REQUIRED`,
+    `ESCALATE TO SENIOR DEVELOPER/TEST-WRITER`, `ESCALATE TO ARCHITECT`,
+    `EXTENDED SCOPE`, Architect's four verdicts, `IAC VALIDATOR FAIL`), and a
+    round-accounting table. Registered in `docs/llm/files.md`; the `AGENTS.md`
+    bootstrap sequence now reads it. (H13)
+  - **Architect verdicts** pinned to exactly four formats — `APPROVE`,
+    `APPROVE WITH AMENDMENTS`, `CLARIFICATION REQUIRED`,
+    `BLOCKING CONFLICT: <reason>`. (H1)
+  - **Planner → Architect escalation** is now an explicit
+    `ESCALATE TO ARCHITECT: <reason>` block with `Decision needed:` and
+    `Context:` subsections; the plan still proceeds in parallel. (H8)
+  - **Senior Developer `EXTENDED SCOPE: <files> — <reason>`** for in-module
+    additions; cross-module needs become `CLARIFICATION REQUIRED`; the
+    write-scope boundary stays hard; junior never extends scope. Planner plans
+    the allowed-list at module granularity. (H3)
+  - **Junior roles are single-attempt**: one pass, no retries, no scope
+    expansion, then `ESCALATE TO SENIOR <ROLE>`. (H2)
+  - **Reviewer** now takes a chain marker and carries a verdict-routing table
+    for `code-only` / `deploy-only` / `iac`; junior escalations and
+    clarifications do not consume a `dev→review→fix` round. (C4, C5)
+  - **`deploy-only` chain** gains explicit Reviewer + optional Fixer steps, and
+    Reviewer's read scope is extended to deploy artifacts in
+    `docs/llm/boundaries.md`. (H9)
+  - **Validator is a reporter**: emits each command's exit code + a short
+    stderr/output tail and sets no policy. An **IaC Validator FAIL is terminal**
+    — it emits an `IAC VALIDATOR FAIL` block, Coordinator escalates to the user,
+    and there is no auto-revert to iac-developer/iac-test-writer. (H5, H10)
+  - **IaC roles require a `## Disposable Target` section** in
+    `docs/llm/ops/iac.md`; a missing file (wide divergence) or a missing section
+    (narrow divergence) yields `CLARIFICATION REQUIRED` before any converge or
+    state-verification run. (H12)
+  - **Reviewer-loop glossary** in `docs/llm/pipeline.md` defines Attempt /
+    Round / Escalation, cross-referenced by the `agents.md` round-accounting
+    table. (C6, H6)
+  - **DevOps context source** unbound from `kubectl`: reads
+    `docs/llm/audit/**` + `docs/llm/ops/**` as its runtime-fact source.
+  - **Fixer** never edits tests or policies in any chain; test/policy fixes
+    re-route to Test-writer (`tests/**`) or iac-test-writer (`tests/iac/**`,
+    `policies/**`).
 
 ### Fixed
 

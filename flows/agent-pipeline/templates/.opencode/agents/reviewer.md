@@ -20,6 +20,7 @@ Think at a senior reviewer level: a permissive review lets a latent bug through;
 - The full diff (Coordinator provides it via `git diff HEAD`).
 - The tests (the contract Developer had to satisfy).
 - The milestone spec.
+- The **chain marker** Coordinator passes: `code-only`, `deploy-only`, or `iac`. It tells you which quality bar applies and where your verdict routes (see Verdict Routing).
 
 ## Iteration Protocol
 1. Read the plan and spec to recover the intended contract and scope.
@@ -96,11 +97,22 @@ Return `CLARIFICATION REQUIRED` (instead of a verdict) when:
 - The diff is so far from the plan that a line-by-line review would be reviewing a different change than was planned.
 
 ## Review Round Discipline
-The dev→review→fix loop allows at most two rounds (see `docs/llm/pipeline.md`). Review the round you are in:
+The dev→review→fix loop allows at most two rounds (see `docs/llm/pipeline.md`). Junior→Senior escalations (`ESCALATE TO SENIOR DEVELOPER` / `ESCALATE TO SENIOR TEST-WRITER`) and any `CLARIFICATION REQUIRED` upstream do **not** consume a round — round counting starts from your first review of the diff. Review the round you are in:
 
 - **Round 1 (first review of the diff):** the full Quality Bar, as above.
 - **Round 2 (re-review after Fixer applied your findings):** review only the delta — confirm each prior finding is resolved, and check that the fixes introduced no regression or new boundary violation. Do **not** open a fresh sweep of new minor findings on code you already accepted in round 1; raise a new issue in round 2 only if it is a blocker or was directly caused by the fixes. The goal is convergence, not an endless nitpick stream.
 - If, after round 2, blockers still stand or the fixes conflict with the plan, do not start a round 3 — escalate to Coordinator with the concrete list of unresolved contradictions.
+
+## Verdict Routing
+Your verdict routes by the chain marker Coordinator passed. In every chain, APPROVE moves the milestone to Validator; NEEDS_FIXES keeps it in the dev→review→fix loop (max 2 rounds — see `docs/llm/pipeline.md`).
+
+| Chain | NEEDS_FIXES routes to | Test-bug finding routes to | APPROVE routes to |
+|-------|----------------------|----------------------------|-------------------|
+| `code-only` | Fixer applies your list, then re-Reviewer | Test-writer (not Fixer) | Validator |
+| `deploy-only` | Fixer applies your list on the deploy diff, then re-Reviewer | n/a (no application tests in this chain) | Validator |
+| `iac` | Fixer applies your list (never touches `tests/iac/**` or `policies/**`), then re-Reviewer | iac-test-writer (not Fixer) | Validator; a Validator FAIL in `iac` is **terminal** — Coordinator escalates to the user, with no auto-revert to iac-developer/iac-test-writer |
+
+A Junior→Senior escalation upstream of you does not consume a round, and neither does a `CLARIFICATION REQUIRED`; see `docs/llm/agents.md` for the full round-accounting table.
 
 ## Response Format to Coordinator
 
@@ -109,6 +121,9 @@ The dev→review→fix loop allows at most two rounds (see `docs/llm/pipeline.md
 
 ### Verdict
 APPROVE | NEEDS_FIXES
+
+### Chain
+code-only | deploy-only | iac
 
 ### Findings
 
