@@ -53,6 +53,7 @@ changes:
 6. `secrets.md`
 7. `rollback.md`
 8. `verification.md`
+9. `iac.md` — only when the project ships IaC (terraform/ansible/puppet/helm/k8s/pulumi/cloudformation). Defines disposable-target story for the `iac` chain and apply procedure for IaC artifacts.
 
 ## Project-specific docs
 

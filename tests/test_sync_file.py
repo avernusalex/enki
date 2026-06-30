@@ -110,3 +110,33 @@ def test_seed_classification_matches_constant() -> None:
     assert cli.is_seed_template(Path("docs/llm/tech-debt.md"))
     assert not cli.is_seed_template(Path("docs/llm/pipeline.md"))
     assert not cli.is_seed_template(Path("docs/llm/audit/product.md"))
+
+
+def test_iac_audit_template_is_project_owned_not_seed() -> None:
+    # Versioned project-owned vs seed are mutually exclusive (AGENTS.md #7).
+    assert cli.is_project_owned_template(Path("docs/llm/audit/iac.md"))
+    assert cli.is_project_owned_template(Path("docs/llm/ops/iac.md"))
+    assert not cli.is_seed_template(Path("docs/llm/audit/iac.md"))
+    assert not cli.is_seed_template(Path("docs/llm/ops/iac.md"))
+
+
+def test_iac_audit_template_skips_when_diverged(repo: dict[str, Path]) -> None:
+    destination = repo["target"] / "docs" / "llm" / "audit" / "iac.md"
+    destination.parent.mkdir(parents=True)
+    destination.write_text("audited IaC facts\n")
+
+    status = _sync(repo, destination, project_owned=True)
+
+    assert status in {"skipped", "referenced", "reference_pending"}
+    assert destination.read_text() == "audited IaC facts\n"
+
+
+def test_iac_ops_template_skips_when_diverged(repo: dict[str, Path]) -> None:
+    destination = repo["target"] / "docs" / "llm" / "ops" / "iac.md"
+    destination.parent.mkdir(parents=True)
+    destination.write_text("project IaC rules\n")
+
+    status = _sync(repo, destination, project_owned=True)
+
+    assert status in {"skipped", "referenced", "reference_pending"}
+    assert destination.read_text() == "project IaC rules\n"

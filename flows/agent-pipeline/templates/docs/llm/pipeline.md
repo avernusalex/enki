@@ -23,10 +23,12 @@ USER: enki pipeline <prompt>
 Coordinator:
 1. Резолвит `<prompt>`: селектор → читает `docs/llm/milestones/NN-*.md`; цель → генерирует черновик майлстоуна и **подтверждает acceptance criteria** у пользователя перед запуском (нельзя выдумывать AC).
 2. Если spec неоднозначен → `CLARIFICATION REQUIRED` пользователю, pipeline **не запускается**.
-3. Определяет тип: `code-only` / `deploy-only` / `mixed`.
+3. Определяет тип: `code-only` / `deploy-only` / `iac` / `mixed`.
 4. Запускает соответствующую цепочку.
 
 Режим `enki pipeline:plan <prompt>` запускает только планирование (Planner, плюс Architect при эскалации), без тестов и имплементации.
+
+Режим `enki pipeline:iac <prompt>` запускает цепочку `iac` для изменений в `terraform/**`, `ansible/**`, `helm/**`, `k8s/**`, `pulumi/**`, `cloudformation/**`, `puppet/**`, `chef/**`, `crossplane/**`, `infra/**` и связанных IaC локфайлах. Coordinator не выбирает `iac` автоматически из `code-only` — режим явный, чтобы операции против реальной инфры не запускались по ошибке. `iac` чейн требует заполненного `docs/llm/ops/iac.md` (особенно disposable-target и allowed commands) — иначе `iac-test-writer` и `iac-developer` вернут `CLARIFICATION REQUIRED`.
 
 ---
 
@@ -64,6 +66,34 @@ Coordinator: итог пользователю
 
 ```
 Planner → [Architect?] → DevOps → Validator → итог
+```
+
+### iac
+
+```
+Planner (opus)
+   ↓ план (включает поле `### Pipeline type: iac` и IaC-stack из ops/iac.md)
+Coordinator: сохраняет ## Plan в файл майлстоуна
+   ↓
+[Architect (opus)] — только при эскалации (blast-radius ≥ R3, мульти-провайдер, изменение state backend)
+   ↓
+iac-test-writer (sonnet) — красные IaC-тесты: plan-as-contract, policy-as-code, converge-idempotence, state-verification. Пишет только в `tests/iac/**` и `policies/**`. Junior-уровня для IaC не существует.
+   ↓
+Coordinator: запускает IaC-тесты — все новые FAIL по правильной причине против disposable-target? Если нет, iac-test-writer переделывает.
+   ↓
+iac-developer (sonnet) — IaC реализация против disposable-target. Пишет в `terraform/**`, `ansible/**`, `puppet/**`, `chef/**`, `helm/**`, `k8s/**`, `infra/**`, `pulumi/**`, `cloudformation/**`, `crossplane/**` и IaC локфайлы. Никогда не трогает `tests/**` и `policies/**`. Junior-уровня для IaC не существует.
+   ↓
+Coordinator: запускает IaC-тесты + `git diff --name-only` (iac-developer не трогал `tests/iac/**` и `policies/**`?). Нарушение → откат + retry.
+   ↓
+Reviewer (opus) — approve или список фиксов (особое внимание: пиннинг, blast radius, secret references, state backend, idempotence evidence)
+   ↓
+[Fixer (sonnet)] — применяет фиксы. Раундов dev→review→fix не больше 2. Fixer никогда не трогает `tests/iac/**`/`policies/**`: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на iac-test-writer'а.
+   ↓
+Validator (haiku) — финальный прогон IaC-тестов и policy-bundle против disposable-target. Сохраняет approved-artifact (terraform plan-file / helm template / kubectl diff / pulumi preview / CloudFormation change-set) с идентичностью (path + hash + git ref).
+   ↓
+[DevOps (sonnet) — apply approved-artifact] — только если майлстоун явно просит apply против реальной среды И уровень риска подтверждён пользователем (R3 для prod IaC apply, R4 для destroy/replace). DevOps читает `docs/llm/ops/iac.md`, проходит 5-шаговый pre-apply gate из своего system prompt'а, выполняет apply, прогоняет post-apply state-verification из `tests/iac/**`.
+   ↓
+Coordinator: итог пользователю
 ```
 
 ### mixed
@@ -107,9 +137,11 @@ Coordinator:
 | Test-writer-Junior | spec + plan + явный список разрешённых тестовых файлов от Planner'а + `Test-writer level: junior` маркер |
 | Developer (senior) | план + tests (как контракт) + relevant src paths + `Developer level: senior` маркер |
 | Developer-Junior | план + tests (как контракт) + явный список разрешённых файлов от Planner'а + `Developer level: junior` маркер |
+| iac-test-writer | spec + plan + `docs/llm/ops/iac.md` + `docs/llm/audit/iac.md` + список тестовых директорий (`tests/iac/**`, `policies/**`) + disposable-target spec |
+| iac-developer | план + IaC tests (как контракт) + `docs/llm/ops/iac.md` + relevant IaC paths + disposable-target spec |
 | Reviewer | план + полный diff + spec |
 | Fixer | список фиксов от Reviewer + diff |
-| DevOps | план + текущее состояние кластера (`kubectl get`) + paths манифестов |
+| DevOps | план + текущее состояние кластера (`kubectl get`) + paths манифестов; для `iac` apply — approved-artifact + `docs/llm/ops/iac.md` + risk-level approval |
 | Validator | команды для запуска + ожидаемый результат |
 
 История диалога с пользователем НЕ пробрасывается в subagent'ов — только релевантный технический контекст.
@@ -137,6 +169,8 @@ Coordinator:
 | Test-writer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные happy-path и expected-exception тесты по существующему паттерну; экономия ~3× на input против senior'а |
 | Developer (senior) | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | Прямая имплементация, дефолтный уровень |
 | Developer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные правки по существующему паттерну; экономика — ~15× дешевле senior'а на input |
+| iac-test-writer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | IaC TDD: плотный домен (HCL/YAML/Jinja/Go-templates, провайдерные API), без junior-варианта потому что каждый IaC-тест работает с blast radius против disposable-target |
+| iac-developer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.3-codex` + `medium` | IaC код: terraform/ansible/helm/k8s/pulumi — CLI-niche как DevOps, 30% input скидка через `gpt-5.3-codex`; без junior-варианта по той же причине, что и iac-test-writer |
 | Reviewer | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Качественное суждение |
 | Fixer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4-mini` + `medium` | Применить список правок (узкая задача) |
 | DevOps | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.3-codex` + `medium` | Манифесты + kubectl, CLI-niche, 30% input скидка |

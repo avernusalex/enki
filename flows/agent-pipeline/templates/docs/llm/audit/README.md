@@ -1,6 +1,6 @@
 # Repository Audit Template
 
-Template-Version: 3
+Template-Version: 4
 
 This directory stores repository audit evidence used by LLM agents.
 
@@ -23,7 +23,8 @@ paths from memory or convention.
 | Dependencies, lockfiles, package managers, external services, version pinning, supply-chain risks | `dependencies.md` | Do not invent update policy or service ownership. |
 | Security/privacy surfaces, auth/authz, data exposure, injection risk, sensitive logs, sandboxing | `security.md` | Never record raw secret values. |
 | Build/release/CI/deploy/runtime/observability summary and drift | `operations.md` | Summarize evidence; normative rules belong in `../ops/**`. |
-| Operational rules for builds, deploys, environments, runtime, rollback, secrets, verification | `../ops/README.md` and related `../ops/*.md` | Use the ops template structure to select the exact file. |
+| Infrastructure-as-code stack, modules/roles/charts, providers, state backends, disposable-target setup, IaC test infrastructure | `iac.md` | Record what IaC tools exist and how `tests/iac/**` runs; normative IaC rules belong in `../ops/iac.md`. |
+| Operational rules for builds, deploys, environments, runtime, rollback, secrets, verification, IaC apply | `../ops/README.md` and related `../ops/*.md` (including `../ops/iac.md`) | Use the ops template structure to select the exact file. |
 | Documentation/state drift, missing or stale docs, relevant decisions/milestones | `documentation.md` | Track doc-code mismatch and state drift. |
 | Architecture/code/ops/security/docs risks, operational risk, recommended follow-ups | `risks.md` | Sync real limitations or workarounds to `../tech-debt.md` when applicable. |
 | Missing context and user answers | `questions.md` | Keep questions targeted and mark answered items. |
@@ -39,10 +40,11 @@ paths from memory or convention.
 7. `dependencies.md`
 8. `security.md`
 9. `operations.md`
-10. `documentation.md`
-11. `risks.md`
-12. `questions.md`
-13. `../ops/README.md` and related ops files
+10. `iac.md`
+11. `documentation.md`
+12. `risks.md`
+13. `questions.md`
+14. `../ops/README.md` and related ops files
 
 ## Audit overview
 
@@ -64,6 +66,7 @@ paths from memory or convention.
 - Dependencies/supply chain: unset
 - Build/release/CI: unset
 - Deployment/runtime/ops: unset
+- Infrastructure-as-code: unset
 - Security/privacy/secrets: unset
 - Documentation/state: unset
 

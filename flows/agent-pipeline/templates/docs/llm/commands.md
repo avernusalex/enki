@@ -52,6 +52,7 @@ enki <flow>[:<mode>] <prompt>
 |------|------|--------|---------------|
 | `pipeline` | (full) | Run the full milestone chain (Planner → … → Validator) per `docs/llm/pipeline.md`. | a milestone selector, or a goal to generate a milestone spec from |
 | `pipeline` | `:plan` | Run planning only (Planner, plus Architect if escalated). Produce a plan, no tests or implementation. | same as `pipeline` |
+| `pipeline` | `:iac` | Run the `iac` chain per `docs/llm/pipeline.md` (Planner → [Architect] → `iac-test-writer` → `iac-developer` → Reviewer → [Fixer] → Validator → [DevOps apply, only if the milestone explicitly requests apply against real infrastructure with a confirmed risk level]). Requires `docs/llm/ops/iac.md` filled (disposable target, allowed commands, state backend, rollback). | a milestone selector, or a goal to generate an IaC milestone spec from |
 | `audit` | (full) | Run Auditor over the repository; write `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. | the focus area, or empty for a full audit |
 | `sync` | (full) | Refresh `docs/llm/STATE.md` from current facts. | empty, or a note about what changed |
 
@@ -66,6 +67,10 @@ enki pipeline 01
 
 enki pipeline:plan design the payments migration, do not implement
   → planning only: Planner (+Architect), no Test-writer/Developer
+
+enki pipeline:iac pin terraform aws provider to 5.x and add a regression policy
+  → iac chain: Planner → iac-test-writer → iac-developer → Reviewer → Validator
+    (no DevOps apply unless the milestone explicitly asks for it)
 
 enki audit security surface of the payments module
   → Auditor writes docs/llm/audit/**

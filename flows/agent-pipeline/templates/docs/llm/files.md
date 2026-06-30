@@ -47,6 +47,7 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/STATE.md` | Enki-managed seed | Coordinator handoff state. | Read at Coordinator session bootstrap. |
 | `docs/llm/tech-debt.md` | Enki-managed seed | Long-lived known limitations and deferred work. | Updated when debt is added or closed. |
 | `docs/llm/milestones/00-template.md` | Enki-managed | Milestone spec template. | Shape for drafting milestone specs. |
+| `docs/llm/milestones/01-iac-roles.md` | Enki-managed | 0.1.9 milestone spec: add `iac-test-writer` + `iac-developer` roles and the `iac` pipeline chain. | Closed when 0.1.9 ships. |
 | `docs/llm/decisions/0000-template.md` | Enki-managed | ADR template. | Shape for durable architecture decisions. |
 | `docs/llm/audit/README.md` | Project-owned versioned seed | Audit overview, read order, and evidence routing. | Authoritative for audit evidence routing. |
 | `docs/llm/audit/product.md` | Project-owned versioned seed | Product purpose, users, domain concepts, workflows. | Routed by `audit/README.md`. |
@@ -57,6 +58,7 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/audit/dependencies.md` | Project-owned versioned seed | Dependencies, lockfiles, package managers, supply-chain facts. | Routed by `audit/README.md`. |
 | `docs/llm/audit/security.md` | Project-owned versioned seed | Security/privacy surfaces and verified risks. | Routed by `audit/README.md`. |
 | `docs/llm/audit/operations.md` | Project-owned versioned seed | Operational evidence summary and drift. | Normative ops rules live in `ops/**`. |
+| `docs/llm/audit/iac.md` | Project-owned versioned seed | Infrastructure-as-code stack, modules/roles/charts, providers, state backends, disposable-target setup, IaC test infrastructure. | Normative IaC rules live in `ops/iac.md`. |
 | `docs/llm/audit/documentation.md` | Project-owned versioned seed | Documentation/state drift and relevant decisions/milestones. | Routed by `audit/README.md`. |
 | `docs/llm/audit/risks.md` | Project-owned versioned seed | Architecture/code/ops/security/docs risks and follow-ups. | Sync real debt to `tech-debt.md` when applicable. |
 | `docs/llm/audit/questions.md` | Project-owned versioned seed | Missing context and user answers. | Routed by `audit/README.md`. |
@@ -68,6 +70,7 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/ops/secrets.md` | Project-owned versioned seed | Secret-handling rules without raw secret values. | Read via `ops/README.md`. |
 | `docs/llm/ops/rollback.md` | Project-owned versioned seed | Rollback rules and recovery steps. | Read via `ops/README.md`. |
 | `docs/llm/ops/verification.md` | Project-owned versioned seed | Post-change verification commands and checks. | Read via `ops/README.md`. |
+| `docs/llm/ops/iac.md` | Project-owned versioned seed | Normative IaC rules: tool, source paths, disposable target, allowed `iac-test-writer`/`iac-developer`/DevOps commands, state backend, secret resolution, pinning policy, apply procedure, rollback path. | Authoritative for the `iac` pipeline chain and IaC apply. |
 
 When a new file is added under `docs/llm/**`, add its row here in the same
 change so this map stays the single source of truth for what exists.

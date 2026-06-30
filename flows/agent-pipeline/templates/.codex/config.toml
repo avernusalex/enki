@@ -93,6 +93,70 @@ extends = ":workspace"
 ".codex/**" = "read"
 "*.lock" = "read"
 
+[permissions.agent-iac-tests-only]
+description = "iac-test-writer scope: write tests/iac/** and policies/** only; read elsewhere. Test runs must target a disposable target, not real infrastructure."
+extends = ":workspace"
+
+[permissions.agent-iac-tests-only.network]
+enabled = true
+
+[permissions.agent-iac-tests-only.filesystem.":workspace_roots"]
+"src/**" = "read"
+"services/**/src/**" = "read"
+"tests/**" = "read"
+"tests/iac/**" = "write"
+"policies/**" = "write"
+"deploy/**" = "read"
+"k8s/**" = "read"
+"helm/**" = "read"
+"infra/**" = "read"
+"terraform/**" = "read"
+"ansible/**" = "read"
+"puppet/**" = "read"
+"chef/**" = "read"
+"pulumi/**" = "read"
+"cloudformation/**" = "read"
+"crossplane/**" = "read"
+"docs/**" = "read"
+"AGENTS.md" = "read"
+"CLAUDE.md" = "read"
+".claude/**" = "read"
+".opencode/**" = "read"
+".codex/**" = "read"
+"*.lock" = "read"
+
+[permissions.agent-iac-only]
+description = "iac-developer scope: write IaC source dirs and IaC lockfiles; never tests/iac/**, policies/**, or src/**. Convergence runs target a disposable target, not real infrastructure."
+extends = ":workspace"
+
+[permissions.agent-iac-only.network]
+enabled = true
+
+[permissions.agent-iac-only.filesystem.":workspace_roots"]
+"src/**" = "read"
+"services/**/src/**" = "read"
+"tests/**" = "read"
+"tests/iac/**" = "read"
+"policies/**" = "read"
+"deploy/**" = "read"
+"k8s/**" = "write"
+"helm/**" = "write"
+"infra/**" = "write"
+"terraform/**" = "write"
+"ansible/**" = "write"
+"puppet/**" = "write"
+"chef/**" = "write"
+"pulumi/**" = "write"
+"cloudformation/**" = "write"
+"crossplane/**" = "write"
+"docs/**" = "read"
+"AGENTS.md" = "read"
+"CLAUDE.md" = "read"
+".claude/**" = "read"
+".opencode/**" = "read"
+".codex/**" = "read"
+"*.lock" = "write"
+
 [permissions.agent-deploy-only]
 description = "DevOps scope: write documented deployment/build/runtime config paths; read src, tests, and docs/llm."
 extends = ":workspace"
