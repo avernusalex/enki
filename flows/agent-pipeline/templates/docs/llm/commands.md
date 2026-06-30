@@ -18,23 +18,40 @@ collision — the environment disambiguates:
 ## Grammar
 
 ```
-enki <flow>[:<mode>] <prompt>
+enki <command> [mode <preset>] <prompt>
 ```
 
 - `enki` — reserved activation prefix. A chat message that starts with `enki `
   is a flow command. Any other message is ordinary conversation.
-- `<flow>` — which flow to run (see the registry below).
-- `:<mode>` — optional entry point inside the flow (e.g. `pipeline:plan`).
+- `<command>` — which flow to run. One of `full`, `plan`, `iac`, `audit`,
+  `sync`. The grammar is flat: there is no nested `<flow>:<mode>` form.
+- `mode <preset>` — **optional**. Selects a preset from the whitelist below.
+  Reserved for future use; only `default` has implemented semantics in this
+  release.
 - `<prompt>` — free text: either a goal to turn into a spec, or a selector for
-  an existing artifact (e.g. a milestone number/name).
+  an existing artifact (e.g. a milestone number/name). `audit` accepts a focus
+  area or empty. `sync` accepts an optional note or empty.
 
 ## Coordinator dispatch
 
 1. The message does not start with `enki ` → ordinary conversation. The
    convention is not active.
-2. Parse `<flow>`. If it is not in the registry → reply
-   `unknown flow. Available: <list from this file>` and STOP. Do not guess.
-3. Parse the optional `:<mode>`.
+2. Parse `<command>`. If it is not in the registry → reply
+   `unknown flow. Available: full, plan, iac, audit, sync` and STOP. Do not
+   guess.
+3. Parse the optional `mode <preset>` argument:
+   - If the second token is the literal word `mode`, the third token is the
+     preset name; the rest is `<prompt>`.
+   - Otherwise there is no preset argument; the second token onward is
+     `<prompt>` and the preset defaults to `default`.
+   - If `<command>` is `sync` and `mode` is present → reply
+     `mode not allowed for sync` and STOP.
+   - If `<preset>` is not in the whitelist `{default, cost-efficient, quality,
+     fast}` → reply `unknown preset '<name>'. Available: default,
+     cost-efficient, quality, fast` and STOP.
+   - If `<preset>` is in the whitelist but not `default` → reply
+     `preset '<name>' reserved, not yet implemented` and STOP. Do not fall
+     back to `default`; do not run the flow.
 4. Resolve `<prompt>`:
    - It looks like the number or name of an existing artifact (e.g. `01`,
      `01-jwt`) → **selector**: read that artifact directly.
@@ -43,32 +60,56 @@ enki <flow>[:<mode>] <prompt>
    user to confirm the acceptance criteria. Do not run the flow on invented
    acceptance criteria — they define the whole downstream contract
    (`AGENTS.md` hard rule #1).
-6. After confirmation (or a selector hit) → run the flow's chain per
+6. After confirmation (or a selector hit) → run the command's chain per
    `docs/llm/pipeline.md`.
 
 ## Registry
 
-| Flow | Mode | Effect | `<prompt>` is |
-|------|------|--------|---------------|
-| `pipeline` | (full) | Run the full milestone chain (Planner → … → Validator) per `docs/llm/pipeline.md`. | a milestone selector, or a goal to generate a milestone spec from |
-| `pipeline` | `:plan` | Run planning only (Planner, plus Architect if escalated). Produce a plan, no tests or implementation. | same as `pipeline` |
-| `pipeline` | `:iac` | Run the `iac` chain per `docs/llm/pipeline.md` (Planner → [Architect] → `iac-test-writer` → `iac-developer` → Reviewer → [Fixer] → Validator → [DevOps apply, only if the milestone explicitly requests apply against real infrastructure with a confirmed risk level]). Requires `docs/llm/ops/iac.md` filled (disposable target, allowed commands, state backend, rollback). | a milestone selector, or a goal to generate an IaC milestone spec from |
-| `audit` | (full) | Run Auditor over the repository; write `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. | the focus area, or empty for a full audit |
-| `sync` | (full) | Refresh `docs/llm/STATE.md` from current facts. | empty, or a note about what changed |
+| Command | Effect | `<prompt>` is |
+|---------|--------|---------------|
+| `full` | Run the full milestone chain (Planner → … → Validator) per `docs/llm/pipeline.md`. Coordinator selects `code-only` / `deploy-only` / `mixed` from the spec; never selects `iac` automatically. | a milestone selector, or a goal to generate a milestone spec from |
+| `plan` | Run planning only (Planner, plus Architect if escalated). Produce a plan, no tests or implementation. | same as `full` |
+| `iac` | Run the `iac` chain per `docs/llm/pipeline.md` (Planner → [Architect] → `iac-test-writer` → `iac-developer` → Reviewer → [Fixer] → Validator → [DevOps apply, only if the milestone explicitly requests apply against real infrastructure with a confirmed risk level]). Requires `docs/llm/ops/iac.md` filled (disposable target, allowed commands, state backend, rollback). | a milestone selector, or a goal to generate an IaC milestone spec from |
+| `audit` | Run Auditor over the repository; write `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. | the focus area, or empty for a full audit |
+| `sync` | Refresh `docs/llm/STATE.md` from current facts. `mode` is not accepted. | empty, or a note about what changed |
+
+## Mode presets
+
+The `mode <preset>` argument selects a preset profile that controls model
+tiers, role-level policy, Reviewer-loop bounds, and Architect invocation
+across the chain. The grammar is reserved so future calibration can be added
+in one place without changing the command surface.
+
+| Preset | Status |
+|--------|--------|
+| `default` | active; equivalent to omitting `mode`. Behavior is the current per-role configuration. |
+| `cost-efficient` | reserved, semantics TBD |
+| `quality` | reserved, semantics TBD |
+| `fast` | reserved, semantics TBD |
+
+`mode <reserved-preset>` produces a hard error
+`preset '<name>' reserved, not yet implemented`. The Coordinator must not
+silently fall back to `default`.
 
 ## Examples
 
 ```
-enki pipeline add JWT auth to the login endpoint
+enki full add JWT auth to the login endpoint
   → generation: draft milestone → confirm acceptance criteria → full chain
 
-enki pipeline 01
+enki full 01
   → selector: run the existing docs/llm/milestones/01-*.md
 
-enki pipeline:plan design the payments migration, do not implement
+enki full mode default 01
+  → identical to `enki full 01`
+
+enki full mode quality 01
+  → preset 'quality' reserved, not yet implemented
+
+enki plan design the payments migration, do not implement
   → planning only: Planner (+Architect), no Test-writer/Developer
 
-enki pipeline:iac pin terraform aws provider to 5.x and add a regression policy
+enki iac pin terraform aws provider to 5.x and add a regression policy
   → iac chain: Planner → iac-test-writer → iac-developer → Reviewer → Validator
     (no DevOps apply unless the milestone explicitly asks for it)
 
@@ -78,6 +119,9 @@ enki audit security surface of the payments module
 enki sync
   → refresh docs/llm/STATE.md
 
+enki sync mode default
+  → mode not allowed for sync
+
 enki frobnicate foo
-  → unknown flow. Available: pipeline, audit, sync
+  → unknown flow. Available: full, plan, iac, audit, sync
 ```

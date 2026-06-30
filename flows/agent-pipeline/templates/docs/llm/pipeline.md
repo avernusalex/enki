@@ -15,10 +15,10 @@ Pipeline и роли — **те же**. Различия только в инс�
 ## Триггер
 
 ```
-USER: enki pipeline <prompt>
+USER: enki full <prompt>
 ```
 
-`<prompt>` — либо селектор существующего майлстоуна (напр. `enki pipeline 01`), либо цель, из которой Coordinator генерирует черновик spec. Грамматика команд и реестр флоу — в `docs/llm/commands.md`.
+`<prompt>` — либо селектор существующего майлстоуна (напр. `enki full 01`), либо цель, из которой Coordinator генерирует черновик spec. Грамматика команд и реестр флоу — в `docs/llm/commands.md`.
 
 Coordinator:
 1. Резолвит `<prompt>`: селектор → читает `docs/llm/milestones/NN-*.md`; цель → генерирует черновик майлстоуна и **подтверждает acceptance criteria** у пользователя перед запуском (нельзя выдумывать AC).
@@ -26,9 +26,9 @@ Coordinator:
 3. Определяет тип: `code-only` / `deploy-only` / `iac` / `mixed`.
 4. Запускает соответствующую цепочку.
 
-Режим `enki pipeline:plan <prompt>` запускает только планирование (Planner, плюс Architect при эскалации), без тестов и имплементации.
+Команда `enki plan <prompt>` запускает только планирование (Planner, плюс Architect при эскалации), без тестов и имплементации.
 
-Режим `enki pipeline:iac <prompt>` запускает цепочку `iac` для изменений в `terraform/**`, `ansible/**`, `helm/**`, `k8s/**`, `pulumi/**`, `cloudformation/**`, `puppet/**`, `chef/**`, `crossplane/**`, `infra/**` и связанных IaC локфайлах. Coordinator не выбирает `iac` автоматически из `code-only` — режим явный, чтобы операции против реальной инфры не запускались по ошибке. `iac` чейн требует заполненного `docs/llm/ops/iac.md` (особенно disposable-target и allowed commands) — иначе `iac-test-writer` и `iac-developer` вернут `CLARIFICATION REQUIRED`.
+Команда `enki iac <prompt>` запускает цепочку `iac` для изменений в `terraform/**`, `ansible/**`, `helm/**`, `k8s/**`, `pulumi/**`, `cloudformation/**`, `puppet/**`, `chef/**`, `crossplane/**`, `infra/**` и связанных IaC локфайлах. Coordinator не выбирает `iac` автоматически из `code-only` — команда явная, чтобы операции против реальной инфры не запускались по ошибке. `iac` чейн требует заполненного `docs/llm/ops/iac.md` (особенно disposable-target и allowed commands) — иначе `iac-test-writer` и `iac-developer` вернут `CLARIFICATION REQUIRED`.
 
 ---
 

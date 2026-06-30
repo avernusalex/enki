@@ -177,7 +177,7 @@ with `enki ` (note the trailing space) is a **flow command**; any other message
 is ordinary conversation.
 
 ```
-enki <flow>[:<mode>] <prompt>
+enki <command> [mode <preset>] <prompt>
 ```
 
 The single source of truth for the grammar, the Coordinator dispatch rules, and
@@ -186,14 +186,17 @@ That file is Enki-managed: it is overwritten by `enki update` and stays
 consistent with upstream. To add or change a command, open a pull request
 against the upstream Enki repository — do not add project-local commands.
 
-Current flows (see `docs/llm/commands.md` for the authoritative list and modes):
+Current commands (see `docs/llm/commands.md` for the authoritative list, the `mode <preset>` syntax, and dispatch rules):
 
 | Command | Action |
 |---------|--------|
-| `enki pipeline <prompt>` | Run the full milestone chain. `<prompt>` is a milestone selector (e.g. `enki pipeline 01`) or a goal to generate a milestone spec from (Coordinator drafts it and confirms the acceptance criteria before running). |
-| `enki pipeline:plan <prompt>` | Planning only (Planner, plus Architect if escalated); no tests or implementation. |
+| `enki full <prompt>` | Run the full milestone chain. `<prompt>` is a milestone selector (e.g. `enki full 01`) or a goal to generate a milestone spec from (Coordinator drafts it and confirms the acceptance criteria before running). |
+| `enki plan <prompt>` | Planning only (Planner, plus Architect if escalated); no tests or implementation. |
+| `enki iac <prompt>` | Run the `iac` chain for infrastructure-as-code milestones. Requires `docs/llm/ops/iac.md` filled. |
 | `enki audit <prompt>` | Run Auditor over the repository; update `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. |
-| `enki sync` | Refresh `docs/llm/STATE.md` from current facts. |
+| `enki sync` | Refresh `docs/llm/STATE.md` from current facts. `mode` is not accepted. |
+
+`mode <preset>` is reserved syntax (`{default, cost-efficient, quality, fast}`). Only `default` is implemented; the others return `preset '<name>' reserved, not yet implemented`. See `docs/llm/commands.md`.
 
 An unknown flow is answered with the available list, never a guess. A generated
 spec must have its acceptance criteria confirmed by the user before the flow

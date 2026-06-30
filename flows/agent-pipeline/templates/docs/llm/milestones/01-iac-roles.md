@@ -53,8 +53,8 @@ Helm / k8s manifests), сохранив фирменную дисциплину:
       project-owned seed). `ops/README.md` Read order обновлён.
 - [ ] AC-12. `docs/llm/files.md` содержит строки на всех новых агентов и оба
       новых docs/llm файла. `scripts/check_files_map.py` зелёный.
-- [ ] AC-13. `docs/llm/commands.md` документирует `enki pipeline:iac` как новый
-      mode `pipeline`.
+- [ ] AC-13. `docs/llm/commands.md` документирует `enki iac` как отдельную
+      команду верхнего уровня.
 - [ ] AC-14. `tests/test_sync_file.py` зелёный, включая новый тест на
       классификацию `audit/iac.md` и `ops/iac.md` как project-owned.
 - [ ] AC-15. `pyproject.toml` версия `0.1.9`.
