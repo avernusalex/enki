@@ -3,8 +3,32 @@
 ## 0.1.10 - unreleased
 
 ### Added
+- **Reserved `mode <preset>` argument** in the Enki chat-command grammar.
+  Whitelist: `{default, cost-efficient, quality, fast}`. Only `default` is
+  implemented (and is equivalent to omitting `mode`). The other three
+  preset names parse but produce a hard error
+  `preset '<name>' reserved, not yet implemented` — Coordinator must not
+  fall back to `default`. `mode` is rejected for `enki sync` with
+  `mode not allowed for sync`. Reserved syntax is documented in
+  `docs/llm/commands.md` and tracked in `docs/llm/tech-debt.md` (TD-001).
+  Semantics for the non-default presets are deliberately deferred — a
+  future release will introduce a five-tier model mapping
+  (`top / xhigh / high / mid / cheap`) and calibrate each preset.
 
 ### Changed
+- **Command grammar simplified to flat top-level verbs.** The nested
+  `enki <flow>:<mode>` form is removed. New grammar is
+  `enki <command> [mode <preset>] <prompt>` with `<command>` drawn from
+  `{full, plan, iac, audit, sync}`. Rename map (hard cutover, no
+  deprecation period):
+  - `enki pipeline <prompt>` → `enki full <prompt>`
+  - `enki pipeline:plan <prompt>` → `enki plan <prompt>`
+  - `enki pipeline:iac <prompt>` → `enki iac <prompt>`
+  - `enki audit` and `enki sync` unchanged.
+  Old `enki pipeline …` invocations now return
+  `unknown flow. Available: full, plan, iac, audit, sync`. Runtime
+  behavior of every flow is unchanged from 0.1.9 — only the command
+  surface and grammar change.
 
 ### Fixed
 
