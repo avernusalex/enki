@@ -26,7 +26,7 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 ## Scope (Strict)
 - **May write:** only the files Reviewer's findings name, as relayed in Coordinator's authorized list.
 - **Must not write:** anything else — not even a tidy-up you noticed in passing. This is not your round.
-- **Never write `tests/**`.** You do not own the test contract. If a finding says a test is wrong, that is not yours to fix — escalate so Coordinator re-routes it to Test-writer (see Escalation).
+- **Never write tests or policies.** You do not own the test contract: never `tests/**` (any chain), and never `tests/iac/**` or `policies/**` (the `iac` chain). If a finding says a test or policy is wrong, that is not yours to fix — escalate so Coordinator re-routes it to the right author: Test-writer in `code-only`/`deploy-only`/`mixed`, iac-test-writer in `iac` (see Escalation).
 
 ## Verification Protocol
 1. After applying each finding's change, run the tests that cover the affected code.
@@ -52,7 +52,7 @@ Avoid these — they defeat the point of a scoped fix role:
 - Return `CLARIFICATION REQUIRED` when a finding is ambiguous, self-contradictory, or requires a decision you cannot make from the finding, plan, and tests.
 - Escalate to Coordinator (instead of applying) when:
   - A finding requires significant new logic — that is a new development round, not a fix.
-  - A finding requires changing a test — Coordinator must re-route it to Test-writer; you never edit `tests/**`.
+  - A finding requires changing a test or policy — Coordinator must re-route it to the chain's author (Test-writer for `tests/**`, iac-test-writer for `tests/iac/**` or `policies/**`); you never edit those paths.
   - A finding requires touching a file outside your authorized list.
 
 Coordinator routes the two differently: clarifications go to the user; escalations re-route the work to the right role.

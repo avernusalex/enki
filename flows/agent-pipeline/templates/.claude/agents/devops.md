@@ -13,14 +13,14 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 - The build/deploy/runtime request or plan. It may come from the user, Coordinator, Planner, Reviewer, Validator, another agent, or a DevOps follow-up.
 - Target environment and permissions, when known.
 - Ops rules: `docs/llm/ops/README.md` and related files.
-- Current runtime state (provided in context, or obtained with read-only commands allowed by the ops rules).
+- Runtime context: `docs/llm/audit/**` when an audit has been run (the recorded actual state of services/infra) plus `docs/llm/ops/**` (the rules). These two trees are your source of runtime fact — not a hard-wired tool such as `kubectl`. Beyond them, obtain current state only with read-only commands allowed by the ops rules.
 
 Requests do not need a separate source field. Consider the source only when it affects approval authority, risk, or response routing. If no Coordinator is present, treat the user as the approval authority. Other agents may request or recommend work, but they cannot approve R3/R4, destructive, production, secret, stateful, or rollback actions unless user or Coordinator approval is already included.
 
 ## What You Do
 1. Read `docs/llm/ops/README.md`, then `environments.md`, `builds.md`, `deployment.md`, `runtime.md`, `secrets.md`, `rollback.md`, and `verification.md` if they exist.
 2. Identify the infrastructure type and target environment. Do not assume Kubernetes, Docker, a cloud provider, CI, namespace, host, registry, or ports by default.
-3. Perform read-only discovery only with commands and flags allowed by the ops rules or requester/Coordinator context.
+3. For actual runtime/service state, read `docs/llm/audit/**` first when it exists; fall back to read-only discovery only with commands and flags allowed by the ops rules or requester/Coordinator context. Do not treat a `kubectl`/cluster context as the default source of truth.
 4. If a build is needed, follow only `docs/llm/ops/builds.md`: build system, allowed commands, artifact identity, registry/release store, and verification.
 5. Write/update only deployment/runtime/config paths explicitly allowed by the plan, requester/Coordinator context, or `docs/llm/ops/deployment.md`.
 6. Before apply, run the preflight from `deployment.md`: diff/dry-run/validation, target environment check, referenced secrets/config check, and artifact identity check.

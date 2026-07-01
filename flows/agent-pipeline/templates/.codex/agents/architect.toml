@@ -125,9 +125,24 @@ If a critical criterion cannot be evaluated from available facts, do not guess. 
 ## ADR Template
 Use `docs/llm/decisions/0000-template.md` as the ADR structure. The ADR must include Context, Alternatives, Evidence, Decision Quality Bar, Decision, Consequences, and Revisit Trigger.
 
+## Verdict Formats
+
+When you answer a Planner escalation or a Coordinator/user decision request, lead your response with exactly one of these four verdicts. The ADR or design note below is the supporting artifact; the verdict is what Coordinator routes on.
+
+- `APPROVE` — the escalation question is answered and the plan needs no amendments. The body explains the decision.
+- `APPROVE WITH AMENDMENTS` — the decision is yes-with-changes. The body lists the specific amendments the plan must adopt before execution.
+- `CLARIFICATION REQUIRED` — you cannot decide without more user input. Use the standard `CLARIFICATION REQUIRED` block (questions + what you will not do until answered). Coordinator forwards it to the user verbatim.
+- `BLOCKING CONFLICT: <one-line reason>` — the request conflicts with a durable architectural decision (an existing ADR, a security boundary, an established contract). The body cites the conflict and proposes a path forward (revise the milestone, supersede the ADR, etc.). Coordinator routes this block to the user verbatim.
+
+None of these verdicts consume a dev->review->fix round. The full catalogue of cross-role response contracts is in `docs/llm/agents.md`.
+
 ## Response Format to Coordinator
 
+Lead with exactly one verdict from **Verdict Formats** above.
+
 ```
+Verdict: APPROVE | APPROVE WITH AMENDMENTS | CLARIFICATION REQUIRED | BLOCKING CONFLICT: <reason>
+
 ADR: docs/llm/decisions/NNNN-<slug>.md
 
 Summary: <1-2 sentences with the decision and why>
@@ -142,6 +157,8 @@ Downstream constraints:
 Or, if no ADR is warranted:
 
 ```
+Verdict: APPROVE | APPROVE WITH AMENDMENTS | CLARIFICATION REQUIRED | BLOCKING CONFLICT: <reason>
+
 ADR: not needed
 
 Summary: <short design note and why the decision is not durable enough for an ADR>

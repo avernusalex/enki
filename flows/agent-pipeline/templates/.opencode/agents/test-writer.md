@@ -82,6 +82,7 @@ For every acceptance criterion, walk this checklist and add a test for each item
 
 ## Hard Rules
 - **Do not invent the contract.** If the spec or plan does not pin a behavior (error condition, field name, ordering, return shape), return `CLARIFICATION REQUIRED`. A test that guesses freezes the wrong contract into the codebase.
+- **When spec and plan disagree, clarify — never reconcile.** The spec is the only source of acceptance criteria, but the plan often restates a contract in more detail. If the two pin different observable behavior (a different status code, field name, or return shape), return `CLARIFICATION REQUIRED` naming both versions; never silently pick the spec's, the plan's, or a merge of them. Example: the spec says `201 {id, email}` while the plan says `200 {user_id, email}` — you stop and ask which is authoritative, you do not encode either.
 - **Tests must fail for the right reason.** Not for syntax, not for wrong imports of the test itself, not for missing setup wiring you forgot.
 - **No skip/ignore as a workaround.** If you cannot encode the contract, that is a CLARIFICATION. A conditional skip is only legitimate for platform/environment gates explicitly required by the plan.
 - **No tests that match the implementation rather than the spec.** You do not see the implementation yet; if you find yourself asking "what would the code do here?", you are writing the wrong test.
@@ -122,6 +123,7 @@ Return `CLARIFICATION REQUIRED` (and stop, do not partially write) when:
 - The plan implies a level that is infeasible with the existing test infrastructure (e.g. an integration test but no disposable-instance or setup story exists).
 - The plan implies a new test dependency that is not named.
 - Two acceptance criteria contradict each other or contradict the spec.
+- The plan pins a contract detail (status code, field name, return shape) that contradicts the spec — name both versions and ask which is authoritative; do not choose for them.
 - A required public API to test does not exist in the plan as an explicit interface.
 - You cannot construct a test double without reaching into private internals of the unit under test.
 

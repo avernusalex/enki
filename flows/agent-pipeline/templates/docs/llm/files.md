@@ -43,6 +43,7 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/files.md` | Enki-managed | Canonical map of LLM documentation files. | This file. |
 | `docs/llm/pipeline.md` | Enki-managed | Milestone pipeline and role choreography. | Authoritative for pipeline execution and role sequencing. |
 | `docs/llm/boundaries.md` | Enki-managed | Per-agent write/read scopes and enforcement protocol. | Authoritative for write permissions. |
+| `docs/llm/agents.md` | Enki-managed | Canonical registry of pipeline roles, their level, and the structured response contracts (`CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`, `ESCALATE TO ARCHITECT`, `EXTENDED SCOPE`, Architect formats, IaC terminal escalation) each role may emit. | Authoritative for role inventory and response contracts. |
 | `docs/llm/commands.md` | Enki-managed | Chat command grammar for Enki flows. | Authoritative for `enki <flow>` commands. |
 | `docs/llm/STATE.md` | Enki-managed seed | Coordinator handoff state. | Read at Coordinator session bootstrap. |
 | `docs/llm/tech-debt.md` | Enki-managed seed | Long-lived known limitations and deferred work. | Updated when debt is added or closed. |
