@@ -1,6 +1,6 @@
 # Ops Infrastructure-as-Code Template
 
-Template-Version: 1
+Template-Version: 2
 
 Define how the `iac` chain runs and how DevOps applies its artifacts.
 
@@ -127,7 +127,7 @@ chain:
 5. Confirm rollback path from this file is available.
 6. Apply via the allowed command above.
 7. Re-plan after apply; assert changed=0 (post-apply idempotence).
-8. Re-run state-verification probes from `tests/iac/**`.
+8. Re-run state-verification probes from the project-declared IaC test paths in `docs/llm/ownership.toml`.
 9. Re-run policy-as-code bundle against the realized state.
 
 If any step fails, do not improvise. Use the rollback path; or stop with

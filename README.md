@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current development version: **0.1.11**.
+Current development version: **0.1.12**.
 
 This version pins role models and reasoning effort for Codex, Claude Code,
 and OpenCode. See the model table in
@@ -139,3 +139,80 @@ For Enki development, install from the local checkout instead of GitHub:
 ```bash
 python3 scripts/sync_agent_flow.py /path/to/target/repo --source-dir /Users/avi/repos/enki
 ```
+
+## Project layout and semantic boundaries
+
+Enki does not require application code in `src/` or tests in `tests/`.
+Project-owned `docs/llm/ownership.toml` declares application source, tests,
+test support, manifests/build configuration, deployment/IaC, documentation and
+agent configuration. These are responsibility categories, not directories.
+`audit/codebase.md` records evidence; `boundaries.md` defines the normative schema
+and role ceilings. Unknown or overlapping categories deny writes.
+
+The installed ownership file is an unversioned seed: install creates it if
+absent; update preserves it byte-for-byte. The default is a compatibility example
+for existing src/tests projects with test/support exclusions. Review it against
+repository evidence before using a different layout. No application files move.
+
+For Go colocated tests, review and adapt the relevant rules, retaining other
+project-specific classifications:
+
+```toml
+schema_version = 1
+
+[[rules]]
+category = "application_source"
+include = ["cmd/**/*.go", "internal/**/*.go", "*.go"]
+exclude = ["**/*_test.go", "internal/testutil/**"]
+
+[[rules]]
+category = "tests"
+include = ["**/*_test.go", "integration/**", "e2e/**"]
+exclude = ["internal/testutil/**"]
+
+[[rules]]
+category = "test_support"
+include = ["internal/testutil/**"]
+```
+
+`internal/testutil/` is an example chosen by this project, not an Enki standard.
+Ordinary `.go` helpers there belong to Test-writer, not Developer or Fixer.
+`**/*_test.go` includes module-root tests. Another ecosystem can declare adjacent
+`*.test.ts` / `*.spec.ts` files and its own helpers using the same categories.
+Shared setup/support must be excluded from broad source/tests rules and declared
+positively as test_support. Rules have no order-based priority.
+
+Planner supplies exact paths and category/domain per invocation. Permission is
+the intersection of classification, immutable role limits and that plan; adding
+a forbidden path to the plan never grants permission. Senior Developer owns
+application dependency changes, including test dependencies. Junior roles retain
+their stricter source-only or tests-only constraints; junior Test-writer cannot
+change test support. IaC tests/manifests use a separate domain and chain.
+
+Coordinator runs the installed standalone checker with Python 3.11+, even when
+no system enki package is installed:
+
+```bash
+python3 .enki/boundary_guard.py check --root . --plan /private/tmp/enki-plan.json --path internal/httpapi/handler.go
+python3 .enki/boundary_guard.py snapshot --root . --plan /private/tmp/enki-plan.json --output /private/tmp/enki-baseline.json
+python3 .enki/boundary_guard.py audit --root . --plan /private/tmp/enki-plan.json --snapshot /private/tmp/enki-baseline.json --snapshot-sha256 <recorded-sha256>
+```
+
+Use an OS-appropriate protected location outside the checkout for plan and
+baseline, with the recorded SHA outside delegated writable state. See the
+[full plan/JSON contract](flows/agent-pipeline/templates/docs/llm/boundaries.md).
+Serialize writers for the entire baseline interval. Audit includes untracked and
+ignored files, index and worktree changes, both rename endpoints and changes to
+already-dirty files; untouched preexisting edits are not attributed to the role.
+Do not automatically restore/delete files from a cumulative HEAD diff.
+
+The guard is a preflight and post-execution acceptance gate, not a per-role OS
+sandbox. Codex agents inherit host containment; obsolete per-directory profiles
+have been removed. Claude/OpenCode tool permissions are additional controls and
+are not semantic file classification. Enki does not translate ownership globs
+into vendor permission rules or grant both roles an entire mixed package tree.
+Actual prevention before each write requires separately verified mediation.
+The guard observes persisted state, not transient reverted writes or external
+side effects; run it from trusted bytes and retain native sandbox/approvals.
+Build/test caches should be redirected outside the checkout or explicitly
+classified and approved. No silent ignored-file exemption exists.

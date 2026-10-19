@@ -1,6 +1,26 @@
 # Changelog
 
-## 0.1.11 - unreleased
+## 0.1.12 - unreleased
+
+### Added
+- Project-owned `docs/llm/ownership.toml` seed declaring semantic file categories
+  and application/IaC/deployment domains, with fail-closed classification and
+  exact invocation plans. Existing src/tests layouts remain a compatibility
+  example; colocated tests and ordinary-language test helpers need no relocation.
+- One standalone boundary guard for access checks and attributed index/worktree
+  audits, installed by both updater entry points. Baselines cover tracked,
+  untracked and ignored files, both rename endpoints, dirty preexisting files
+  and policy/plan integrity.
+
+### Changed
+- Replaced mandatory source/test directory scopes in roles, descriptions and
+  pipeline rules with semantic responsibility ceilings. Removed obsolete Codex
+  directory permission profiles and documented host containment versus the
+  mandatory Coordinator acceptance gate; no per-role OS sandbox claim.
+- Bumped package metadata, exported version, lockfile and current documentation
+  to 0.1.12.
+
+## 0.1.11
 
 ### Changed
 - Aligned package metadata and the exported `enki.__version__` at 0.1.11.

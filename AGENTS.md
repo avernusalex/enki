@@ -67,11 +67,11 @@ Milestone-sized work goes through `docs/llm/pipeline.md`:
 Key constraints:
 
 - Test-writer writes failing tests before Developer starts.
-- Developer never modifies tests.
-- Test-writer never modifies application code.
+- Developer never modifies tests or test support, regardless of their location.
+- Test-writer never modifies application source, regardless of its location.
 - iac-test-writer writes failing IaC tests before iac-developer starts.
-- iac-developer never modifies `tests/iac/**` or `policies/**`.
-- iac-test-writer never modifies IaC source dirs.
+- iac-developer never modifies tests, test support or policy-as-code test contracts in any location.
+- iac-test-writer never modifies IaC implementation or manifests; its tests/support use the iac domain.
 - iac-test-writer and iac-developer never run apply, destroy, import, or any
   mutation against real infrastructure; all runs target the disposable target
   declared in `docs/llm/ops/iac.md`. IaC apply against real infrastructure is
@@ -80,9 +80,14 @@ Key constraints:
 - The `iac` chain has no junior level; every IaC change works against real
   blast radius even when the source diff is small.
 - Reviewer never modifies code.
-- DevOps never modifies application source or tests.
-- Coordinator checks `git diff --name-only` after each agent against
-  `docs/llm/boundaries.md`.
+- DevOps never modifies application source, tests or test support.
+- Coordinator validates exact paths and semantic category/domain ceilings using
+  `docs/llm/ownership.toml` and `docs/llm/boundaries.md`. Before each invocation,
+  freeze its plan and run `.enki/boundary_guard.py snapshot` to record a trusted
+  baseline outside the checkout; afterward
+  run `.enki/boundary_guard.py audit` on the agent-specific worktree/index delta,
+  including untracked/ignored files and both rename endpoints. Serialize writers;
+  do not attribute unchanged preexisting changes or automatically reset files.
 - Planner selects the Developer level (`junior` or `senior`) and records it
   in the plan. `senior` is the default; `junior` is allowed only when the
   task passes the full Triviality Checklist of the `developer-junior` role.
@@ -100,6 +105,20 @@ Key constraints:
   senior `test-writer` without user involvement. Junior escalation does **not**
   consume a `dev->review->fix` round; see `docs/llm/pipeline.md` Reviewer-loop
   glossary.
+
+### Semantic ownership
+
+Role boundaries follow application source, tests, test support, manifests/build
+configuration, deployment/IaC, documentation and agent configuration, not mandatory
+directories. Projects may colocate tests with implementation. The project-owned
+`docs/llm/ownership.toml` declares classification; Planner names concrete paths and
+categories/domains per invocation. A plan can narrow, never broaden, a role's
+maximum grants. Unknown or ambiguous classification denies writes. Only the
+project owner/Coordinator can approve classification changes; agents cannot
+reclassify files to expand their own authority. Junior and dependency-ownership
+restrictions remain in force. The common checker is an executable preflight and
+Coordinator acceptance gate, not a per-role OS sandbox. Native containment and
+approvals are inherited from the host; see `docs/llm/boundaries.md` for limits.
 
 ### 5. Keep Documentation Normative
 
@@ -150,8 +169,8 @@ Rules for these templates:
 
 There is also a lighter-weight **seed file** class, distinct from the
 versioned project-owned templates above. Seed files (registered in the
-updater's `SEED_TEMPLATE_FILES`, currently `docs/llm/STATE.md` and
-`docs/llm/tech-debt.md`) are living project state, not versioned templates:
+updater's `SEED_TEMPLATE_FILES`, currently `docs/llm/STATE.md`,
+`docs/llm/tech-debt.md` and `docs/llm/ownership.toml`) are living project state, not versioned templates:
 
 - `enki update` creates a seed file only when it is absent, then never
   overwrites it regardless of content.
@@ -260,7 +279,8 @@ At the beginning of a new Coordinator session, read:
    contracts (`CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`,
    `ESCALATE TO ARCHITECT`, `EXTENDED SCOPE`, IaC-mode terminal escalation)
    each role may emit.
-7. Read the relevant milestone/spec file, if the user references one.
+7. Read `docs/llm/ownership.toml` and `docs/llm/boundaries.md` before delegating writes. If classification is unknown or ambiguous, resolve it from project evidence and user scope before proceeding.
+8. Read the relevant milestone/spec file, if the user references one.
 
 If state docs contain pending clarification, surface it before starting new
 work.

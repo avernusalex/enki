@@ -28,8 +28,8 @@ Long-lived known limitations and intentionally deferred work.
 ### TD-002 — Duplicate updater implementations and limited automated coverage
 
 - Introduced: recorded 2026-10-19, repository audit.
-- Owner/context: [verified] src/enki/cli.py and scripts/sync_agent_flow.py share 29 named functions; Coordinator AST comparison found 26 identical. tests/test_sync_file.py contains only 10 CLI classification tests; no tracked CI workflow found.
-- Impact: standalone updater, reference lifecycle, Git layout and failure handling can drift without regression detection.
+- Owner/context: [verified] src/enki/cli.py and scripts/sync_agent_flow.py retain duplicated updater logic. Initial audit found only 10 classification tests; current 211-test suite adds both-updater lifecycle, standalone guard, semantic policy and Git-delta coverage (test sources; Developer/Coordinator-reported result). No tracked CI workflow found.
+- Impact: duplicated updates can drift; comprehensive reference acknowledgement lifecycle and installer failure-recovery coverage remain incomplete. Installation coverage is improved; debt not closed.
 - Exit criteria: characterize both supported entry paths and reference/backup/dry-run behavior; reduce duplication while preserving standalone bootstrap; establish documented automated gates.
 
 ### TD-003 — Installer assumes .git is a directory
@@ -59,6 +59,14 @@ Long-lived known limitations and intentionally deferred work.
 - Owner/context: [verified] Static model/effort metadata updated against official documentation; Coordinator reports Claude/OpenCode executables unavailable. Parity/schema checks do not execute provider calls (audit/dependencies.md, quality.md).
 - Impact: account entitlement and provider-specific acceptance of exact IDs/options remain unverified.
 - Exit criteria: validate representative role launches in intended Codex, Claude Code and OpenCode provider/authentication contexts; record bounded results without treating current static checks as live validation.
+
+### TD-009 — Semantic gate observation limits and full-inventory cost
+
+- Introduced: 2026-10-19, semantic-boundaries implementation; ADR 0001.
+- Owner/context: [verified] src/enki/boundaries.py checks exact plans and persisted index/worktree deltas, including ignored/untracked files and rename endpoints. It is an executable preflight/Coordinator acceptance gate, not an OS sandbox; inherited host controls remain separate (docs/llm/boundaries.md).
+- Impact: transient writes restored before audit and external effects are unobserved; concurrent writers break attribution. Trusted external policy/plan/baseline controls and verifier bytes are required. Full content inventory has unbenchmarked cost on large generated/ignored trees; nested repositories/submodules are rejected rather than inspected.
+- Validation boundary: [verified] implementation checkpoint 211 tests pass per Developer/Coordinator, before subsequent review fixes; not final validation. Claude/OpenCode executables unavailable; Codex 0.159.2 legacy-profile runtime probe inconclusive (default_permissions required a permissions table), so no native per-role isolation verified.
+- Exit criteria: benchmark representative large repositories; document supported limits and preserve full-inventory correctness. If prevention before every write is required, separately design/test a mediating hook or invocation sandbox; do not infer it from the current guard. Keep serial-writer/trusted-control requirements explicit.
 
 Use this format when adding debt:
 

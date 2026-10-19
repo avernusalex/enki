@@ -1,0 +1,56 @@
+# Project-owned living configuration: enki update creates this file only when absent.
+# This compatibility example is not a required repository layout. Review it
+# against repository evidence before delegating writes; see boundaries.md.
+# Known nested manifests/docs stay separate from broad application paths.
+# Other project-specific support/build/deployment paths require explicit rules.
+schema_version = 1
+
+[[rules]]
+category = "application_source"
+include = ["src/**", "services/**/src/**"]
+exclude = ["**/*_test.go", "**/test_*.py", "**/*_test.py", "**/*.test.*", "**/*.spec.*", "**/tests/**", "**/__tests__/**", "**/fixtures/**", "**/testdata/**", "**/conftest.py", "**/pyproject.toml", "**/requirements*.txt", "**/uv.lock", "**/poetry.lock", "**/package.json", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/go.mod", "**/go.sum", "**/Cargo.toml", "**/Cargo.lock", "**/Makefile", "**/CMakeLists.txt", "**/docs/**", "**/README*", "**/CHANGELOG*", "**/LICENSE*"]
+
+[[rules]]
+category = "tests"
+include = ["tests/**", "**/*_test.go", "**/test_*.py", "**/*_test.py", "**/*.test.*", "**/*.spec.*", "**/__tests__/**"]
+exclude = ["tests/iac/**", "policies/**", "**/fixtures/**", "**/testdata/**", "**/conftest.py", "tests/helpers/**", "tests/support/**"]
+
+[[rules]]
+category = "test_support"
+include = ["**/fixtures/**", "**/testdata/**", "**/conftest.py", "tests/helpers/**", "tests/support/**"]
+exclude = ["tests/iac/**", "policies/**"]
+
+[[rules]]
+category = "manifests_build"
+include = ["**/pyproject.toml", "**/requirements*.txt", "**/uv.lock", "**/poetry.lock", "**/package.json", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/go.mod", "**/go.sum", "**/Cargo.toml", "**/Cargo.lock", "**/Makefile", "**/CMakeLists.txt"]
+
+[[rules]]
+category = "deployment_iac"
+domain = "deployment"
+include = ["deploy/**", "ops/**", ".github/workflows/**", "compose.yml", "compose.yaml", "docker-compose.yml", "docker-compose.yaml", "Dockerfile"]
+
+[[rules]]
+category = "deployment_iac"
+domain = "iac"
+include = ["terraform/**", "ansible/**", "puppet/**", "chef/**", "helm/**", "k8s/**", "infra/**", "pulumi/**", "cloudformation/**", "crossplane/**"]
+exclude = ["**/fixtures/**", "**/testdata/**", "**/*_test.go", "**/test_*.py", "**/*_test.py", "**/*.test.*", "**/*.spec.*"]
+
+[[rules]]
+category = "tests"
+domain = "iac"
+include = ["tests/iac/**", "policies/**"]
+exclude = ["**/fixtures/**", "**/testdata/**", "tests/iac/helpers/**", "tests/iac/support/**"]
+
+[[rules]]
+category = "test_support"
+domain = "iac"
+include = ["tests/iac/**/fixtures/**", "tests/iac/**/testdata/**", "tests/iac/helpers/**", "tests/iac/support/**", "policies/**/fixtures/**", "policies/**/testdata/**"]
+
+[[rules]]
+category = "documentation"
+include = ["**/docs/**", "**/README*", "**/CHANGELOG*", "**/LICENSE*"]
+exclude = ["docs/llm/ownership.toml", "docs/llm/boundaries.md", "docs/llm/pipeline.md", "docs/llm/agents.md", "docs/llm/commands.md", "docs/llm/files.md"]
+
+[[rules]]
+category = "agent_configuration"
+include = ["AGENTS.md", "CLAUDE.md", ".claude/**", ".opencode/**", ".codex/**", ".enki/**", "docs/llm/ownership.toml", "docs/llm/boundaries.md", "docs/llm/pipeline.md", "docs/llm/agents.md", "docs/llm/commands.md", "docs/llm/files.md"]

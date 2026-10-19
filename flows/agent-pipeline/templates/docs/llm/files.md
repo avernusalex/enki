@@ -47,9 +47,11 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/commands.md` | Enki-managed | Chat command grammar for Enki flows. | Authoritative for `enki <flow>` commands. |
 | `docs/llm/STATE.md` | Enki-managed seed | Coordinator handoff state. | Read at Coordinator session bootstrap. |
 | `docs/llm/tech-debt.md` | Enki-managed seed | Long-lived known limitations and deferred work. | Updated when debt is added or closed. |
+| `docs/llm/ownership.toml` | Enki-managed seed | Project-owned semantic category/domain rules; no mandatory source/test layout. | Classification schema and role ceilings: `docs/llm/boundaries.md`. |
 | `docs/llm/milestones/00-template.md` | Enki-managed | Milestone spec template. | Shape for drafting milestone specs. |
 | `docs/llm/milestones/01-iac-roles.md` | Enki-managed | 0.1.9 milestone spec: add `iac-test-writer` + `iac-developer` roles and the `iac` pipeline chain. | Closed when 0.1.9 ships. |
 | `docs/llm/decisions/0000-template.md` | Enki-managed | ADR template. | Shape for durable architecture decisions. |
+| `docs/llm/decisions/0001-semantic-agent-boundaries.md` | Enki-managed | ADR for semantic ownership, attributed guard checks and adapter containment limits. | `docs/llm/boundaries.md`. |
 | `docs/llm/audit/README.md` | Project-owned versioned seed | Audit overview, read order, and evidence routing. | Authoritative for audit evidence routing. |
 | `docs/llm/audit/product.md` | Project-owned versioned seed | Product purpose, users, domain concepts, workflows. | Routed by `audit/README.md`. |
 | `docs/llm/audit/codebase.md` | Project-owned versioned seed | Repository layout, languages, frameworks, build systems. | Routed by `audit/README.md`. |

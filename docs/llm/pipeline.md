@@ -28,7 +28,7 @@ Coordinator:
 
 Команда `enki plan <prompt>` запускает только планирование (Planner, плюс Architect при эскалации), без тестов и имплементации.
 
-Команда `enki iac <prompt>` запускает цепочку `iac` для изменений в `terraform/**`, `ansible/**`, `helm/**`, `k8s/**`, `pulumi/**`, `cloudformation/**`, `puppet/**`, `chef/**`, `crossplane/**`, `infra/**` и связанных IaC локфайлах. Coordinator не выбирает `iac` автоматически из `code-only` — команда явная, чтобы операции против реальной инфры не запускались по ошибке. `iac` чейн требует заполненного `docs/llm/ops/iac.md` (особенно disposable-target и allowed commands) — иначе `iac-test-writer` и `iac-developer` вернут `CLARIFICATION REQUIRED`.
+Команда `enki iac <prompt>` запускает цепочку `iac` для изменений в project-declared `deployment_iac/iac` и `manifests_build/iac` независимо от каталогов. Coordinator не выбирает `iac` автоматически из `code-only` — команда явная, чтобы операции против реальной инфры не запускались по ошибке. `iac` чейн требует заполненного `docs/llm/ops/iac.md` (особенно disposable-target и allowed commands) — иначе `iac-test-writer` и `iac-developer` вернут `CLARIFICATION REQUIRED`.
 
 ---
 
@@ -50,13 +50,13 @@ Coordinator: запускает тесты — все новые FAIL по пр�
    ↓
 Developer (senior, sonnet) или Developer-Junior (haiku) — реализация. Уровень берётся из поля `### Developer level` в плане Planner'а. По умолчанию — senior.
    ↓
-Coordinator: запускает тесты + `git diff --name-only` (Developer не трогал `tests/`?). Нарушение → откат + retry.
+Coordinator: запускает тесты и boundary_guard audit по baseline этой invocation; Developer не менял tests/test_support независимо от размещения. Нарушение → stop, сохранить delta и передать владельцу; без автоматического reset.
 Если Developer-Junior вернул блок `ESCALATE TO SENIOR DEVELOPER` — Coordinator поднимает задачу на senior Developer'а без участия пользователя. Эскалация юниора не тратит раунд (см. Reviewer-loop ниже).
-Senior Developer может расширить scope в пределах того же модуля через явный блок `EXTENDED SCOPE: <files> — <reason>`; кросс-модульное расширение → `CLARIFICATION REQUIRED`. Junior-уровень EXTENDED SCOPE не использует, эскалирует на senior.
+Senior Developer может запросить EXTENDED SCOPE в том же модуле; Coordinator проверяет classification и обновляет exact-path plan до записи. Нельзя переклассифицировать путь или выйти за category/domain ceiling; cross-module → CLARIFICATION REQUIRED. Junior-уровень EXTENDED SCOPE не использует, эскалирует на senior.
    ↓
 Reviewer (opus) — approve или список фиксов
    ↓
-[Fixer (sonnet)] — применяет фиксы из списка Reviewer'а. Раундов dev→review→fix не больше 2. Fixer никогда не трогает `tests/**`: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на Test-writer'а, а не на Fixer'а.
+[Fixer (sonnet)] — применяет фиксы из списка Reviewer'а. Раундов dev→review→fix не больше 2. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на Test-writer'а, а не на Fixer'а.
    ↓
 Validator (haiku) — финальный прогон переданных Coordinator'ом команд (tests + lint + typecheck, опц. runtime/health)
    ↓
@@ -72,11 +72,11 @@ Planner (opus)
    ↓
 DevOps (sonnet) — изменения в deploy-артефактах согласно `docs/llm/ops/**`
    ↓
-Coordinator: `git diff --name-only` (DevOps не вышел за scope, разрешённый `docs/llm/ops/deployment.md` / `docs/llm/ops/builds.md`?)
+Coordinator: boundary_guard audit по baseline DevOps; exact paths и category/domain должны также быть разрешены ops rules
    ↓
 Reviewer (opus) — approve или список фиксов по deploy diff (манифесты/CI/IaC-обвязка вне `iac` чейна). Reviewer-loop тот же: не больше 2 раундов.
    ↓
-[Fixer (sonnet)] — фиксы из списка Reviewer'а. Fixer никогда не трогает `tests/**`.
+[Fixer (sonnet)] — фиксы из списка Reviewer'а. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения.
    ↓
 Validator (haiku) — финальный прогон команд из `docs/llm/ops/**` (build/deploy verification, health-check)
    ↓
@@ -92,21 +92,21 @@ Coordinator: сохраняет ## Plan в файл майлстоуна
    ↓
 [Architect (opus)] — только при эскалации (blast-radius ≥ R3, мульти-провайдер, изменение state backend)
    ↓
-iac-test-writer (sonnet) — красные IaC-тесты: plan-as-contract, policy-as-code, converge-idempotence, state-verification. Пишет только в `tests/iac/**` и `policies/**`. Junior-уровня для IaC не существует.
+iac-test-writer (sonnet) — красные IaC-тесты: plan-as-contract, policy-as-code, converge-idempotence, state-verification. Пишет только в project-declared tests/iac и test_support/iac, включая policy-as-code contracts. Junior-уровня для IaC не существует.
    ↓
 Coordinator: запускает IaC-тесты — все новые FAIL по правильной причине против disposable-target? Если нет, iac-test-writer переделывает.
    ↓
-iac-developer (sonnet) — IaC реализация против disposable-target. Пишет в `terraform/**`, `ansible/**`, `puppet/**`, `chef/**`, `helm/**`, `k8s/**`, `infra/**`, `pulumi/**`, `cloudformation/**`, `crossplane/**` и IaC локфайлы. Никогда не трогает `tests/**` и `policies/**`. Junior-уровня для IaC не существует.
+iac-developer (sonnet) — IaC реализация против disposable-target. Пишет в project-declared deployment_iac/iac и manifests_build/iac. Никогда не меняет tests/test_support или policy-as-code contracts. Junior-уровня для IaC не существует.
    ↓
-Coordinator: запускает IaC-тесты + `git diff --name-only` (iac-developer не трогал `tests/iac/**` и `policies/**`?). Нарушение → откат + retry.
+Coordinator: запускает IaC-тесты и boundary_guard audit по baseline iac-developer; нарушение semantic contract → stop и разбор delta без автоматического reset.
    ↓
 Reviewer (opus) — approve или список фиксов (особое внимание: пиннинг, blast radius, secret references, state backend, idempotence evidence)
    ↓
-[Fixer (sonnet)] — применяет фиксы. Раундов dev→review→fix не больше 2. Fixer никогда не трогает `tests/iac/**`/`policies/**`: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на iac-test-writer'а.
+[Fixer (sonnet)] — применяет фиксы. Раундов dev→review→fix не больше 2. Fixer никогда не трогает tests/test_support или policy-as-code contracts: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на iac-test-writer'а.
    ↓
 Validator (haiku) — финальный прогон IaC-тестов и policy-bundle против disposable-target. Сохраняет approved-artifact (terraform plan-file / helm template / kubectl diff / pulumi preview / CloudFormation change-set) с идентичностью (path + hash + git ref). **Validator FAIL в `iac` чейне — terminal**: pipeline останавливается, Coordinator эскалирует пользователю с конкретным diff'ом (расхождение plan-as-contract, drift, policy-violation, идентичность артефакта). Никакого автоматического реверса на iac-developer или iac-test-writer на этом шаге — IaC-проблема против реальной инфры требует human judgement.
    ↓
-[DevOps (sonnet) — apply approved-artifact] — только если майлстоун явно просит apply против реальной среды И уровень риска подтверждён пользователем (R3 для prod IaC apply, R4 для destroy/replace). DevOps читает `docs/llm/ops/iac.md`, проходит 5-шаговый pre-apply gate из своего system prompt'а, выполняет apply, прогоняет post-apply state-verification из `tests/iac/**`.
+[DevOps (sonnet) — apply approved-artifact] — только если майлстоун явно просит apply против реальной среды И уровень риска подтверждён пользователем (R3 для prod IaC apply, R4 для destroy/replace). DevOps читает `docs/llm/ops/iac.md`, проходит 5-шаговый pre-apply gate из своего system prompt'а, выполняет apply, прогоняет post-apply state-verification из project-declared IaC test paths.
    ↓
 Coordinator: итог пользователю
 ```
@@ -114,6 +114,30 @@ Coordinator: итог пользователю
 ### mixed
 
 `code-only до Validator → DevOps → финальный Validator`. Финальный Validator проверяет, что задеплоено и поды живы.
+
+---
+
+## Обязательный gate каждой invocation
+
+Planner готовит конкретный allowed-list: path, category, domain, assigned role,
+включая новые/удаляемые пути и оба конца rename. Coordinator формирует отдельный
+JSON-план для каждой роли/активной фазы по boundaries.md. План не может расширить
+category/domain ceilings; source/tests могут находиться в одном пакете.
+
+Перед любой ролью (включая read-only) Coordinator валидирует её план и вызывает
+`.enki/boundary_guard.py snapshot`. План, baseline и записанный digest находятся
+вне checkout и вне editable scope агента; для audit применяется доверенный guard.
+На весь интервал snapshot → agent → audit допускается один writer. После роли
+обязателен `.enki/boundary_guard.py audit`: tracked/untracked/ignored, index и
+worktree, добавления, удаления и оба rename endpoints. Неизменённая старая грязь
+не принадлежит агенту. Policy/plan/HEAD tampering и unknown/ambiguous пути не
+принимаются. Кеши/артефакты направляются вне checkout либо явно согласовываются.
+
+Read-only роли имеют пустой allowed-list. Сбой или DENY останавливает цепочку;
+сохраняются preexisting changes и agent delta, автоматические checkout/reset/rm
+запрещены. При конкурентном вмешательстве attribution неопределён — stop и
+согласование, а не обвинение агента. Host sandbox/approvals — отдельный слой;
+этот gate не является per-role OS sandbox. Полный контракт и CLI — boundaries.md.
 
 ---
 
@@ -148,11 +172,11 @@ Coordinator:
 |-------|----------|
 | Planner | spec майлстоуна + relevant code paths (через Glob) |
 | Architect | план + конкретный пункт эскалации |
-| Test-writer (senior) | spec + plan + список тестовых директорий и фикстур + `Test-writer level: senior` маркер |
+| Test-writer (senior) | spec + plan + exact paths + category/domain тестов и test_support + `Test-writer level: senior` маркер |
 | Test-writer-Junior | spec + plan + явный список разрешённых тестовых файлов от Planner'а + `Test-writer level: junior` маркер |
-| Developer (senior) | план + tests (как контракт) + relevant src paths + `Developer level: senior` маркер |
+| Developer (senior) | план + tests (как контракт) + relevant project-declared application paths + `Developer level: senior` маркер |
 | Developer-Junior | план + tests (как контракт) + явный список разрешённых файлов от Planner'а + `Developer level: junior` маркер |
-| iac-test-writer | spec + plan + `docs/llm/ops/iac.md` + `docs/llm/audit/iac.md` + список тестовых директорий (`tests/iac/**`, `policies/**`) + disposable-target spec |
+| iac-test-writer | spec + plan + `docs/llm/ops/iac.md` + `docs/llm/audit/iac.md` + exact paths + category/domain IaC tests/test_support и policies + disposable-target spec |
 | iac-developer | план + IaC tests (как контракт) + `docs/llm/ops/iac.md` + relevant IaC paths + disposable-target spec |
 | Reviewer | план + полный diff + spec |
 | Fixer | список фиксов от Reviewer + diff |
@@ -196,7 +220,7 @@ Coordinator:
 
 ## Модели
 
-В 0.1.11 модели и уровни reasoning фиксированы для каждой роли. Planner
+В 0.1.12 модели и уровни reasoning фиксированы для каждой роли. Planner
 выбирает только junior/senior; динамический выбор model/effort отложен до
 следующего релиза. Обозначения opus/sonnet/haiku в схемах выше — семейства,
 точные версии и effort заданы в таблице и конфигурациях ролей.
@@ -259,4 +283,4 @@ OpenCode использует провайдер `anthropic`: поля `effort` 
 
 Если файлы разойдутся — это нарушение parity. Reviewer обязан проверять синхронность при изменениях в `.claude/agents/**`, `.opencode/agents/**` или `.codex/agents/**`.
 
-Codex CLI дополнительно использует `.codex/config.toml` для глобальных `[agents]` настроек (max_threads, max_depth) и permission profiles, на которые ссылаются `.codex/agents/*.toml` через `default_permissions`. При изменении path-scope правил в `boundaries.md` — обновлять и `.codex/config.toml`.
+Codex CLI использует `.codex/config.toml` для поддерживаемых настроек `[agents]`. Subagents наследуют sandbox/approvals родителя; directory permission profiles и role default_permissions не являются semantic enforcement. Все адаптеры используют общий guard-протокол из boundaries.md; ownership patterns не переводятся в vendor permission globs.

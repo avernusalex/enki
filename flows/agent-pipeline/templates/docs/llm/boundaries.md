@@ -1,60 +1,189 @@
 # Agent boundaries
 
-Per-agent path scopes и протокол enforcement.
+Нормативная модель ответственности: категории файлов, конкретный план запуска и
+проверка изменений агента. Каталоги `src/`, `tests/`, `cmd/`, `internal/` и любые
+другие — возможная структура проекта, а не обязательная структура Enki.
 
----
+## Источник классификации
 
-## Allowed / Forbidden paths
+Project-owned `docs/llm/ownership.toml` — единственный машиночитаемый источник
+классификации; описательная карта и evidence остаются в `audit/codebase.md`.
+Coordinator проверяет правила по репозиторию и ответам пользователя до записи.
+Агенты могут предложить исправление классификации, но не меняют её ради
+расширения собственных прав. `enki update` создаёт ownership только при отсутствии
+и никогда не перезаписывает существующий файл. Это seed file без Template-Version;
+`schema_version = 1` описывает формат данных, а не версию upstream-шаблона.
 
-| Агент | Может писать (Edit/Write) | Запрещено писать | Read везде | Bash |
-|-------|---------------------------|-------------------|------------|------|
-| Coordinator | везде (обычно делегирует) | — | да | да |
-| Planner | — | весь репо | да | read-only |
-| Architect | `docs/llm/decisions/**` | весь src/tests/deploy | да | read-only |
-| Test-writer (senior) | `tests/**` (включая shared test setup: фикстуры, bootstrap, базовые тест-классы, общие helper'ы — в любой форме, принятой в проекте) | `src/**`, `deploy/**`, `docs/**` | да | test runners |
-| Test-writer-Junior | `tests/**` (только тестовые файлы, явно названные Planner'ом; любой shared test setup — read-only) | `src/**`, `deploy/**`, `docs/**`, shared test setup, манифесты/локфайлы | да | test runners |
-| Developer (senior) | `src/**`, `services/**/src/**`, манифесты и локфайлы проекта (в любой форме для его экосистемы) | `tests/**`, `deploy/**`, `docs/**` | да | dev + test runners |
-| Developer-Junior | `src/**`, `services/**/src/**` (только файлы, явно названные Planner'ом) | `tests/**`, `deploy/**`, `docs/**`, манифесты и локфайлы проекта | да | dev + test runners |
-| iac-test-writer | `tests/iac/**`, `policies/**` (IaC-тесты, policy-as-code бандлы, тестовые фикстуры — terraform plan JSON, ansible inventories для проверки, helm values fixtures, kubectl manifests fixtures, conftest/OPA политики) | `src/**`, `tests/**` вне `tests/iac/**`, `terraform/**`, `ansible/**`, `puppet/**`, `chef/**`, `helm/**`, `k8s/**`, `infra/**`, `pulumi/**`, `cloudformation/**`, `crossplane/**`, IaC локфайлы, `docs/**`, `deploy/**` | да | IaC plan/dry-run/policy/lint commands из `docs/llm/ops/iac.md` (`terraform plan/validate/fmt`, `ansible-playbook --check --diff`, `helm template`, `helm lint`, `kubectl diff`, `kubectl apply --dry-run`, `pulumi preview`, `conftest test`, `checkov`, `tfsec`, `tflint`, `ansible-lint`, `kube-linter`, `kubesec`, тест-фреймворки terratest/kitchen/molecule/inspec); только read-only и против disposable-target |
-| iac-developer | `terraform/**`, `ansible/**`, `puppet/**`, `chef/**`, `helm/**`, `k8s/**`, `infra/**`, `pulumi/**`, `cloudformation/**`, `crossplane/**` и связанные IaC локфайлы (`*.tflock`, `*.terraform.lock.hcl`, `Chart.lock`, `requirements.yml`, `roles.yml`, `Berksfile.lock`, `Puppetfile.lock`, `Pulumi.yaml`/`Pulumi.lock`); явный список путей из плана Planner'а | `tests/iac/**`, `policies/**`, `src/**`, `tests/**`, `docs/**` | да | IaC validate/plan/converge commands из `docs/llm/ops/iac.md` (`terraform fmt/validate/plan`, `ansible-playbook --check`, `helm template/lint`, `kubectl apply --dry-run=server`, `pulumi preview`, конвергентные прогоны против disposable-target — `kind`/`k3d`/`localstack`/`molecule docker`/`vagrant`); apply против реальной инфры запрещён |
-| Reviewer | — | весь репо | да | read-only. Reviewer оценивает diff во всех чейнах (`code-only`, `deploy-only`, `iac`, `mixed`): в `deploy-only` это deploy-артефакты (манифесты, CI/CD config, compose, systemd, serverless, IaC-обвязка вне `iac` чейна) согласно `docs/llm/ops/**`; в `iac` это IaC source + locks + policies. Никаких scope-ограничений на тип diff'а — Reviewer судит по плану, spec'у и контрактам ролей. |
-| Fixer | только файлы из списка findings Reviewer'а (явный список от Coordinator); **никогда `tests/**`** | `tests/**` и всё остальное вне списка | да | dev + test runners |
-| Auditor | `docs/llm/audit/**`, `docs/llm/ops/**`, `docs/llm/tech-debt.md` | `src/**`, `tests/**`, `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, `.github/**`, `docs/llm/**` outside allowed audit files | да | read-only repo inspection |
-| DevOps | paths explicitly allowed by `docs/llm/ops/deployment.md` / `docs/llm/ops/builds.md` (commonly `deploy/**`, `k8s/**`, `helm/**`, `infra/**`, `ops/**`, documented CI/compose/systemd/serverless config, operational docs outside `docs/llm/**` named by ops rules) | `src/**`, `tests/**`, `docs/llm/**` | да | commands documented in `docs/llm/ops/**`, plan, or requester/Coordinator input |
-| Validator | — | весь репо | да | команды, переданные Coordinator'ом (test runners, linters, typecheckers, опционально runtime/health-check); ничего деструктивного |
+| Категория | Назначение |
+|-----------|------------|
+| `application_source` | Реализация приложения независимо от расположения |
+| `tests` | Исполняемый тестовый контракт, включая colocated и отдельные suites |
+| `test_support` | Helpers, fakes, fixtures, testdata, bootstrap, shared setup |
+| `manifests_build` | Манифесты зависимостей, lockfiles, настройки сборки |
+| `deployment_iac` | Deployment/runtime/IaC-артефакты |
+| `documentation` | Документация |
+| `agent_configuration` | Настройки агентов и нормативные правила процесса |
 
----
+Domain отделяет `application` (по умолчанию), `iac`, `deployment`.
+`application_source` допускает только application; deployment_iac требует явного
+iac/deployment; tests/test_support — application или iac; documentation и
+agent_configuration — application; manifests_build — любой из трёх domains.
+Политики policy-as-code принадлежат tests/iac, а не IaC implementation.
 
-## Enforcement (post-hoc)
+Каждое `[[rules]]` содержит `category`, необязательный `domain`, непустой
+`include = [...]`, необязательный `exclude = [...]`. Шаблоны путей case-sensitive,
+POSIX, от корня репозитория. `*`, `?`, `[...]` работают внутри одного компонента
+через fnmatchcase; отдельный компонент `**` — ноль или больше компонентов.
+`**/*_test.go` включает тест в корне Go-модуля. `**` внутри имени компонента,
+absolute paths, backslash, пустые компоненты, `.` и `..` запрещены.
+Это собственный явно ограниченный формат ownership, не Git ignore и не синтаксис
+permissions какого-либо адаптера.
 
-После возврата каждого агента Coordinator выполняет:
+Правило совпало, если есть include и нет его собственного exclude. Собираются
+все пары category/domain: одна уникальная пара — классификация, ноль — unknown,
+несколько разных — ambiguous. Unknown и ambiguous запрещают запись. Порядок
+правил не даёт приоритета; одинаковые пары не конфликтуют. Exclude только
+вычитает совпадение, он не присваивает новую категорию. Широкое source/tests
+правило должно явно исключать colocated tests и test support, описанные другими
+правилами. План не разрешает конфликт классификации.
 
-```bash
-git status --porcelain
-git diff --name-only HEAD
+Файл со смешанной ответственностью требует clarification или отдельно
+согласованного рефакторинга. Нельзя считать любой файл вне tests кодом приложения,
+а каталог реализации не отменяет семантику тестов и helpers внутри него.
+Стартовый seed — совместимый пример для src/tests; проект проверяет и адаптирует
+его правила. Он не определяет структуру нового проекта за пользователя.
+
+## Максимальные права ролей
+
+Каждая запись дополнительно ограничена конкретными путями из плана. План может
+сужать права, но не разрешать запрещённую категорию или domain.
+
+| Роль | Разрешённые категории/domain | Дополнительные ограничения |
+|------|-----------------------------|----------------------------|
+| Coordinator | Согласованная задача пользователя | Владеет классификацией и control artifacts; не выдаёт полномочия из примеров |
+| Planner | Нет записи | Планирование read-only |
+| Architect | documentation/application | Только `docs/llm/decisions/**` |
+| Test-writer | tests/application, test_support/application | Не меняет реализацию, manifests или зависимости |
+| Test-writer-Junior | tests/application | Только названные тестовые файлы; без shared support, doubles, integration, async, новых зависимостей или расширения scope |
+| Developer | application_source/application, manifests_build/application | Никогда tests/test_support; зависимости для тестов добавляет senior Developer по плану |
+| Developer-Junior | application_source/application | Только названные файлы; без manifests/lockfiles, новых зависимостей, расширения scope; сохраняется Triviality Checklist |
+| iac-test-writer | tests/iac, test_support/iac | Включая policy-as-code контракт; disposable target и команды из ops/iac.md |
+| iac-developer | deployment_iac/iac, manifests_build/iac | Никогда tests/test_support; IaC dependencies — его ответственность, apply против реальной инфраструктуры запрещён |
+| Reviewer | Нет записи | Проверяет полный контракт и attributable delta |
+| Fixer | Права implementation-роли текущей фазы | Только список findings; всегда запрещены tests/test_support, включая policies и helpers |
+| DevOps | deployment_iac/iac или deployment; manifests_build/deployment; ops-authorized documentation | Только подтверждённые ops/планом пути; documentation вне docs/llm; не меняет application source или тестовый контракт |
+| Auditor | documentation/application | Только docs/llm/audit/**, docs/llm/ops/**, docs/llm/tech-debt.md |
+| Validator | Нет записи | Запускает переданные проверки и сообщает сигналы |
+
+Application authors работают в code-only, IaC authors — в iac, DevOps — в
+deploy-only или согласованном iac apply. В mixed каждая invocation имеет активную
+фазу code-only либо deploy-only. Fixer наследует потолок Developer, iac-developer
+или DevOps соответствующей фазы; это не право редактировать тесты.
+Junior-ограничения действуют и для файлов с обычным расширением исходного кода.
+
+Ownership, guard, agent adapters и нормативные правила процесса защищены
+независимо от их заявленной категории. Git metadata не является делегируемой
+целью записи. Агент не меняет policy/plan/checker, чтобы пройти проверку.
+Нужное новое имя в том же модуле senior Developer запрашивает через EXTENDED
+SCOPE; Coordinator проверяет категорию и отдельно расширяет план до записи.
+Junior не расширяет scope. Пересечение запрещённой категории — clarification.
+
+## План конкретного запуска
+
+Coordinator хранит JSON вне проверяемого checkout, после проверки Planner:
+
+```json
+{"schema_version":1,"role":"developer","chain":"code-only","allowed":[
+  {"path":"internal/httpapi/handler.go","category":"application_source","domain":"application"}
+]}
 ```
 
-Сверяет с allowed-list агента.
+`allowed` содержит точные пути, без globs; пути новых и удаляемых файлов тоже
+должны быть объявлены. При rename нужны оба пути. Несогласованные duplicates,
+неподдерживаемая роль/chain, неверная category/domain или запрещённый путь
+делают план непригодным целиком — не только изменённую запись.
+Для Fixer это согласованный список findings, для DevOps — дополнительно
+подтверждённые ops rules; checker не выдаёт runtime/cloud permissions.
 
-**Нарушение → реакция:**
+## Исполняемая проверка и attribution
 
-1. **Первое нарушение** — Coordinator делает `git checkout -- <out-of-scope-files>` (для tracked) или `rm` (для new), и возвращает агенту сообщение: «Ты тронул `<X>`, что вне твоего scope `<Y>`. Откатил. Сделай задачу заново только в [allowed paths]».
-2. **Второе нарушение того же агента в той же задаче** — fail, эскалация пользователю.
+Один исходник `src/enki/boundaries.py` устанавливается как
+`.enki/boundary_guard.py`. Пакет enki в целевом проекте для его запуска не нужен.
 
----
+```bash
+python3 .enki/boundary_guard.py check --root . --plan /private/tmp/enki-plan.json --path internal/httpapi/handler.go
+python3 .enki/boundary_guard.py snapshot --root . --plan /private/tmp/enki-plan.json --output /private/tmp/enki-baseline.json
+python3 .enki/boundary_guard.py audit --root . --plan /private/tmp/enki-plan.json --snapshot /private/tmp/enki-baseline.json --snapshot-sha256 <recorded-sha256>
+```
 
-## Hard prohibitions (для всех агентов кроме Coordinator)
+Пути /private/tmp — примеры места вне checkout; используйте защищённое временное
+место своей ОС вне writable scope делегированного агента. Все команды выдают JSON;
+exit 0 — ALLOW/success, 1 — DENY, 2 — invalid input/inspection error.
+Любой nonzero останавливает pipeline. SHA baseline сохраняет Coordinator вне
+редактируемых агентом данных; audit исполняется доверенной копией guard либо
+после независимой проверки её исходного digest.
 
-- Никогда не делать `git push`, `git reset --hard`, `git checkout -- <чужие-файлы>` — право Coordinator'а.
-- Никогда не запускать deploy/runtime/IaC mutation commands (`kubectl apply/delete/scale/patch/replace`, `helm install/upgrade/uninstall/rollback`, `terraform apply/destroy/import/state mv/state rm`, `opentofu apply/destroy`, `pulumi up/destroy/refresh`, `ansible-playbook` без `--check`, `puppet apply` против non-disposable, `chef-client` против non-disposable, `aws cloudformation create/update/delete-stack`, `aws cloudformation execute-change-set`, `docker compose up`, system service mutations, cloud deploy commands, etc.) — право DevOps и только если это разрешено `docs/llm/ops/**` (включая `docs/llm/ops/iac.md` для IaC apply) или requester/Coordinator context. R4 critical/destructive actions still require explicit user approval for the exact action, target, and scope. iac-test-writer и iac-developer работают только против disposable-target из `docs/llm/ops/iac.md` и никогда не вызывают apply/destroy/import.
-- Никогда не использовать `--no-verify`, `--no-edit`, `--force` без явного разрешения пользователя.
-- Никогда не модифицировать `AGENTS.md`, `CLAUDE.md`, `.claude/agents/**`, `.opencode/agents/**`, `docs/llm/pipeline.md`, `docs/llm/boundaries.md`, `docs/llm/files.md` — изменения правил pipeline только по явному запросу пользователя. При изменении агента — обязательно обновлять и `.claude/agents/<name>.md`, и `.opencode/agents/<name>.md` синхронно (см. `pipeline.md` → Поддержание parity).
-- Никогда не коммитить и не пушить от себя — это право Coordinator'а после явного approve.
+До запуска Coordinator проверяет весь план и делает snapshot. Он фиксирует
+корень Git, HEAD (включая unborn), байты policy/plan, index entries с mode/stage/OID
+и worktree type/mode/content hashes. Inventory включает tracked, untracked и
+ignored файлы через NUL-safe Git output; .gitignore не является разрешением
+незаметно менять файл. Symlinks не обходятся; unsafe path, конфликт index и
+неподдерживаемая мутация submodule/nested repo не принимаются.
 
----
+После запуска audit сравнивает объединение before/after отдельно по worktree и
+index. Проверяются новые/удалённые файлы, staged-only изменения, mode changes,
+изменения уже dirty файла, untracked/ignored и оба конца rename (минимум delete/add).
+Старая неизменённая работа не приписывается агенту. Проверяются frozen policy,
+plan, digest baseline, identity репозитория и HEAD. Изменение control artifacts
+или HEAD не может выдать право записи.
 
-## Приоритет правил
+**Один writer на весь интервал snapshot → agent → audit.** Параллельные writers
+используют отдельные worktrees. При вмешательстве пользователя или другого
+процесса attribution неопределён: остановиться и согласовать delta, а не обвинять
+агента. Кеши и generated files тоже являются записью: направляйте их вне checkout
+или явно классифицируйте и согласовывайте. Для проверок Enki при необходимости
+используйте PYTHONDONTWRITEBYTECODE=1 и pytest -p no:cacheprovider.
 
-Hard rule №1 из `AGENTS.md` («не фантазировать») **перевешивает любые scope-правила**. Лучше вернуть `CLARIFICATION REQUIRED`, чем «угадаю в рамках scope».
+**Нарушение:** остановить продвижение; сохранить delta и существовавшие изменения,
+выяснить источник. Нельзя автоматически git checkout/reset/rm по cumulative diff:
+это может уничтожить работу пользователя. Исправление возвращается роли-владельцу;
+повторное нарушение или противоречивый scope эскалируется пользователю.
 
-Если внутри scope не хватает данных для уверенного решения — это clarification, не «допишу как смогу».
+## Реальные границы адаптеров
+
+Общий guard — executable preflight и обязательный post-execution acceptance gate
+Coordinator, **не OS sandbox по категориям**. Он видит сохранённое before/after
+состояние; transient writes, отменённые до audit, и внешние эффекты не являются
+полным filesystem journal. Hashes не защищают от противника, владеющего guard и
+всеми expected digests. Sandbox/approvals клиента продолжают действовать отдельно.
+
+- Codex: custom subagents наследуют sandbox/approvals родителя. Устаревшие
+  directory profiles и agent default_permissions удалены; отдельная роль не
+  получает техническую категорийную изоляцию из своего TOML. Не добавляйте обеим
+  ролям broad write для internal/**. Если нужен pre-write запрет, требуется
+  отдельно проверенный mediating hook или invocation sandbox.
+- Claude Code: набор tools и permissions — дополнительные ограничения клиента.
+  deny/ask/allow и tool globs не являются нашей классификацией; ограничения
+  Edit/Write не гарантируют ограничения всех Bash writes.
+- OpenCode: permission patterns имеют last-match-wins, отличающийся от unordered
+  ownership. Tool permissions не заменяют проверку plan/category; широкое
+  edit: allow не используется как свидетельство семантической изоляции.
+
+Enki не переводит ownership globs в vendor globs и не имитирует их matching.
+Native semantic enforcement в этом релизе не предоставляется, поэтому ему не
+приписываются непроверенные гарантии. Источники и ADR:
+[Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents),
+[Claude permissions](https://code.claude.com/docs/en/permissions),
+[OpenCode permissions](https://opencode.ai/docs/permissions/),
+`docs/llm/decisions/0001-semantic-agent-boundaries.md`.
+
+## Сохранённые запреты
+
+Нельзя commit/push/reset без явного запроса; никакие разрешённые пути не дают
+runtime/cloud полномочий. Реальные deploy/apply/destroy/import/state mutations
+остаются DevOps-only по ops rules и подтверждённому уровню риска; R4 требует
+явного согласия пользователя на точные действие, цель и scope. IaC authors
+работают только против disposable target. Не использовать bypass/force/no-verify
+без явного разрешения. Не менять agent configuration без отдельной авторизации.
+При неоднозначности — CLARIFICATION REQUIRED; ownership неизвестного пути не
+угадывается и не расширяется самим агентом.

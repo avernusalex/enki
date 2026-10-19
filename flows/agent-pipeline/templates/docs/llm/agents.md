@@ -120,9 +120,7 @@ scope**.
 EXTENDED SCOPE: <comma-separated paths> — <reason>
 ```
 
-- Coordinator validates that all listed paths sit inside the same module /
-  scope boundary as the original allowed-list. If yes, Coordinator extends the
-  allowed-list and Developer continues. If any path crosses a module boundary,
+- Coordinator validates the same module/scope, unambiguous ownership and immutable role category/domain ceiling. Only after Coordinator approves an updated exact invocation plan may Developer write the added paths; no agent can self-authorize or reclassify them. If any path crosses a module boundary,
   Developer must instead return `CLARIFICATION REQUIRED`.
 - Junior-level Developer never emits `EXTENDED SCOPE`; it must escalate to
   senior instead.

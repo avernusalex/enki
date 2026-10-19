@@ -13,7 +13,7 @@ the canonical Enki-managed version.
 - `templates/.claude/agents/*.md` — Claude Code subagents.
 - `templates/.opencode/agents/*.md` — OpenCode subagents.
 - `templates/.codex/agents/*.toml` — Codex CLI subagents.
-- `templates/.codex/config.toml` — Codex permission profiles.
+- `templates/.codex/config.toml` — supported Codex agent settings; host containment is inherited, not a semantic directory sandbox.
 
 The Auditor role owns the audit/update workflow for `docs/llm/audit/**` and
 uses the evidence routing table in `docs/llm/audit/README.md` before writing
@@ -70,10 +70,31 @@ When adding new versioned project-owned templates:
 
 There is a separate, lighter **seed-file** class for per-project living state
 that has no upstream template evolution to merge — currently
-`templates/docs/llm/STATE.md` and `templates/docs/llm/tech-debt.md`, registered
+`templates/docs/llm/STATE.md`, `templates/docs/llm/tech-debt.md`, and
+`templates/docs/llm/ownership.toml`, registered
 in the updater's `SEED_TEMPLATE_FILES`. A seed file is created only when absent
 and then never overwritten regardless of content; it carries no
 `Template-Version` and uses no `.enki/reference/**` machinery. Deleting one
 re-creates it from the template on the next update. Use a seed file (not a
 versioned project-owned template) when the content is living project state, not
 an evolving Enki template.
+
+## Semantic ownership and guard distribution
+
+`templates/docs/llm/ownership.toml` is project-owned living configuration, using
+the same create-once seed mechanism as STATE and technical debt. It declares
+semantic categories/domains rather than required directory names. Colocated
+Go/TypeScript tests, ordinary-language helpers and separate suites retain their
+own test/test-support ownership. A plan cannot override a role's category ceiling.
+
+`src/enki/boundaries.py` is the single executable checker source. Both updaters
+install its bytes at `.enki/boundary_guard.py`; no copied implementation is
+maintained in templates. The installed standalone Python tool provides check,
+snapshot and audit without a system Enki package. Read the normative contract in
+`templates/docs/llm/boundaries.md` and ADR 0001 before changing the schema or gates.
+Semantic guard matching is component-based, root-anchored and unordered;
+unknown/conflicting classifications deny. It is not a vendor permission matcher.
+
+Before/after snapshots include index, worktree and untracked/ignored files;
+Coordinator must serialize writers, keep trusted controls outside the checkout,
+and preserve preexisting changes. Native adapter containment remains separate.
