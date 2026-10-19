@@ -25,6 +25,41 @@ Long-lived known limitations and intentionally deferred work.
   Architect invocation) to each non-default preset based on observed
   behavior on the current default chain.
 
+### TD-002 — Duplicate updater implementations and limited automated coverage
+
+- Introduced: recorded 2026-10-19, repository audit.
+- Owner/context: [verified] src/enki/cli.py and scripts/sync_agent_flow.py share 29 named functions; Coordinator AST comparison found 26 identical. tests/test_sync_file.py contains only 10 CLI classification tests; no tracked CI workflow found.
+- Impact: standalone updater, reference lifecycle, Git layout and failure handling can drift without regression detection.
+- Exit criteria: characterize both supported entry paths and reference/backup/dry-run behavior; reduce duplication while preserving standalone bootstrap; establish documented automated gates.
+
+### TD-003 — Installer assumes .git is a directory
+
+- Introduced: recorded 2026-10-19, repository audit.
+- Owner/context: [verified] ensure_repo in both updaters accepts .git existence, but update_local_git_exclude writes target/.git/info/exclude directly.
+- Impact: Git worktrees and other .git-file layouts fail when writing excludes. Finding established by source inspection; no mutation reproduction performed by Auditor.
+- Exit criteria: resolve actual Git metadata/exclude location through Git, define shared-worktree semantics, and add integration regression coverage for both entry paths.
+
+### TD-005 — Update-source and backup retention policy unspecified
+
+- Introduced: recorded 2026-10-19, repository audit.
+- Owner/context: [verified] both updaters default to main, record commit in flow.lock, preserve timestamped backups without cleanup; source-dir records HEAD even when files differ locally.
+- Impact: default updates follow mutable instructions; backup history can accumulate local file contents; local development lock identity is not a content attestation.
+- Exit criteria: document intended pinning/trust, local dirty-source identity and backup retention behavior; implement stronger guarantees only if required by the product contract.
+
+### TD-007 — Dynamic model/reasoning selection deferred
+
+- Introduced: 2026-10-19, user-approved 0.1.11 model refresh.
+- Owner/context: [user] User explicitly deferred dynamic model/reasoning selection until the next release; 0.1.11 uses fixed per-role assignments (Coordinator-relayed decision; canonical role metadata).
+- Impact: role model and effort are configured statically rather than chosen from task complexity.
+- Exit criteria: define and implement next-release selection policy and meaningful validation; coordinate with reserved preset work in TD-001.
+
+### TD-008 — Updated model configs lack live host/account validation
+
+- Introduced: recorded 2026-10-19, 0.1.11 model refresh.
+- Owner/context: [verified] Static model/effort metadata updated against official documentation; Coordinator reports Claude/OpenCode executables unavailable. Parity/schema checks do not execute provider calls (audit/dependencies.md, quality.md).
+- Impact: account entitlement and provider-specific acceptance of exact IDs/options remain unverified.
+- Exit criteria: validate representative role launches in intended Codex, Claude Code and OpenCode provider/authentication contexts; record bounded results without treating current static checks as live validation.
+
 Use this format when adding debt:
 
 ```markdown
@@ -39,3 +74,17 @@ Use this format when adding debt:
 ## History
 
 Closed entries move here with the closing date and milestone/link.
+
+### TD-004 — Package version and Coordinator state drift
+
+- Introduced: recorded 2026-10-19, repository audit.
+- Original evidence: [verified] pyproject.toml=0.1.10, src/enki/__init__.py __version__=0.1.2, docs/llm/STATE.md called 0.1.9 active and ready to merge.
+- Original impact: inconsistent release and handoff information for users and agents.
+- Closed: 2026-10-19, user-requested 0.1.11 version alignment. [verified] pyproject.toml and src/enki/__init__.py both report 0.1.11; README/CHANGELOG and STATE refreshed; historical release entries preserved. No publication implied.
+
+### TD-006 — Role model assignments need provider-specific refresh
+
+- Introduced: recorded 2026-10-19, user-requested current-model review.
+- Original evidence: [verified] [official Codex docs](https://learn.chatgpt.com/docs/models) listed GPT-5.5/GPT-5.4/mini as retired for Codex ChatGPT sign-in and GPT-5.3-Codex deprecated; OpenCode configs pinned older Claude IDs. API-key/provider availability differs.
+- Closed configuration gap: 2026-10-19, user-approved fixed 0.1.11 model/effort refresh across all 39 canonical role metadata files and pipeline model table; installed mirrors synchronized. [verified] Coordinator reports 40 updated, 20 unchanged, 16 preserved, zero references; role bodies unchanged.
+- Validation boundary: [verified] 10 tests, 13-role parity and 32-doc mapping pass (Coordinator evidence). This closes the configuration refresh only; live host/provider validation remains TD-008, and dynamic selection is TD-007.

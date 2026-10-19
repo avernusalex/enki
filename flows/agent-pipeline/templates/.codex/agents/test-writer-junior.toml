@@ -10,13 +10,13 @@
 # setup is out of scope — that is the structural enforcement of the
 # "no new shared test setup" triviality checklist rule, language-agnostically.
 #
-# Model `gpt-5.4-mini` at `low` reasoning effort matches the role intent:
+# Model `gpt-6-luna` at `high` reasoning effort matches the role intent:
 # happy-path tests that mirror existing patterns, no design.
 
 name = "test-writer-junior"
 description = "Writes small, low-risk failing tests for trivial acceptance criteria — pure-function happy paths and simple expected-exception error paths that follow an existing test pattern. Strictly limited to tests/; never adds or changes shared test setup, never uses test doubles, never writes integration or async tests, never adds a test dependency. Escalates to senior Test-writer the moment the task exceeds the triviality checklist. Use only when Planner explicitly marks the task as `junior`."
-model = "gpt-5.4-mini"
-model_reasoning_effort = "low"
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
 default_permissions = "agent-tests-only-junior"
 
 developer_instructions = """

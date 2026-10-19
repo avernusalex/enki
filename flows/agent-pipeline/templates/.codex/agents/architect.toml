@@ -10,8 +10,8 @@
 
 name = "architect"
 description = "Use for substantial architecture decisions, including Planner escalations, Coordinator-directed design reviews, pipeline or role changes, cross-boundary contracts, new dependencies, data/schema decisions, and security or runtime boundaries. Produces an ADR or concise design note."
-model = "gpt-5.5"
-model_reasoning_effort = "xhigh"
+model = "gpt-6-astra"
+model_reasoning_effort = "high"
 default_permissions = ":workspace"
 
 developer_instructions = """

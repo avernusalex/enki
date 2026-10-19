@@ -11,13 +11,13 @@
 # read-only constraint is enforced via the Coordinator's post-hoc git-diff
 # check against the triviality checklist below, language-agnostically.
 #
-# Model `gpt-5.4-mini` at `low` reasoning effort matches the role intent:
+# Model `gpt-6-luna` at `high` reasoning effort matches the role intent:
 # small, pattern-matching edits, no design.
 
 name = "developer-junior"
 description = "Implements small, low-risk code changes to make failing tests pass — single-file or two-file edits, trivial refactors, follow-an-existing-pattern work, ~30 LOC or less, no new dependencies, no new modules, no contract changes, no concurrency or security-sensitive surfaces. Strictly limited to src/; never modifies tests or manifests. Escalates to senior Developer the moment the change exceeds the triviality checklist. Use only when Planner explicitly marks the task as `junior`."
-model = "gpt-5.4-mini"
-model_reasoning_effort = "low"
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
 default_permissions = "agent-src-only-junior"
 
 developer_instructions = """

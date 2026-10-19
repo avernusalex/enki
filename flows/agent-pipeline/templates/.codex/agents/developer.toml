@@ -10,7 +10,7 @@
 
 name = "developer"
 description = "Implements code to make failing tests pass for non-trivial work — new modules, new dependencies, contract changes, concurrency, retries, or any change that exceeds the developer-junior triviality checklist. Strictly limited to src/ and build config; never modifies tests. If tests appear wrong, returns CLARIFICATION instead of changing them. Default developer when Planner does not specify a level."
-model = "gpt-5.4"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "medium"
 default_permissions = "agent-src-only"
 

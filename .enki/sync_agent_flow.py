@@ -23,6 +23,9 @@ DEFAULT_REF = "main"
 LOCAL_EXCLUDE_BEGIN = "# >>> enki managed files >>>"
 LOCAL_EXCLUDE_END = "# <<< enki managed files <<<"
 PROJECT_OWNED_TEMPLATE_DIRS = (Path("docs/llm/audit"), Path("docs/llm/ops"))
+SEED_TEMPLATE_FILES = frozenset(
+    {Path("docs/llm/STATE.md"), Path("docs/llm/tech-debt.md")}
+)
 TEMPLATE_VERSION_RE = re.compile(r"^Template-Version:\s*(.+?)\s*$", re.MULTILINE)
 REFERENCE_MANIFEST = ".manifest.json"
 REFERENCE_ACKNOWLEDGED_STATUSES = {"acknowledged", "resolved"}
@@ -118,6 +121,10 @@ def is_project_owned_template(relative: Path) -> bool:
         relative == owned_dir or relative.is_relative_to(owned_dir)
         for owned_dir in PROJECT_OWNED_TEMPLATE_DIRS
     )
+
+
+def is_seed_template(relative: Path) -> bool:
+    return relative in SEED_TEMPLATE_FILES
 
 
 def template_version(path: Path) -> str | None:
@@ -425,9 +432,14 @@ def sync_file(
     reference_root: Path,
     dry_run: bool,
     no_backup: bool,
+    seed: bool = False,
     project_owned: bool = False,
 ) -> str:
     relative = destination.relative_to(target_root)
+    if seed and project_owned:
+        raise RuntimeError(
+            f"template cannot be both seed and project-owned: {relative}"
+        )
     if not destination.exists():
         print(f"create  {relative}")
         if not dry_run:
@@ -438,6 +450,10 @@ def sync_file(
     if filecmp.cmp(source, destination, shallow=False):
         print(f"same    {relative}")
         return "same"
+
+    if seed:
+        print(f"skip    {relative} (seed, preserved)")
+        return "skipped"
 
     if project_owned:
         local_version = template_version(destination)
@@ -560,6 +576,7 @@ def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) 
             reference_root=reference_root,
             dry_run=args.dry_run,
             no_backup=args.no_backup,
+            seed=is_seed_template(relative),
             project_owned=is_project_owned_template(relative),
         )
         counts[status] += 1

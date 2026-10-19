@@ -8,12 +8,12 @@
 # allows writes to deployment/runtime/build config paths, keeps src/tests/docs/llm
 # read-only, and enables network for documented ops commands.
 #
-# Model `gpt-5.3-codex` is selected for the CLI-heavy domain (kubectl/buildctl)
-# and a 30% input discount vs gpt-5.4 at comparable quality.
+# Model `gpt-6.1-sol` at `medium` reasoning effort is the fixed
+# implementation setting for documented operational work.
 
 name = "devops"
 description = "Works on builds, deployment, and runtime operations from project ops rules. Verifies health and never touches src/ or tests/."
-model = "gpt-5.3-codex"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "medium"
 default_permissions = "agent-deploy-only"
 

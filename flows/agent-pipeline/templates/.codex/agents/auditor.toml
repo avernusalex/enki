@@ -6,7 +6,7 @@
 
 name = "auditor"
 description = "Audits a repository and maintains LLM-facing evidence docs (docs/llm/audit/**, docs/llm/ops/**, tech-debt.md) by routing each fact to the destination the audit README names. Records only evidence-backed, confidence-tagged facts; leaves unknowns unset; never authorizes permissions from convention or examples; never reads secret values. Read-only on the repository — implements no code, runs no build/test/deploy. Returns CLARIFICATION instead of guessing or granting unsafe operational authority."
-model = "gpt-5.3-codex"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "medium"
 default_permissions = "agent-audit-only"
 

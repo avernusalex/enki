@@ -1,6 +1,25 @@
 # Changelog
 
-## 0.1.10 - unreleased
+## 0.1.11 - unreleased
+
+### Changed
+- Aligned package metadata and the exported `enki.__version__` at 0.1.11.
+- Refreshed the current version in README and Coordinator state. Historical
+  changelog entries, milestone versions and eval results retain their original
+  versions.
+- Refreshed fixed role assignments for Codex: GPT-6.1 Sol for demanding roles,
+  GPT-6 Astra for Architect, GPT-6 Luna for Junior roles, Fixer and Validator;
+  reasoning effort is explicit for every role.
+- Pinned Claude Code and OpenCode to Claude Opus/Sonnet/Haiku 5.5 with explicit
+  effort. OpenCode enables adaptive thinking and drops legacy temperature
+  overrides. Updated the pipeline model table, including Auditor; dynamic
+  model/reasoning selection is deferred to the next release.
+
+### Fixed
+- Quoted the Test-writer description in Claude Code and OpenCode frontmatter
+  so its embedded colon is valid YAML.
+
+## 0.1.10
 
 ### Added
 - **Reserved `mode <preset>` argument** in the Enki chat-command grammar.

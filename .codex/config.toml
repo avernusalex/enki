@@ -9,6 +9,15 @@
 #   "deny" blocks reads too
 #
 # Profiles inherit from `:workspace`, then downgrade out-of-scope paths.
+#
+# Language-agnostic: these profiles enforce the pipeline's own directory
+# conventions (src, tests, deploy, docs), which are language-neutral. They do
+# not enumerate language-specific manifest, lockfile, or shared-test-setup
+# file names — that would re-lock the flow to one ecosystem. File-level rules
+# such as "test-writers add no dependency" and "junior adds no shared test
+# setup" live in the role prompts and are enforced by the Coordinator's
+# post-hoc `git diff` check against `docs/llm/boundaries.md`. A generic
+# `*.lock` glob is kept because it matches lockfiles across ecosystems.
 
 default_permissions = ":workspace"
 
@@ -31,14 +40,10 @@ extends = ":workspace"
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
 "*.lock" = "read"
 
 [permissions.agent-tests-only-junior]
-description = "Test-writer-Junior scope: write tests/** only, but conftest.py files are read-only — no new or changed fixtures. A conftest edit always means the task is not junior-level."
+description = "Test-writer-Junior scope: write only the tests/** files Planner named. No new shared test setup — enforced by Planner's named-files list and the Coordinator's post-hoc git-diff check, language-agnostically."
 extends = ":workspace"
 
 [permissions.agent-tests-only-junior.filesystem.":workspace_roots"]
@@ -53,13 +58,7 @@ extends = ":workspace"
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
 "*.lock" = "read"
-"tests/conftest.py" = "read"
-"tests/**/conftest.py" = "read"
 
 [permissions.agent-src-only]
 description = "Developer scope: write src/**, services/**/src/**, and build configs; read elsewhere."
@@ -78,7 +77,7 @@ extends = ":workspace"
 ".codex/**" = "read"
 
 [permissions.agent-src-only-junior]
-description = "Developer-Junior scope: write src/** and services/**/src/** only; manifests/lockfiles are read-only. A manifest edit always means the task is not junior-level."
+description = "Developer-Junior scope: write src/** and services/**/src/** only; manifests/lockfiles are out of scope. A manifest edit always means the task is not junior-level — enforced by the Coordinator's post-hoc git-diff check, language-agnostically."
 extends = ":workspace"
 
 [permissions.agent-src-only-junior.filesystem.":workspace_roots"]
@@ -92,11 +91,71 @@ extends = ":workspace"
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
 "*.lock" = "read"
+
+[permissions.agent-iac-tests-only]
+description = "iac-test-writer scope: write tests/iac/** and policies/** only; read elsewhere. Test runs must target a disposable target, not real infrastructure."
+extends = ":workspace"
+
+[permissions.agent-iac-tests-only.network]
+enabled = true
+
+[permissions.agent-iac-tests-only.filesystem.":workspace_roots"]
+"src/**" = "read"
+"services/**/src/**" = "read"
+"tests/**" = "read"
+"tests/iac/**" = "write"
+"policies/**" = "write"
+"deploy/**" = "read"
+"k8s/**" = "read"
+"helm/**" = "read"
+"infra/**" = "read"
+"terraform/**" = "read"
+"ansible/**" = "read"
+"puppet/**" = "read"
+"chef/**" = "read"
+"pulumi/**" = "read"
+"cloudformation/**" = "read"
+"crossplane/**" = "read"
+"docs/**" = "read"
+"AGENTS.md" = "read"
+"CLAUDE.md" = "read"
+".claude/**" = "read"
+".opencode/**" = "read"
+".codex/**" = "read"
+"*.lock" = "read"
+
+[permissions.agent-iac-only]
+description = "iac-developer scope: write IaC source dirs and IaC lockfiles; never tests/iac/**, policies/**, or src/**. Convergence runs target a disposable target, not real infrastructure."
+extends = ":workspace"
+
+[permissions.agent-iac-only.network]
+enabled = true
+
+[permissions.agent-iac-only.filesystem.":workspace_roots"]
+"src/**" = "read"
+"services/**/src/**" = "read"
+"tests/**" = "read"
+"tests/iac/**" = "read"
+"policies/**" = "read"
+"deploy/**" = "read"
+"k8s/**" = "write"
+"helm/**" = "write"
+"infra/**" = "write"
+"terraform/**" = "write"
+"ansible/**" = "write"
+"puppet/**" = "write"
+"chef/**" = "write"
+"pulumi/**" = "write"
+"cloudformation/**" = "write"
+"crossplane/**" = "write"
+"docs/**" = "read"
+"AGENTS.md" = "read"
+"CLAUDE.md" = "read"
+".claude/**" = "read"
+".opencode/**" = "read"
+".codex/**" = "read"
+"*.lock" = "write"
 
 [permissions.agent-deploy-only]
 description = "DevOps scope: write documented deployment/build/runtime config paths; read src, tests, and docs/llm."
@@ -115,10 +174,6 @@ enabled = true
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
 "*.lock" = "read"
 
 [permissions.agent-audit-only]
@@ -141,6 +196,7 @@ extends = ":workspace"
 "docs/llm/tech-debt.md" = "write"
 "docs/llm/pipeline.md" = "read"
 "docs/llm/boundaries.md" = "read"
+"docs/llm/commands.md" = "read"
 "docs/llm/STATE.md" = "read"
 "docs/llm/milestones/**" = "read"
 "docs/llm/decisions/**" = "read"
@@ -149,8 +205,3 @@ extends = ":workspace"
 ".claude/**" = "read"
 ".opencode/**" = "read"
 ".codex/**" = "read"
-"pyproject.toml" = "read"
-"requirements*.txt" = "read"
-"package.json" = "read"
-"package-lock.json" = "read"
-"*.lock" = "read"

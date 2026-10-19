@@ -6,7 +6,7 @@
 
 name = "planner"
 description = "Use at the start of a milestone to produce a structured implementation plan from a milestone spec. Reads code and spec; does not modify project files. Returns plan text to Coordinator."
-model = "gpt-5.5"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "high"
 default_permissions = ":read-only"
 

@@ -6,8 +6,8 @@
 
 name = "validator"
 description = "Final mechanical check — runs the commands Coordinator provides (tests, lint, type-check, and optional runtime/health check) and reports each one's exact exit code. Never interprets, never fixes, never modifies files."
-model = "gpt-5.4-mini"
-model_reasoning_effort = "low"
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
 default_permissions = ":read-only"
 
 developer_instructions = """

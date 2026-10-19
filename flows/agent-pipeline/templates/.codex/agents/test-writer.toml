@@ -11,8 +11,8 @@
 
 name = "test-writer"
 description = "Writes failing tests that encode the acceptance criteria of a milestone as the contract Developer must satisfy. Default test-writer when Planner does not specify a level — handles any non-trivial work: integration tests, test doubles, new shared test setup, error-path coverage, concurrency or time-dependent assertions, edge-case derivation. Strictly limited to tests/. Verifies every new test FAILs by the correct reason before returning. Never writes application code; if the spec is unclear, returns CLARIFICATION instead of inventing a contract."
-model = "gpt-5.4"
-model_reasoning_effort = "medium"
+model = "gpt-6.1-sol"
+model_reasoning_effort = "high"
 default_permissions = "agent-tests-only"
 
 developer_instructions = """

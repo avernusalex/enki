@@ -6,7 +6,7 @@
 |----------------|-------------|--------------------|
 | Claude Code | Главный Claude в чате | `Task(subagent_type="planner", prompt=...)` |
 | OpenCode | Primary agent (`build` или кастомный) | `@planner ...` или Task tool |
-| Codex CLI | Главный Codex thread (gpt-5.5) | `spawn_agent("planner", prompt=...)` (нативный tool) |
+| Codex CLI | Главный Codex thread (рекомендуется gpt-6.1-sol, high) | `spawn_agent("planner", prompt=...)` (нативный tool) |
 
 Pipeline и роли — **те же**. Различия только в инструмент-специфичном API. Файлы агентов — в `.claude/agents/`, `.opencode/agents/` и `.codex/agents/` с одинаковым телом system prompt'а.
 
@@ -196,23 +196,51 @@ Coordinator:
 
 ## Модели
 
-| Агент | Уровень | Claude Code (`model:`) | OpenCode (`model:`) | Codex CLI (`model` + `model_reasoning_effort`) | Почему |
-|-------|---------|------------------------|---------------------|-----------------------------------------------|--------|
-| Coordinator | — | этот чат, Opus | primary agent, Opus | главный thread, `gpt-5.5` + `high` | Оркестрация, разрешение конфликтов |
-| Planner | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Дизайн-мышление |
-| Architect | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `xhigh` | Тяжёлые дизайн-решения |
-| Test-writer (senior) | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | TDD strict — качество тестов критично; дефолтный уровень |
-| Test-writer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные happy-path и expected-exception тесты по существующему паттерну; экономия ~3× на input против senior'а |
-| Developer (senior) | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | Прямая имплементация, дефолтный уровень |
-| Developer-Junior | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Тривиальные правки по существующему паттерну; экономика — ~15× дешевле senior'а на input |
-| iac-test-writer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4` + `medium` | IaC TDD: плотный домен (HCL/YAML/Jinja/Go-templates, провайдерные API), без junior-варианта потому что каждый IaC-тест работает с blast radius против disposable-target |
-| iac-developer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.3-codex` + `medium` | IaC код: terraform/ansible/helm/k8s/pulumi — CLI-niche как DevOps, 30% input скидка через `gpt-5.3-codex`; без junior-варианта по той же причине, что и iac-test-writer |
-| Reviewer | Opus | `opus` | `anthropic/claude-opus-4-7` | `gpt-5.5` + `high` | Качественное суждение |
-| Fixer | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.4-mini` + `medium` | Применить список правок (узкая задача) |
-| DevOps | Sonnet | `sonnet` | `anthropic/claude-sonnet-4-6` | `gpt-5.3-codex` + `medium` | Манифесты + kubectl, CLI-niche, 30% input скидка |
-| Validator | Haiku | `haiku` | `anthropic/claude-haiku-4-5-20251001` | `gpt-5.4-mini` + `low` | Запустить команды и вернуть статус |
+В 0.1.11 модели и уровни reasoning фиксированы для каждой роли. Planner
+выбирает только junior/senior; динамический выбор model/effort отложен до
+следующего релиза. Обозначения opus/sonnet/haiku в схемах выше — семейства,
+точные версии и effort заданы в таблице и конфигурациях ролей.
 
-Логика выбора Codex-моделей: 4 роли (Coordinator/Planner/Architect/Reviewer) на frontier `gpt-5.5` потому что там провал стоит дороже экономии токенов. Developer (senior) и Test-writer (senior) на `gpt-5.4` (SWE-Bench gap всего 0.9pp от 5.5). Developer-Junior, Test-writer-Junior, Fixer и Validator на `gpt-5.4-mini` (узкие задачи без творчества; для junior-ролей это смысл существования — резать стоимость на тривиальных правках и pattern-mirroring тестах). DevOps на `gpt-5.3-codex` ради 30% скидки на input в CLI-heavy домене.
+| Агент | Claude Code (`model` + `effort`) | OpenCode (`model` + `effort`) | Codex CLI (`model` + `model_reasoning_effort`) |
+|-------|--------------------------------|------------------------------|-----------------------------------------------|
+| Coordinator | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.1-sol` + `high` |
+| Planner | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.1-sol` + `high` |
+| Architect | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6-astra` + `high` |
+| Test-writer (senior) | `claude-sonnet-5-5` + `high` | `anthropic/claude-sonnet-5-5` + `high` | `gpt-6.1-sol` + `high` |
+| Test-writer-Junior | `claude-haiku-5-5` + `medium` | `anthropic/claude-haiku-5-5` + `medium` | `gpt-6-luna` + `high` |
+| Developer (senior) | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
+| Developer-Junior | `claude-haiku-5-5` + `medium` | `anthropic/claude-haiku-5-5` + `medium` | `gpt-6-luna` + `high` |
+| iac-test-writer | `claude-sonnet-5-5` + `high` | `anthropic/claude-sonnet-5-5` + `high` | `gpt-6.1-sol` + `high` |
+| iac-developer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
+| Reviewer | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.1-sol` + `high` |
+| Fixer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6-luna` + `high` |
+| DevOps | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
+| Auditor | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
+| Validator | `claude-haiku-5-5` + `medium` | `anthropic/claude-haiku-5-5` + `medium` | `gpt-6-luna` + `high` |
+
+Coordinator — основной чат, а не установленный subagent: его строка задаёт
+рекомендуемые стартовые настройки. Файлы ролей не переключают модель и effort
+уже открытого чата; их выбирают в настройках/при запуске соответствующего клиента.
+
+Astra используется для архитектурных решений; Sol — для планирования,
+реализации, аудита и ревью; Luna — для узких задач с явным контрактом.
+У Claude роли распределены между Opus, Sonnet и Haiku с закреплёнными ID 5.5.
+Effort задан явно: high для архитектуры, планирования, ревью и авторов тестов;
+medium для остальных Claude-ролей. Уровни разных моделей не эквивалентны.
+Fable и альтернативные профили в этот релиз не включены.
+
+OpenCode использует провайдер `anthropic`: поля `effort` и
+`thinking: { type: adaptive }` в YAML frontmatter передаются как model options.
+Старые `temperature` удалены для совместимости с новыми Claude-моделями.
+Нужен клиент/provider SDK с поддержкой выбранных моделей и этих параметров;
+проверка конфигураций не подтверждает доступ аккаунта или выполненный LLM-вызов.
+
+Источники, проверенные 2026-10-19:
+- [Codex models](https://learn.chatgpt.com/docs/models).
+- [Claude Code subagents: model и effort](https://code.claude.com/docs/en/sub-agents).
+- [Claude model IDs](https://platform.claude.com/docs/en/models/overview).
+- [OpenCode agent model options](https://opencode.ai/docs/agents/#additional).
+- [Anthropic AI SDK: effort и adaptive thinking](https://ai-sdk.dev/providers/ai-sdk-providers/anthropic).
 
 ---
 

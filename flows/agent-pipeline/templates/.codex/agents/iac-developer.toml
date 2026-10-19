@@ -12,7 +12,7 @@
 
 name = "iac-developer"
 description = "Implements infrastructure-as-code (terraform/opentofu, ansible, puppet, chef, helm, raw kubernetes manifests, pulumi, cloudformation, crossplane) to make iac-test-writer's failing tests pass. Strictly limited to terraform/**, ansible/**, puppet/**, helm/**, k8s/**, infra/**, plus IaC manifest/lockfile updates. Never applies, never mutates real infrastructure; apply belongs to DevOps after Validator. Never modifies tests or policies. If tests appear wrong, returns CLARIFICATION instead of changing them."
-model = "gpt-5.3-codex"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "medium"
 default_permissions = "agent-iac-only"
 

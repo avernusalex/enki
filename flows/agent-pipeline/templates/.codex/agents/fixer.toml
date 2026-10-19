@@ -10,8 +10,8 @@
 
 name = "fixer"
 description = "Applies a specific list of fixes produced by Reviewer. Scope is exactly the list — nothing more. Used in the dev→review→fix loop (max 2 rounds)."
-model = "gpt-5.4-mini"
-model_reasoning_effort = "medium"
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
 default_permissions = ":workspace"
 
 developer_instructions = """
