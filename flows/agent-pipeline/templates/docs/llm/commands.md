@@ -52,15 +52,17 @@ enki <command> [mode <preset>] <prompt>
    - If `<preset>` is in the whitelist but not `default` → reply
      `preset '<name>' reserved, not yet implemented` and STOP. Do not fall
      back to `default`; do not run the flow.
-4. Resolve `<prompt>`:
+4. For `full`, `plan`, and `iac`, resolve `<prompt>`:
    - It looks like the number or name of an existing artifact (e.g. `01`,
      `01-jwt`) → **selector**: read that artifact directly.
    - Otherwise → **generation**: build a draft spec from the prompt text.
-5. If generation: show the draft (Goal + Acceptance Criteria) and wait for the
+5. For those three commands, if generation: show the draft (Goal + Acceptance Criteria) and wait for the
    user to confirm the acceptance criteria. Do not run the flow on invented
    acceptance criteria — they define the whole downstream contract
    (`AGENTS.md` hard rule #1).
-6. After confirmation (or a selector hit) → run the command's chain per
+6. `audit` uses its prompt as a focus and `sync` as a note; neither generates
+   a milestone spec. After confirmation where required (or a selector hit),
+   run the command's flow per
    `docs/llm/pipeline.md`.
 
 ## Registry
@@ -125,3 +127,18 @@ enki sync mode default
 enki frobnicate foo
   → unknown flow. Available: full, plan, iac, audit, sync
 ```
+
+## Shared command reporting lifecycle
+
+After steps 1–3 accept a registered command/preset, start a run with the installed
+`.enki/run_report.py` **before** spec resolution, planning, audit or sync work.
+All five commands use `docs/llm/reporting.md`; reporting is not a `full`-only
+pipeline stage and adds no chat command or preset. An invalid command or preset
+still returns its specified error without running a flow.
+
+Record role calls, follow-ups, outcomes and safe findings. On generated-spec
+confirmation or any clarification, seal a paused report and retain the run ID.
+The answer resumes the same run in a new immutable epoch. Successful, failed and
+interrupted flows also seal and publish a report. Complete all operational work
+before sealing; the final response publishes the outcome and report paths.
+Reporting errors are separate diagnostics and never replace the flow outcome.

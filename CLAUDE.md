@@ -5,8 +5,7 @@ tools that look specifically for `CLAUDE.md`.
 
 Bootstrap a new session by reading:
 
-1. Run `enki update .` to update Enki-managed files. If the system command is
-   unavailable, run `python3 .enki/sync_agent_flow.py .`.
+1. In the Enki source checkout (`src/enki/cli.py` and `flows/agent-pipeline/templates/AGENTS.md` exist), run `enki update . --source-dir .`, or `python3 scripts/sync_agent_flow.py . --source-dir .` if the system command is absent. Otherwise run `enki update .`, falling back to `python3 .enki/sync_agent_flow.py .`.
 2. Re-read [`AGENTS.md`](./AGENTS.md), because it may have changed.
 3. Read [`docs/llm/STATE.md`](./docs/llm/STATE.md), if it exists.
 

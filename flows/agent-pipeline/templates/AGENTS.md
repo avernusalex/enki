@@ -284,3 +284,22 @@ At the beginning of a new Coordinator session, read:
 
 If state docs contain pending clarification, surface it before starting new
 work.
+
+## Automatic command reports
+
+Every accepted chat flow (`full`, `plan`, `iac`, `audit`, `sync`) uses the shared
+run lifecycle in `docs/llm/reporting.md`. Coordinator starts collection before
+flow work, records each invocation and result outside snapshot/audit intervals,
+and seals measurement as the last operational action before publishing the
+outcome and interactive report. Do this on success, failure and clarification
+pauses; resume the same run after the user's answer. Report generation and
+publication are excluded from the sealed measurement. Do not fabricate tokens
+or import unrelated chats. If reporting fails, preserve the run journal and
+disclose that failure separately from the flow's actual outcome.
+
+When working in the Enki source repository itself (both `src/enki/cli.py` and
+`flows/agent-pipeline/templates/AGENTS.md` exist), bootstrap with
+`enki update . --source-dir .`, or
+`python3 scripts/sync_agent_flow.py . --source-dir .` if the global CLI is absent.
+This takes precedence over the remote bootstrap above and preserves unreleased
+local changes. Other installed projects use the normal documented bootstrap.

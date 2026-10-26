@@ -4,14 +4,14 @@ This file is the Coordinator handoff log. Keep it factual and short.
 
 ## Current Status
 
-- Current development version: `0.1.12` (not published by this session).
-- Active task: none; semantic role boundaries implemented and Reviewer/Validator approved for 0.1.12.
+- Current development version: `0.1.13` (not published by this session).
+- Active task: none; 0.1.13 automatic reports implemented for all registered chat flows. Reviewer findings S1–S3 repaired; final round-2 atomic-publication fix regression-tested; Validator PASS. No third review round.
 - Pending clarification: optional local merge decision for docs/llm/ops/iac.md template 1 -> 2. Upstream template is updated; local project-owned file preserved, reference pending.
-- Last completed verification: pytest 235/235; role parity 13/13 canonical and installed; files-map 34/34; Python AST 8 files, TOML 31 files and YAML frontmatter 52 files parse; diff check passes. Auditor, regression Test-writer, Reviewer and Validator invocation deltas passed the common guard; Validator final audit had no changes. Native per-role semantic sandbox is not provided or claimed.
+- Last completed verification: 287 tests PASS; role parity 13/13; files-map 37/37; installed reporting/updater helpers and AGENTS/CLAUDE templates byte-identical; version 0.1.13; diff check and unstaged-index check pass. Isolated JavaScript filter/sort/details checks pass; native browser QA unavailable. Invocation guards audited; one disclosed Test-writer fixture correction was isolated by exact baseline-hash reconstruction, preserved and rebaselined before further Developer work.
 
 ## Next Step
 
-Await the local IaC template merge decision or the next requested change. Dynamic model/reasoning selection remains deferred (TD-007). No commit, push or publication performed.
+Next registered Enki chat command starts the automatic reporting lifecycle. The optional local IaC template merge decision remains pending. Dynamic model selection is deferred (TD-007); native adapter/coverage limits are TD-010. No commit, push, publication or global CLI reinstall performed.
 
 ## Known Issues
 
@@ -21,6 +21,7 @@ Await the local IaC template merge decision or the next requested change. Dynami
 
 | Date | Note |
 |------|------|
+| 2026-10-26 | 0.1.13: standalone command-report runtime installed through both updater paths; all five chat flows use journal/seal/report lifecycle. Codex correlated usage, immutable epochs, pause/recovery, offline HTML+fragment. 52 new cases plus 235 existing pass. Role/model assignments and historical versions preserved. |
 | 2026-10-19 | Bumped current development version to 0.1.12 in package metadata, exported version, lockfile, README, pipeline and changelog. Historical 0.1.11 entries preserved; no publication or global CLI reinstall. |
 | 2026-10-19 | Implemented project-owned semantic ownership, exact invocation plans and standalone preflight/delta guard. Removed obsolete directory permission profiles; synchronized all three adapter sets. TDD plus architecture review, Reviewer approved after nested manifest/docs seed correction, Validator PASS 235 tests. Known observation/trust/inventory limitations recorded in TD-009. |
 | 2026-10-19 | Applied fixed Codex Astra/Sol/Luna and Claude Opus/Sonnet/Haiku 5.5 model/effort assignments across all 39 template role files and installed mirrors. Updated pipeline model table and OpenCode adaptive thinking settings; dynamic selection deferred. |

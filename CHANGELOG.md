@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.13 - unreleased
+
+### Added
+- Automatic local run reports for all five registered chat commands, with a
+  persistent event journal, paused/resumed epochs and failed/interrupted outcomes.
+- Standalone stdlib reporting helper installed by both updater entry points;
+  offline interactive HTML, embeddable fragment and sealed JSON measurements.
+- Codex metadata correlation by registered root turns and invocation lineage,
+  response deduplication, explicit missing coverage and immutable source cutoffs.
+
+### Changed
+- Coordinator seals measured work before report generation/publication and
+  automatically includes the report in the final flow response.
+- Current package metadata, exported version, lockfile and documentation are
+  0.1.13. Historical changelog/eval versions and fixed role models are preserved.
+- Enki source checkouts bootstrap from local sources to preserve unreleased work.
+
 ## 0.1.12 - unreleased
 
 ### Added

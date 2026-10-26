@@ -68,6 +68,25 @@ Long-lived known limitations and intentionally deferred work.
 - Validation boundary: [verified] implementation checkpoint 211 tests pass per Developer/Coordinator, before subsequent review fixes; not final validation. Claude/OpenCode executables unavailable; Codex 0.159.2 legacy-profile runtime probe inconclusive (default_permissions required a permissions table), so no native per-role isolation verified.
 - Exit criteria: benchmark representative large repositories; document supported limits and preserve full-inventory correctness. If prevention before every write is required, separately design/test a mediating hook or invocation sandbox; do not infer it from the current guard. Keep serial-writer/trusted-control requirements explicit.
 
+### TD-010 — Runtime telemetry adapters and recovery limits
+
+- Introduced: 2026-10-26, version 0.1.13; ADR 0002.
+- Owner/context: native token collection is implemented for observed Codex local
+  metadata only. Claude/OpenCode use real journal timings with unavailable tokens.
+  Local schemas may change; late/unflushed source records after seal are excluded.
+  Invocations continuing across a pause retain known prior counts with partial
+  coverage; uncollected continuation is never presented as fully measured.
+- Impact: coverage depends on available correlated records and complete
+  Coordinator registrations. Abrupt client shutdown needs next-session recovery;
+  a stopped client cannot publish a final chat message. Single-writer local run
+  state is required. Session-inventory cost is not benchmarked on large histories.
+- Validation boundary: isolated JavaScript filter/sort/details checks passed;
+  full browser QA was unavailable (no bundled browser executable; native browser
+  policy rejects local file URLs). No browser-policy workaround was used.
+- Exit criteria: verify additional adapters with native fixtures/live launches,
+  measure large-history scan cost, and extend crash-recovery guarantees if needed.
+  Never replace unknown counts with estimates or silently move sealed cutoffs.
+
 Use this format when adding debt:
 
 ```markdown

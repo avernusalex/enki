@@ -187,3 +187,13 @@ runtime/cloud полномочий. Реальные deploy/apply/destroy/import
 без явного разрешения. Не менять agent configuration без отдельной авторизации.
 При неоднозначности — CLARIFICATION REQUIRED; ownership неизвестного пути не
 угадывается и не расширяется самим агентом.
+
+## Reporting control artifacts
+
+`run.json`, `events.jsonl`, sealed epochs and derived reports under `.enki/runs`
+(or an explicit external run directory) are Coordinator-owned living state.
+Do not put them in role allowed-lists or overwrite them during Enki updates.
+Writes happen before snapshot or after audit, never inside an attributed role
+interval. The reporting helper has no authority to broaden role grants or
+runtime permissions. Sealing/report rendering is outside the measured flow's
+working phase; the accounting boundary is specified in `reporting.md`.

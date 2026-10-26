@@ -75,5 +75,9 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/ops/verification.md` | Project-owned versioned seed | Post-change verification commands and checks. | Read via `ops/README.md`. |
 | `docs/llm/ops/iac.md` | Project-owned versioned seed | Normative IaC rules: tool, source paths, disposable target, allowed `iac-test-writer`/`iac-developer`/DevOps commands, state backend, secret resolution, pinning policy, apply procedure, rollback path. | Authoritative for the `iac` pipeline chain and IaC apply. |
 
+| `docs/llm/reporting.md` | Enki-managed | Shared command reporting lifecycle, telemetry boundary and automatic display. | Authoritative reporting protocol; ADR 0002. |
+| `docs/llm/decisions/0002-command-run-reporting.md` | Enki-managed | ADR for command-scoped local reporting, privacy and immutable measurement epochs. | `docs/llm/reporting.md`. |
+| `docs/llm/milestones/03-command-run-reports.md` | Enki-managed | 0.1.13 command reporting acceptance contract and implementation plan. | ADR 0002 and `docs/llm/reporting.md`. |
+
 When a new file is added under `docs/llm/**`, add its row here in the same
 change so this map stays the single source of truth for what exists.

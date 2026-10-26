@@ -191,3 +191,73 @@ def test_install_nested_readme_cannot_gain_application_source_grants(installer, 
 
     assert code != 0, f"A nested README retains documentation ownership even when its plan claims application source: {result}"
     assert result["allowed"] is False
+
+
+def test_install_run_report_is_byte_identical_standalone_runtime(installer, empty_target, tmp_path):
+    installer(empty_target, "install")
+    script = empty_target / ".enki/run_report.py"
+    assert script.is_file(), "Both installers must ship the standalone reporting runtime"
+    assert script.read_bytes() == (REPO_ROOT / "src/enki/run_report.py").read_bytes()
+    help_result = subprocess.run(
+        [sys.executable, "-I", "-B", str(script), "--help"],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert help_result.returncode == 0, help_result.stderr
+    assert all(command in help_result.stdout for command in ("start", "event", "finish", "report"))
+    run = tmp_path / "external-run"
+    started = subprocess.run(
+        [sys.executable, "-I", "-B", str(script), "start", "--root", str(empty_target),
+         "--run-dir", str(run), "--command", "sync", "--runtime", "claude"],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert started.returncode == 0, started.stdout + started.stderr
+    identity = json.loads(started.stdout)
+    sealed = subprocess.run(
+        [sys.executable, "-I", "-B", str(script), "finish", "--run-dir", str(run), "--status", "completed"],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert sealed.returncode == 0, sealed.stdout + sealed.stderr
+    report = json.loads(sealed.stdout)
+    assert report["run_id"] == identity["run_id"]
+    assert Path(report["report_path"]).is_file()
+    assert Path(report["fragment_path"]).is_file()
+
+
+def test_update_run_report_replaces_runtime_preserves_all_run_data(installer, empty_target):
+    installer(empty_target)
+    script = empty_target / ".enki/run_report.py"
+    assert script.is_file(), "Reporting runtime must be managed by both updaters"
+    script.write_text("# obsolete reporting runtime\n")
+    originals = {
+        ".enki/runs/existing/run.json": b'{"custom":"identity"}\n',
+        ".enki/runs/existing/events.jsonl": b'{"custom":"event"}\n',
+        ".enki/runs/existing/epoch-0001.json": b'{"custom":"sealed"}\n',
+        ".enki/runs/existing/report.html": b"<p>Existing report</p>\n",
+    }
+    for relative, content in originals.items():
+        path = empty_target / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+
+    installer(empty_target)
+
+    assert script.read_bytes() == (REPO_ROOT / "src/enki/run_report.py").read_bytes()
+    for relative, content in originals.items():
+        assert (empty_target / relative).read_bytes() == content, "Updater must preserve live and sealed run data"
+
+
+def test_update_run_report_dry_run_performs_no_writes(installer, empty_target):
+    installer(empty_target)
+    script = empty_target / ".enki/run_report.py"
+    assert script.is_file(), "Need the installed reporting runtime before testing update dry-run"
+    script.write_text("# local old runtime\n")
+    run_data = write(empty_target, ".enki/runs/existing/report.html", "durable report\n")
+    originals = {path.relative_to(empty_target): path.read_bytes()
+                 for path in empty_target.rglob("*") if path.is_file() and ".git" not in path.parts}
+
+    installer(empty_target, "update", "--dry-run")
+
+    actual = {path.relative_to(empty_target): path.read_bytes()
+              for path in empty_target.rglob("*") if path.is_file() and ".git" not in path.parts}
+    assert actual == originals
+    assert run_data.read_text() == "durable report\n"

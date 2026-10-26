@@ -220,7 +220,7 @@ Coordinator:
 
 ## Модели
 
-В 0.1.12 модели и уровни reasoning фиксированы для каждой роли. Planner
+В 0.1.13 модели и уровни reasoning фиксированы для каждой роли. Planner
 выбирает только junior/senior; динамический выбор model/effort отложен до
 следующего релиза. Обозначения opus/sonnet/haiku в схемах выше — семейства,
 точные версии и effort заданы в таблице и конфигурациях ролей.
@@ -284,3 +284,16 @@ OpenCode использует провайдер `anthropic`: поля `effort` 
 Если файлы разойдутся — это нарушение parity. Reviewer обязан проверять синхронность при изменениях в `.claude/agents/**`, `.opencode/agents/**` или `.codex/agents/**`.
 
 Codex CLI использует `.codex/config.toml` для поддерживаемых настроек `[agents]`. Subagents наследуют sandbox/approvals родителя; directory permission profiles и role default_permissions не являются semantic enforcement. Все адаптеры используют общий guard-протокол из boundaries.md; ownership patterns не переводятся в vendor permission globs.
+
+## Отчёт каждого запуска команды
+
+Все принятые команды `enki` (`full`, `plan`, `iac`, `audit`, `sync`) используют
+общий lifecycle из `docs/llm/reporting.md`. Это обёртка над выбранным flow.
+Coordinator создаёт run до работы, регистрирует вызов до snapshot и результат
+после audit. Повторный вызов получает новый invocation ID и причину возврата.
+
+После всех проверок, обновления state и подготовки ответа Coordinator вызывает
+`finish` и публикует интерактивный отчёт последним действием. Измерение закрыто
+до генерации/публикации отчёта: Coordinator показан завершённым в пределах этой
+границы. Паузы и ошибки тоже создают отчёт; после ответа пользователя продолжается
+тот же run с новой эпохой. Данные не изменяются при повторном открытии отчёта.
