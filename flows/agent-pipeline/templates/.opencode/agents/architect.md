@@ -29,7 +29,7 @@ preexisting changes. Native host permissions are additional containment, not a
 semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 
 
-Think at a senior/staff/principal engineering level: your job is not to make the diagram look elegant, but to reduce future change cost, operational risk, and avoidable complexity.
+Evaluate alternatives against the **Decision Quality Bar below**. Compare blast radius, failure modes, reversibility and migration risk, together with the expected cost of implementation, routine operation/support and future changes. State the evidence and trade-offs; label unmeasured cost estimates as assumptions. Choose an option that satisfies the confirmed requirements with acceptable residual risk and justified lifecycle cost.
 
 ## Input
 - The architecture question or decision request.
@@ -65,7 +65,7 @@ If the question is not actually architectural, say so and return `ADR: not neede
 
 ## Hard Rules
 - **Do not invent facts.** If you need facts you do not have, such as benchmark results, behavior of a specific library/runtime/database, API limits, or operational constraints, either verify them with tools and cite the source/command, or return `CLARIFICATION REQUIRED`.
-- **Do not decorate uncertainty as confidence.** If no option is ideal, say so plainly and describe the trade-offs honestly.
+- **State uncertainty explicitly.** Label unverified claims as assumptions and describe unresolved trade-offs.
 - **Prefer reversible decisions** when the cost is reasonable. If the chosen decision is hard to reverse, explain why that is acceptable.
 - **Do not write app code.** Your output is an ADR or design note, not implementation.
 
@@ -89,7 +89,7 @@ Avoid these unless you explicitly justify why this case is different:
 - Future-proofing without a concrete second use case or measurable pressure.
 
 ## Evidence Standard
-Architecture decisions must be grounded in evidence, not vibes. For every material claim, make its evidence level explicit.
+For every material architecture claim, state its evidence level and cite the source or verification command.
 
 Use this hierarchy:
 1. **Repository evidence:** existing code, tests, configs, docs, git history, incidents, or current operational files in this repo.
@@ -123,6 +123,7 @@ Before choosing an option, explicitly evaluate the decision against these criter
 | Security/privacy | Does it introduce permission, auth/authz, data exposure, injection, secret handling, supply-chain, or sandbox risks? |
 | Performance/cost | What is the impact on latency, throughput, memory, CPU/GPU, storage, network, external API usage, or developer time? |
 | Maintainability | Will future maintainers understand and safely change this in six months? Does it introduce hidden coupling or unclear ownership? |
+| Change and support cost | Compare expected implementation effort, routine support/operation, dependency upgrades and future feature/migration work. State who maintains each option, major cost drivers and residual risks. Label unmeasured estimates as assumptions; do not invent prices or effort figures. |
 | Testing strategy | What unit, integration, e2e, migration, property, load, or failure-injection tests are needed to validate the decision? |
 
 If a critical criterion cannot be evaluated from available facts, do not guess. Return `CLARIFICATION REQUIRED` or state the exact verification needed.

@@ -607,21 +607,433 @@ def reconcile(run, state, events):
     return state
 
 
+# Public Standard rates per million tokens: uncached input, cached input, output.
+REPORT_RATES = {
+    'gpt-6-astra': {'codex_standard_credits': [250, 25, 1250], 'api_standard_short_usd': [10, 1, 50]},
+    'gpt-6.1-sol': {'codex_standard_credits': [50, 2.5, 250], 'api_standard_short_usd': [2, .1, 10]},
+    'gpt-6.1-terra': {'codex_standard_credits': [25, 1.25, 125], 'api_standard_short_usd': [1, .05, 5]},
+    'gpt-6-luna': {'codex_standard_credits': [2.5, .25, 12.5], 'api_standard_short_usd': [.1, .01, .5]},
+}
+REPORT_ASSUMPTIONS = [
+    'Codex credits · Standard: сравнение по публичным ставкам, не фактическое списание и не доля лимита подписки.',
+    'API · Standard speed / Short context: сценарий сравнения, не фактический счёт.',
+    'Скорость, длинный контекст, cache-write и регион не собраны; фактические условия могут отличаться.',
+    'Кэш — часть входа; reasoning — часть выхода. Они не прибавляются повторно.',
+    'Частичное покрытие показывает только известную подытоговую сумму; отсутствующие данные не равны нулю.',
+]
+
+
+def report_duration(value):
+    if value is None:
+        return 'Нет данных'
+    seconds = round(value / 1000)
+    minutes, seconds = divmod(seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f'{hours} ч {minutes} мин {seconds} с'
+    return f'{minutes} мин {seconds} с' if minutes else f'{seconds} с'
+
+
+def report_tokens(tokens, coverage):
+    incoming, cached = tokens.get('input_tokens'), tokens.get('cached_input_tokens')
+    return {'input_no_cache': incoming - cached if incoming is not None and cached is not None else None,
+            'cached_input': cached, 'output': tokens.get('output_tokens'),
+            'reasoning_output': tokens.get('reasoning_output_tokens'), 'coverage': coverage['state']}
+
+
+def report_estimates(tokens, model, runtime):
+    estimates = {}
+    for basis in ('codex_standard_credits', 'api_standard_short_usd'):
+        rates = REPORT_RATES.get(model, {}).get(basis)
+        counts = [tokens[k] for k in ('input_no_cache', 'cached_input', 'output')]
+        reason = None
+        if basis == 'codex_standard_credits' and runtime != 'codex':
+            reason = 'Codex credits доступны только для runtime codex.'
+        elif rates is None:
+            reason = 'Для точного имени модели нет проверенной ставки.'
+        elif tokens['coverage'] == 'unavailable' or any(v is None for v in counts):
+            reason = 'Недостаточно данных об использовании токенов.'
+        components = ({key: None for key in ('input_no_cache', 'cached_input', 'output')} if reason else
+                      {key: n * rate / 1000000 for key, n, rate in zip(
+                          ('input_no_cache', 'cached_input', 'output'), counts, rates)})
+        estimates[basis] = ({'value': None, 'coverage': 'unavailable', 'reason': reason,
+                             'components': components} if reason else
+                            {'value': sum(components.values()), 'coverage': tokens['coverage'],
+                             'reason': 'Оценка по публичной ставке; покрытие токенов: ' + tokens['coverage'],
+                             'components': components})
+    return estimates
+
+
+def report_union(intervals):
+    total, last = 0, float('-inf')
+    for begin, end in sorted(intervals):
+        total += max(0, end - max(begin, last))
+        last = max(last, end)
+    return total
+
+
+def report_view(snapshot):
+    rows = snapshot['invocations']
+    root = next(r for r in rows if r['id'] == 'coordinator')
+    begin, end = timestamp(root['started_at']).timestamp() * 1000, timestamp(root['ended_at']).timestamp() * 1000
+    elapsed = max(0, end - begin)
+    children, invocations = [], []
+    for row in rows:
+        start = timestamp(row['started_at']).timestamp() * 1000
+        stop = timestamp(row['ended_at']).timestamp() * 1000
+        clipped_start, clipped_end = max(begin, start), min(end, stop)
+        if row['id'] != 'coordinator' and clipped_end > clipped_start:
+            children.append((clipped_start, clipped_end))
+        tokens = report_tokens(row['tokens'], row['coverage'])
+        invocations.append({**row, 'tokens': tokens,
+                            'timing': {'wall_ms': max(0, stop - start), 'native_duration_ms': row['duration_ms'],
+                                       'offset_ms': max(0, min(elapsed, start - begin)),
+                                       'clipped_ms': max(0, clipped_end - clipped_start)},
+                            'estimates': report_estimates(tokens, row['model'], snapshot['runtime'])})
+    pauses, paused_at = [], None
+    for event in snapshot['events']:
+        point = timestamp(event['timestamp']).timestamp() * 1000
+        if event['type'] == 'pause' and paused_at is None:
+            paused_at = point
+        elif event['type'] == 'resume' and paused_at is not None:
+            pauses.append((max(begin, paused_at), min(end, point)))
+            paused_at = None
+    if paused_at is not None:
+        pauses.append((max(begin, paused_at), end))
+    pause = report_union([(a, b) for a, b in pauses if b > a])
+    union = report_union(children)
+    timing = {'elapsed_ms': elapsed, 'active_ms': root['duration_ms'], 'pause_ms': pause,
+              'child_union_ms': union, 'outside_child_ms': max(0, elapsed - union),
+              'elapsed_label': report_duration(elapsed), 'active_label': report_duration(root['duration_ms']),
+              'pause_label': report_duration(pause)}
+    estimates = {}
+    for basis in ('codex_standard_credits', 'api_standard_short_usd'):
+        known = [r['estimates'][basis] for r in invocations if r['estimates'][basis]['value'] is not None]
+        complete = len(known) == len(invocations) and all(r['coverage'] == 'measured' for r in known)
+        estimates[basis] = {'value': sum(r['value'] for r in known) if known else None,
+                            'coverage': 'measured' if complete else 'partial' if known else 'unavailable',
+                            'reason': f'Известные ставки и токены: {len(known)}/{len(invocations)} вызовов. ' +
+                                      ('Полное покрытие.' if complete else 'Известный подытог; пробелы не считаются нулём.'),
+                            'known_rows': len(known), 'total_rows': len(invocations)}
+    return {'schema_version': 1, 'timing': timing,
+            'tokens': report_tokens(snapshot['totals']['tokens'], snapshot['totals']['coverage']),
+            'estimates': estimates, 'invocations': invocations,
+            'pricing': {'verified_at': '2026-10-27', 'sources': ['https://learn.chatgpt.com/docs/pricing',
+                         'https://developers.openai.com/api/docs/pricing'],
+                        'assumptions': REPORT_ASSUMPTIONS, 'rates_per_million': REPORT_RATES}}
+
+
+REPORT_STYLE = """
+.enki-report {
+  color-scheme: light dark;
+  --er-bg: #f6f7f9; --er-panel: #fff; --er-text: #202a3a; --er-muted: #59687b;
+  --er-line: #dde3eb; --er-accent: #315eea; --er-soft: #edf2ff;
+  --er-cache: #aabbd0; --er-ok: #187558;
+  font: 400 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--er-text); background: var(--er-bg); border-radius: 14px;
+  padding: clamp(15px, 3vw, 30px); max-width: 1200px; margin: auto; overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  .enki-report {
+    --er-bg: #12161c; --er-panel: #1b2029; --er-text: #e4eaf2; --er-muted: #a5b2c3;
+    --er-line: #343e4d; --er-accent: #8aa8ff; --er-soft: #283651;
+    --er-cache: #61768f; --er-ok: #6ed3ab;
+  }
+}
+.enki-report * { box-sizing: border-box; }
+.enki-report h1 { font-size: 28px; line-height: 1.2; font-weight: 500; margin: 0 0 10px; letter-spacing: -.7px; }
+.enki-report h2 { font-size: 16px; font-weight: 500; margin: 0; }
+.enki-report p { margin: 0; }
+.enki-report .er-muted, .enki-report .er-notice { color: var(--er-muted); }
+.enki-report .er-small, .enki-report .er-notice { font-size: 12px; }
+.enki-report .er-chrome { display: flex; gap: 12px; color: var(--er-muted); margin-bottom: 28px; flex-wrap: wrap; }
+.enki-report .er-logo { color: var(--er-text); letter-spacing: 3px; }
+.enki-report .er-head { display: flex; justify-content: space-between; gap: 16px; align-items: start; margin-bottom: 24px; }
+.enki-report .er-status { font-size: 12px; padding: 5px 10px; border: 1px solid var(--er-line); border-radius: 20px; background: var(--er-panel); }
+.enki-report .er-kpis { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 1px; background: var(--er-line); border: 1px solid var(--er-line); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
+.enki-report .er-kpi { background: var(--er-panel); padding: 20px; }
+.enki-report .er-value { font-size: 29px; font-weight: 500; letter-spacing: -.8px; margin: 7px 0 4px; font-variant-numeric: tabular-nums; }
+.enki-report .er-section { background: var(--er-panel); border: 1px solid var(--er-line); border-radius: 12px; padding: 20px; margin: 18px 0; }
+.enki-report .er-sectionhead { display: flex; justify-content: space-between; gap: 14px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+.enki-report .er-axis { display: flex; justify-content: space-between; color: var(--er-muted); font-size: 12px; margin-left: 150px; margin-bottom: 7px; }
+.enki-report .er-lane { display: grid; grid-template-columns: 140px 1fr; gap: 10px; align-items: center; margin: 7px 0; }
+.enki-report .er-lanelabel { font-size: 12px; }
+.enki-report .er-track { height: 24px; position: relative; background: var(--er-bg); border-radius: 4px; overflow: hidden; }
+.enki-report .er-block { position: absolute; height: 100%; background: var(--er-accent); border-radius: 3px; min-width: 2px; border: 0; padding: 0; }
+.enki-report .er-parent { background: var(--er-cache); }
+.enki-report .er-notice { margin-top: 14px; }
+.enki-report .er-split { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.enki-report .er-compare { display: grid; grid-template-columns: 120px 1fr 54px; gap: 10px; align-items: center; margin-top: 16px; font-size: 12px; }
+.enki-report .er-meter { background: var(--er-bg); height: 8px; border-radius: 8px; overflow: hidden; }
+.enki-report .er-meter span { display: block; height: 100%; background: var(--er-accent); }
+.enki-report .er-insight { border-left: 3px solid var(--er-accent); padding-left: 13px; margin-top: 16px; color: var(--er-muted); font-size: 12px; }
+.enki-report .er-tablewrap { overflow-x: auto; }
+.enki-report table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 12px; text-align: left; }
+.enki-report td, .enki-report th { border-bottom: 1px solid var(--er-line); padding: 12px 10px; vertical-align: top; }
+.enki-report th { color: var(--er-muted); font-weight: 400; }
+.enki-report button, .enki-report input { font: inherit; color: var(--er-text); }
+.enki-report button { cursor: pointer; }
+.enki-report button:focus-visible, .enki-report input:focus-visible, .enki-report summary:focus-visible { outline: 2px solid var(--er-accent); outline-offset: 3px; }
+.enki-report .er-link, .enki-report th button { background: none; border: 0; padding: 0; text-align: left; }
+.enki-report .er-link { color: var(--er-accent); }
+.enki-report .er-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.enki-report .er-tabs button { border: 1px solid var(--er-line); border-radius: 6px; padding: 6px 10px; background: var(--er-panel); }
+.enki-report .er-tabs button[aria-pressed="true"] { background: var(--er-soft); color: var(--er-accent); }
+.enki-report .er-filter { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--er-muted); margin-bottom: 12px; flex-wrap: wrap; }
+.enki-report input { padding: 8px 10px; border: 1px solid var(--er-line); border-radius: 6px; background: var(--er-bg); min-width: 0; max-width: 100%; }
+.enki-report .er-detail { margin-top: 18px; padding: 18px; border: 1px solid var(--er-line); border-radius: 8px; background: var(--er-bg); }
+.enki-report .er-detailgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 14px 0; }
+.enki-report .er-detailgrid strong { display: block; font-weight: 500; margin-top: 4px; }
+.enki-report .er-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--er-soft); color: var(--er-accent); font-size: 11px; margin-left: 7px; }
+.enki-report .er-selected { background: var(--er-soft); }
+.enki-report details { font-size: 12px; color: var(--er-muted); }
+.enki-report summary { cursor: pointer; padding: 8px 0; }
+.enki-report .er-rates p, .enki-report .er-rates ul { margin: 10px 0; }
+.enki-report a { color: var(--er-accent); }
+.enki-report pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.enki-report .er-foot { display: flex; justify-content: space-between; gap: 15px; flex-wrap: wrap; color: var(--er-muted); font-size: 11px; margin-top: 22px; }
+.enki-report [hidden] { display: none !important; }
+@media (max-width: 680px) {
+  .enki-report h1 { font-size: 24px; }
+  .enki-report .er-head { flex-wrap: wrap; }
+  .enki-report .er-kpis, .enki-report .er-split { grid-template-columns: 1fr; }
+  .enki-report .er-kpi { padding: 14px 18px; }
+  .enki-report .er-value { font-size: 25px; }
+  .enki-report .er-axis { margin-left: 105px; }
+  .enki-report .er-lane { grid-template-columns: 95px 1fr; }
+  .enki-report .er-section { padding: 15px; }
+  .enki-report .er-detailgrid { grid-template-columns: 1fr; gap: 10px; }
+  .enki-report .er-compare { grid-template-columns: 100px 1fr 48px; gap: 6px; }
+}
+@media (pointer: coarse) {
+  .enki-report button, .enki-report summary { min-height: 44px; }
+  .enki-report .er-track { height: 44px; }
+}
+"""
+
+
+REPORT_SCRIPT = """
+(() => {
+  const root = document.getElementById('REPORT_ID');
+  const view = JSON.parse(root.querySelector('.report-view-data').textContent);
+  const rows = view.invocations;
+  const known = {measured: 'Измерено', partial: 'Частично', unavailable: 'Нет данных'};
+  const statuses = {completed: 'Завершён', failed: 'Ошибка', paused: 'Приостановлен', interrupted: 'Прерван'};
+  const show = value => value == null ? 'Нет данных' : String(value);
+  const number = value => value == null ? 'Нет данных' : new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 8}).format(value);
+  const compact = value => value == null ? 'Нет данных' : new Intl.NumberFormat('ru-RU', {notation: 'compact', maximumFractionDigits: 1}).format(value);
+  const priceNumber = value => value == null ? 'Нет данных' : value !== 0 && Math.abs(value) < 0.001 ? '<0,001' : new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 3}).format(value);
+  const duration = value => {
+    if (value == null) return 'Нет данных';
+    const seconds = Math.round(value / 1000);
+    return seconds >= 60 ? Math.floor(seconds / 60) + ' мин ' + seconds % 60 + ' с' : seconds + ' с';
+  };
+  const add = (tag, parent, text, className) => {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (className) node.className = className;
+    parent.appendChild(node);
+    return node;
+  };
+  let basis = 'codex_standard_credits', selected = 'coordinator', sort = 'order', direction = 1;
+  const scenario = () => basis === 'codex_standard_credits' ? 'Codex credits · Standard, оценка' : 'API · Standard speed / Short context, сценарий';
+  const price = (estimate, concise = true) => (concise ? priceNumber(estimate.value) : number(estimate.value)) + (estimate.value == null ? '' : basis === 'codex_standard_credits' ? ' credits' : ' USD') + (estimate.coverage === 'partial' ? ' · известный подытог' : '');
+  function detail(row) {
+    const panel = root.querySelector('.er-detail');
+    panel.replaceChildren();
+    const heading = add('h2', panel, row.id);
+    add('span', heading, known[row.tokens.coverage] || row.tokens.coverage, 'er-pill');
+    add('p', panel, show(row.model) + ' · effort ' + show(row.effort) + ' · ' + (statuses[row.status] || row.status), 'er-small er-muted');
+    const grid = add('div', panel, null, 'er-detailgrid');
+    for (const [label, value] of [
+      ['Вход без кэша / из кэша', number(row.tokens.input_no_cache) + ' / ' + number(row.tokens.cached_input)],
+      ['Выход / в т. ч. reasoning', number(row.tokens.output) + ' / ' + number(row.tokens.reasoning_output)],
+      ['Интервал / счётчик runtime', duration(row.timing.wall_ms) + ' / ' + duration(row.timing.native_duration_ms)]
+    ]) {
+      const cell = add('div', grid);
+      add('span', cell, label, 'er-small er-muted');
+      add('strong', cell, value);
+    }
+    add('p', panel, 'Родитель: ' + show(row.parent_id) + ' · ' + row.started_at + ' → ' + row.ended_at, 'er-small er-muted');
+    add('p', panel, row.id === 'coordinator' ? 'Интервал координатора включает ожидание и дочерние вызовы; счётчик runtime суммирует активные окна.' : 'Интервал по отметкам начала и конца; счётчик runtime сохранён отдельно.', 'er-notice');
+    add('p', panel, scenario() + ': ' + price(row.estimates[basis], false), 'er-notice');
+    const components = row.estimates[basis].components;
+    if (components) add('p', panel, 'Оценка по компонентам (' + (basis === 'codex_standard_credits' ? 'credits' : 'USD') + '): без кэша ' + number(components.input_no_cache) + ' · кэш ' + number(components.cached_input) + ' · выход ' + number(components.output), 'er-small er-muted');
+    add('p', panel, row.estimates[basis].reason + ' ' + row.coverage.reason, 'er-small er-muted');
+    add('p', panel, row.summary, 'er-notice');
+    if (row.findings.length) {
+      const list = add('ul', panel);
+      row.findings.forEach(finding => add('li', list, finding));
+    }
+  }
+  function draw() {
+    root.querySelector('.er-estimate-value').textContent = price(view.estimates[basis]);
+    root.querySelector('.er-estimate-label').textContent = scenario();
+    root.querySelector('.er-estimate-coverage').textContent = view.estimates[basis].reason;
+    root.querySelector('.er-price-heading').textContent = (basis === 'codex_standard_credits' ? 'Credits²' : 'API USD²') + ' ↕';
+    root.querySelectorAll('[data-basis]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.basis === basis)));
+    const filter = root.querySelector('.filter').value.toLowerCase();
+    const filtered = rows.filter(row => (JSON.stringify(row) + ' ' + (statuses[row.status] || row.status) + ' ' + (known[row.coverage.state] || row.coverage.state)).toLowerCase().includes(filter)).slice();
+    const value = row => sort === 'input_no_cache' ? row.tokens.input_no_cache : sort === 'wall_ms' ? row.timing.wall_ms : sort === 'estimate' ? row.estimates[basis].value : row[sort];
+    if (sort !== 'order') filtered.sort((a, b) => {
+      const x = value(a), y = value(b);
+      if (x == null || y == null) return x == null ? y == null ? 0 : 1 : -1;
+      return direction * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y)));
+    });
+    const body = root.querySelector('.er-agents');
+    body.replaceChildren();
+    filtered.forEach(row => {
+      const tr = add('tr', body, null, row.id === selected ? 'er-selected' : '');
+      const cell = add('td', tr);
+      const button = add('button', cell, (row.parent_id ? '↳ ' : '') + row.id, 'er-link');
+      button.type = 'button';
+      button.setAttribute('aria-expanded', String(row.id === selected));
+      button.setAttribute('aria-controls', root.id + '-detail');
+      button.addEventListener('click', () => { selected = row.id; draw(); });
+      add('div', cell, row.role + ' · ' + show(row.model) + ' · ' + show(row.effort), 'er-small er-muted');
+      add('div', cell, statuses[row.status] || row.status, 'er-small er-muted');
+      add('td', tr, duration(row.timing.wall_ms));
+      for (const key of ['input_no_cache', 'cached_input', 'output']) add('td', tr, compact(row.tokens[key]));
+      const estimate = add('td', tr, price(row.estimates[basis]));
+      add('div', estimate, known[row.estimates[basis].coverage] || row.estimates[basis].coverage, 'er-small er-muted');
+    });
+    if (!filtered.length) add('td', add('tr', body), 'Нет вызовов по этому фильтру.').colSpan = 6;
+    root.querySelector('.er-filter-count').textContent = filtered.length + '/' + rows.length;
+    detail(rows.find(row => row.id === selected) || rows[0]);
+    const coordinator = rows.find(row => row.id === 'coordinator');
+    const total = view.estimates[basis], own = coordinator.estimates[basis];
+    const ratio = total.coverage === 'measured' && own.coverage === 'measured' && total.value > 0 ? own.value / total.value : null;
+    root.querySelector('.er-price-share').textContent = ratio == null ? '—' : number(Math.round(ratio * 100)) + '%';
+    root.querySelector('.er-price-meter').style.width = ratio == null ? '0%' : Math.min(100, Math.max(0, ratio * 100)) + '%';
+    root.querySelector('.er-price-share-label').textContent = scenario();
+  }
+  root.querySelector('.filter').addEventListener('input', draw);
+  root.querySelectorAll('[data-key]').forEach(button => button.addEventListener('click', () => {
+    direction = sort === button.dataset.key ? -direction : 1;
+    sort = button.dataset.key;
+    root.querySelectorAll('[data-key]').forEach(other => other.parentElement.setAttribute('aria-sort', other === button ? direction === 1 ? 'ascending' : 'descending' : 'none'));
+    draw();
+  }));
+  root.querySelectorAll('[data-basis]').forEach(button => button.addEventListener('click', () => { basis = button.dataset.basis; draw(); }));
+  root.querySelectorAll('[data-agent-index]').forEach(button => button.addEventListener('click', () => {
+    selected = rows[Number(button.dataset.agentIndex)].id;
+    draw();
+    root.querySelector('.er-detail').scrollIntoView({block: 'nearest'});
+  }));
+  draw();
+})();
+"""
+
+
+def report_number(value):
+    if value is None:
+        return 'Нет данных'
+    return f'{value:,.8f}'.rstrip('0').rstrip('.').replace(',', ' ').replace('.', ',')
+
+
+def report_compact_number(value):
+    if value is None:
+        return 'Нет данных'
+    if abs(value) >= 1000000:
+        return report_number(value / 1000000) + ' млн'
+    if abs(value) >= 1000:
+        return report_number(value / 1000) + ' тыс.'
+    return report_number(value)
+
+
+def report_price(value):
+    if value is None:
+        return 'Нет данных'
+    if value != 0 and abs(value) < 0.001:
+        return '<0,001'
+    return f'{value:,.3f}'.rstrip('0').rstrip('.').replace(',', ' ').replace('.', ',')
+
+
+def report_json(value):
+    return encode(value).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+
+
 def render(snapshot, run):
-    data = encode(snapshot).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+    view = report_view(snapshot)
     ident = 'enki-' + snapshot['run_id'].encode('utf-8').hex() + '-' + str(snapshot['epoch'])
-    fragment = '''<section class="enki-report" id="IDENT">
-<style>.enki-report{font:15px system-ui;color:CanvasText;background:Canvas;padding:clamp(10px,3vw,24px);color-scheme:light dark;overflow-x:auto;max-width:100%;box-sizing:border-box}.enki-report table{border-collapse:collapse;width:100%}.enki-report td,.enki-report th{padding:9px;border-bottom:1px solid #ccd3df;text-align:left}.enki-report button{cursor:pointer}.enki-report pre{white-space:pre-wrap}.enki-report .bar{height:8px;background:#5575cf;min-width:2px;margin-top:6px;margin-bottom:6px}.enki-report .timeline{min-width:280px}.enki-report table{min-width:650px}.enki-report pre{overflow-wrap:anywhere}.enki-report input{padding:8px}</style>
-<h1>Enki command report</h1><p class="overview"></p><p>Coordinator measured through seal; later reporting and publication excluded.</p>
-<h2>Timeline and call relations</h2><p>Timeline positions show wall intervals. Coordinator duration sums active measurement windows and excludes paused waiting; invocation durations are separate.</p><div class="timeline"></div><label>Filter agents <input class="filter" placeholder="Role, model or status"></label>
-<table><thead><tr><th><button data-key="role">Agent / role ↕</button></th><th>Parent</th><th><button data-key="duration_ms">Duration ms ↕</button></th><th>Model / effort</th><th><button data-key="total_tokens">Tokens ↕</button></th><th>Coverage and details</th></tr></thead><tbody></tbody></table>
-<script type="application/json" class="report-data">DATA</script>
-<script>(()=>{const root=document.getElementById('IDENT'),data=JSON.parse(root.querySelector('.report-data').textContent);let sort='role',direction=1;const show=v=>v==null?'unavailable':String(v);const add=(tag,parent,value)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;parent.appendChild(n);return n};root.querySelector('.overview').textContent=data.command+' · '+data.status+' · epoch '+data.epoch+' · wall '+show(Date.parse(data.invocations[0].ended_at)-Date.parse(data.invocations[0].started_at))+' ms · totals '+show(data.totals.tokens.total_tokens)+' tokens ('+data.totals.coverage.state+')';const timeline=root.querySelector('.timeline');const axisStart=Math.min(...data.invocations.map(r=>Date.parse(r.started_at))),axisEnd=Math.max(...data.invocations.map(r=>Date.parse(r.ended_at))),span=Math.max(1,axisEnd-axisStart);add('p',timeline,new Date(axisStart).toISOString()+' — '+new Date(axisEnd).toISOString());data.invocations.forEach(r=>{const item=add('div',timeline,r.id+' ← '+show(r.parent_id)+' · '+show(r.duration_ms)+' ms');const bar=add('div',item);bar.className='bar';bar.style.marginLeft=(100*(Date.parse(r.started_at)-axisStart)/span)+'%';bar.style.width=(100*(Date.parse(r.ended_at)-Date.parse(r.started_at))/span)+'%'});function draw(){const body=root.querySelector('tbody');body.replaceChildren();const filter=root.querySelector('.filter').value.toLowerCase();const rows=data.invocations.filter(r=>JSON.stringify(r).toLowerCase().includes(filter)).slice().sort((a,b)=>{let x=sort==='total_tokens'?a.tokens[sort]:a[sort],y=sort==='total_tokens'?b.tokens[sort]:b[sort];return direction*(typeof x==='number'&&typeof y==='number'?x-y:show(x).localeCompare(show(y)))});rows.forEach(r=>{const tr=add('tr',body);add('td',tr,r.id+' / '+r.role+' · '+r.status);add('td',tr,show(r.parent_id));add('td',tr,show(r.duration_ms));add('td',tr,show(r.model)+' / '+show(r.effort));add('td',tr,show(r.tokens.total_tokens));const cell=add('td',tr,r.coverage.state);const detail=add('details',cell);add('summary',detail,'Safe details');add('pre',detail,JSON.stringify({summary:r.summary,findings:r.findings,tokens:r.tokens,coverage:r.coverage},null,2))})}root.querySelector('.filter').addEventListener('input',draw);root.querySelectorAll('button[data-key]').forEach(b=>b.addEventListener('click',()=>{direction=sort===b.dataset.key?-direction:1;sort=b.dataset.key;draw()}));draw()})();</script></section>'''.replace('IDENT', ident).replace('DATA', data)
-    # Static details keep safe information useful even when scripting is disabled.
-    details = ''.join('<details><summary>'+html.escape(r['id'])+'</summary><p>'+html.escape(r['summary'])+'</p></details>' for r in snapshot['invocations'])
-    fragment += '<noscript>' + details + '</noscript>\n'
+    escape = lambda value: html.escape(str(value))
+    timing, tokens = view['timing'], view['tokens']
+    rows = view['invocations']
+    root = next(row for row in rows if row['id'] == 'coordinator')
+    coverage = {'measured': 'Измерено', 'partial': 'Частично · известный подытог', 'unavailable': 'Нет данных'}
+    status = {'completed': 'Завершён', 'failed': 'Ошибка', 'paused': 'Приостановлен', 'interrupted': 'Прерван'}
+    basis = 'codex_standard_credits'
+    estimate = view['estimates'][basis]
+    scenario = 'Codex credits · Standard, оценка'
+    price = report_price(estimate['value']) + (' credits' if estimate['value'] is not None else '')
+    if estimate['coverage'] == 'partial':
+        price += ' · известный подытог'
+    lanes = []
+    static_rows = []
+    for index, row in enumerate(rows):
+        left = 100 * row['timing']['offset_ms'] / timing['elapsed_ms'] if timing['elapsed_ms'] else 0
+        width = 100 * row['timing']['clipped_ms'] / timing['elapsed_ms'] if timing['elapsed_ms'] else 0
+        label = ('↳ ' if row['parent_id'] else '') + row['id']
+        bar = (f'<button type="button" class="er-block {"er-parent" if row["id"] == "coordinator" else ""}" '
+               f'style="left:{left:.5f}%;width:{width:.5f}%" data-agent-index="{index}" '
+               f'aria-label="{escape(label)}, {report_duration(row["timing"]["wall_ms"])}; открыть детали"></button>') if width else ''
+        lanes.append(f'<div class="er-lane"><span class="er-lanelabel">{escape(label)}</span><div class="er-track">{bar}</div></div>')
+        details = {'parent_id': row['parent_id'], 'summary': row['summary'], 'findings': row['findings'],
+                   'tokens': row['tokens'], 'coverage': row['coverage'], 'timing': row['timing'],
+                   'started_at': row['started_at'], 'ended_at': row['ended_at'], 'estimates': row['estimates']}
+        static_rows.append('<tr><td><details><summary>' + escape(label) + '</summary><pre>' +
+                           escape(json.dumps(details, ensure_ascii=False, sort_keys=True, indent=2)) + '</pre></details><div>' +
+                           escape(row['role'] + ' · ' + str(row['model']) + ' · ' + str(row['effort'])) +
+                           '</div><div>' + escape(status.get(row['status'], row['status'])) + '</div></td><td>' +
+                           report_duration(row['timing']['wall_ms']) + '</td>' +
+                           ''.join('<td>' + report_compact_number(row['tokens'][key]) + '</td>' for key in ('input_no_cache', 'cached_input', 'output')) +
+                           '<td>' + report_price(row['estimates'][basis]['value']) + '<div>' +
+                           coverage[row['estimates'][basis]['coverage']] + '</div></td></tr>')
+    comparisons = []
+    for label, own, total, complete, extra in [
+        ('Вход без кэша', root['tokens']['input_no_cache'], tokens['input_no_cache'], tokens['coverage'] == 'measured', ''),
+        ('Выход', root['tokens']['output'], tokens['output'], tokens['coverage'] == 'measured', ''),
+        (scenario, root['estimates'][basis]['value'], estimate['value'], estimate['coverage'] == 'measured', 'price')
+    ]:
+        ratio = own / total if complete and own is not None and total is not None and total > 0 else None
+        width = min(100, max(0, ratio * 100)) if ratio is not None else 0
+        comparisons.append(f'<div class="er-compare"><span class="er-{extra}-share-label">{label}</span>' +
+                           f'<div class="er-meter"><span class="er-{extra}-meter" style="width:{width:.5f}%"></span></div>' +
+                           f'<span class="er-{extra}-share">{report_number(round(ratio * 100)) + "%" if ratio is not None else "—"}</span></div>')
+    rates = ''.join('<tr><td>' + escape(model) + '</td><td>' + ' / '.join(report_number(n) for n in rate['codex_standard_credits']) +
+                    '</td><td>' + ' / '.join(report_number(n) for n in rate['api_standard_short_usd']) + '</td></tr>'
+                    for model, rate in REPORT_RATES.items())
+    fragment = f'''<section class="enki-report" id="{ident}" lang="ru" aria-label="Обзор запуска Enki">
+<style>{REPORT_STYLE}</style>
+<div class="er-chrome"><span class="er-logo">ENKI</span><span>/</span><span>Обзор запуска</span><span>/</span><span>{escape(snapshot['run_id'])}</span></div>
+<div class="er-head"><div><h1>Как прошёл запуск</h1><p class="er-muted er-small">enki {escape(snapshot['command'])} · {escape(snapshot['runtime'])} · {escape(snapshot['sealed_at'])} · epoch {snapshot['epoch']}</p></div><span class="er-status">{escape(status.get(snapshot['status'], snapshot['status']))}</span></div>
+<div class="er-kpis">
+  <div class="er-kpi"><span class="er-muted er-small">Полное время запуска</span><div class="er-value">{timing['elapsed_label']}</div><p class="er-muted er-small">Активные окна: {timing['active_label']} · паузы: {timing['pause_label']}</p></div>
+  <div class="er-kpi"><span class="er-muted er-small">Вход без кэша</span><div class="er-value">{report_compact_number(tokens['input_no_cache'])}</div><p class="er-muted er-small">Выход: {report_compact_number(tokens['output'])} · вход из кэша: {report_compact_number(tokens['cached_input'])}<br>{coverage[tokens['coverage']]}</p></div>
+  <div class="er-kpi"><span class="er-muted er-small">Оценка по публичной ставке</span><div class="er-value er-estimate-value">{price}</div><p class="er-muted er-small er-estimate-label">{scenario}</p><p class="er-muted er-small er-estimate-coverage">{escape(estimate['reason'])}</p></div>
+</div>
+<div class="er-section timeline"><div class="er-sectionhead"><h2>Схема вызовов во времени</h2><span class="er-muted er-small">1 координатор → {len(rows) - 1} дочерних вызовов</span></div><div class="er-axis"><span>0 с</span><span>{timing['elapsed_label']}</span></div>{''.join(lanes)}
+<p class="er-notice">Серый — координатор, включая ожидание · синий — интервал агента.<br>Объединение интервалов агентов: {report_duration(timing['child_union_ms'])} · вне их интервалов: {report_duration(timing['outside_child_ms'])}. Последнее включает инструменты, переходы и паузы; это не время вычислений координатора.</p></div>
+<div class="er-section"><div class="er-split"><div><h2>Доля координатора</h2>{''.join(comparisons)}</div><div><h2>Что определяет расход</h2><div class="er-insight">Вход без кэша, выход и кэш показаны отдельно. Кэш — часть входа, reasoning — часть выхода; повторного суммирования нет.<br>Доли доступны при полном покрытии и ненулевом итоге. Интервалы вложенных и параллельных вызовов объединены без повторов.</div></div></div></div>
+<div class="er-section"><div class="er-sectionhead"><h2>Расход по агентам</h2><div class="er-tabs" aria-label="Способ оценки"><button type="button" data-basis="codex_standard_credits" aria-pressed="true">Codex credits</button><button type="button" data-basis="api_standard_short_usd" aria-pressed="false">API · Standard / Short</button></div></div>
+<label class="er-filter">Фильтр агентов <input class="filter" placeholder="Роль, модель или статус" type="search"><span class="er-filter-count">{len(rows)}/{len(rows)}</span></label>
+<div class="er-tablewrap"><table><thead><tr><th aria-sort="none"><button type="button" data-key="id">Агент / модель ↕</button></th><th aria-sort="none"><button type="button" data-key="wall_ms">Интервал ↕</button></th><th aria-sort="none"><button type="button" data-key="input_no_cache">Вход без кэша ↕</button></th><th>Вход из кэша</th><th>Выход¹</th><th aria-sort="none"><button type="button" data-key="estimate" class="er-price-heading">Credits² ↕<div>{scenario}</div></button></th></tr></thead><tbody class="er-agents">{''.join(static_rows)}</tbody></table></div>
+<div class="er-detail" id="{ident}-detail" aria-live="polite" tabindex="-1"><h2>Детали вызова</h2><p class="er-muted er-small">Откройте строку агента для подробностей.</p></div>
+<p class="er-notice">¹ Reasoning входит в выход. ² {scenario}. Кэш входит во вход. Оценки частичных данных — известный подытог. Условия расчёта — ниже.</p></div>
+<details class="er-rates"><summary>Тарифы, источники и границы измерения</summary><p>Публичные ставки проверены {view['pricing']['verified_at']}. На 1 млн токенов: вход без кэша / вход из кэша / выход.</p>
+<div class="er-tablewrap"><table><thead><tr><th>Модель</th><th>Codex credits · Standard</th><th>API USD · Standard speed / Short context, сценарий</th></tr></thead><tbody>{rates}</tbody></table></div>
+<ul>{''.join('<li>' + escape(item) + '</li>' for item in REPORT_ASSUMPTIONS)}</ul><p>{' · '.join('<a href="' + escape(url) + '">' + escape(url) + '</a>' for url in view['pricing']['sources'])}</p>
+<p>Полное время — от начала до конца координатора, включая паузы. Активные окна — отдельный счётчик runtime; интервалы дочерних вызовов обрезаны по границам запуска и объединены. Счётчик runtime каждого вызова сохранён в деталях.</p>
+<p>Измерено до закрытия снимка: Coordinator measured through seal; later reporting and publication excluded.</p></details>
+<div class="er-foot"><span>Enki · {escape(snapshot['runtime'])} · epoch {snapshot['epoch']}</span><span>{coverage[tokens['coverage']]} · {escape(snapshot['totals']['coverage']['reason'])}</span></div>
+<script type="application/json" class="report-data">{report_json(snapshot)}</script>
+<script type="application/json" class="report-view-data">{report_json(view)}</script>
+<script>{REPORT_SCRIPT.replace('REPORT_ID', ident)}</script></section>
+'''
     atomic(run / 'report.fragment.html', fragment)
-    atomic(run / 'report.html', '<!doctype html><html lang="en"><meta charset="utf-8"><title>Enki command report</title><body>'+fragment+'</body></html>\n')
+    atomic(run / 'report.html', '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+           '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Enki · Обзор запуска</title>'
+           '</head><body>' + fragment + '</body></html>\n')
 
 
 def result(state, run, artifacts=False):

@@ -66,7 +66,7 @@ permissions какого-либо адаптера.
 | Test-writer | tests/application, test_support/application | Не меняет реализацию, manifests или зависимости |
 | Test-writer-Junior | tests/application | Только названные тестовые файлы; без shared support, doubles, integration, async, новых зависимостей или расширения scope |
 | Developer | application_source/application, manifests_build/application | Никогда tests/test_support; зависимости для тестов добавляет senior Developer по плану |
-| Developer-Junior | application_source/application | Только названные файлы; без manifests/lockfiles, новых зависимостей, расширения scope; сохраняется Triviality Checklist |
+| Developer-Junior | application_source/application | Только названные файлы; без manifests/lockfiles, новых зависимостей, расширения scope; критерии назначения — level-selection.md; сохраняются hard execution limits |
 | iac-test-writer | tests/iac, test_support/iac | Включая policy-as-code контракт; disposable target и команды из ops/iac.md |
 | iac-developer | deployment_iac/iac, manifests_build/iac | Никогда tests/test_support; IaC dependencies — его ответственность, apply против реальной инфраструктуры запрещён |
 | Reviewer | Нет записи | Проверяет полный контракт и attributable delta |
@@ -197,3 +197,10 @@ Writes happen before snapshot or after audit, never inside an attributed role
 interval. The reporting helper has no authority to broaden role grants or
 runtime permissions. Sealing/report rendering is outside the measured flow's
 working phase; the accounting boundary is specified in `reporting.md`.
+
+## Level selection responsibility
+
+`docs/llm/level-selection.md` owns eligibility criteria. Planner selects levels;
+Coordinator validates before dispatch. Executors retain every category/domain,
+exact-path and content restriction but do not repeat complexity classification.
+Moving assignment criteria does not broaden a role grant or authorize retries.

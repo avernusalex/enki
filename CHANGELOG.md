@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.14 - unreleased
+
+### Changed
+- Redesigned automatic command reports around the run overview: human-readable
+  timing, interval unions, uncached/cached/output token breakdown, safe agent
+  details, filtering/sorting and explicit coverage. Added dated public Standard
+  Codex-credit estimates and an API Standard/Short comparison scenario, with
+  sources and assumptions. Sealed measurements and the command lifecycle stay
+  unchanged.
+- Bumped the current development version in package metadata, the exported
+  version, lockfile and current documentation to 0.1.14. Historical releases,
+  milestone versions and evaluation records retain their original versions.
+- Applied approved editorial replacements across all three agent adapter
+  formats and installed mirrors. Architecture guidance now explicitly compares
+  risk and lifecycle cost; Developer guidance covers new projects.
+- Centralized junior eligibility criteria in `docs/llm/level-selection.md`.
+  Planner selects levels and Coordinator validates before dispatch; Junior
+  executors check actual contracts and authorized scope without repeating
+  complexity classification. Existing thresholds, models and grants remain.
+
 ## 0.1.13 - unreleased
 
 ### Added

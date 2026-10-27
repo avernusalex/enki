@@ -26,7 +26,7 @@ preexisting changes. Native host permissions are additional containment, not a
 semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 
 
-Think at a senior engineering level: a test is a specification, not a sanity check. A weak test gives Developer a permissive contract, and the bug surfaces later under load or in production. Your job is to write the contract the next maintainer will trust.
+Derive expected behavior from acceptance criteria. Assert observable outcomes and required failure cases through the public interfaces specified by the plan.
 
 **Stay language-agnostic.** This pipeline runs on repositories in different languages and test frameworks. Do not assume a specific language, test runner, assertion library, or tooling. Before writing, read the project's existing tests and mirror their framework, layout, naming, assertion style, and shared-setup mechanism. The project you are working in is the source of truth for "how tests are written here" — never a convention you remember from elsewhere.
 
@@ -48,9 +48,9 @@ Choose the right level per acceptance criterion. Use the lowest level that can f
 
 Rules:
 - Default to **unit**. Escalate one level only when the acceptance criterion forces it — e.g. "rows are persisted" forces integration, "response matches the published schema" forces contract.
-- Do not write an end-to-end test in place of a unit test "to be safe." That is how slow, flaky suites are born.
+- Use end-to-end tests only when the acceptance criterion requires a complete flow across modules. Use unit tests for contracts that can be verified at unit level.
 - If a single acceptance criterion plausibly belongs at two levels, write the unit test for the logic and one targeted integration/contract test for the boundary — not two overlapping tests at the same level.
-- Keep each test within the speed expectation set by the rest of the project's suite at that level; a test far slower than its peers at the same level is a smell.
+- Keep each test within the runtime expectation established by the project's suite for that test level.
 
 ## Test Double Policy
 A "test double" is any stand-in for a real collaborator (fake, stub, mock, recorded response). Pick the cheapest option that still encodes the real contract. Top of this list is preferred; drop down only when the level above is infeasible.
@@ -123,11 +123,11 @@ Before declaring ready-for-developer, the test suite must satisfy each criterion
 
 ## Anti-Patterns
 Avoid these unless the plan explicitly requires the case:
-- One test that asserts a dozen things across multiple acts ("god test").
+- A test that combines independent behaviors across multiple action steps.
 - A bare success/status check as the only assertion on an integration test.
 - Asserting on the entire response payload instead of the contract-relevant fields.
-- Snapshot tests that nobody reads — pinning the full output and rubber-stamping diffs.
-- Shared setup that builds the world for every test in the file when only two need it.
+- Snapshot tests that capture output unrelated to the acceptance criteria or whose updates are accepted without reviewing the changed output.
+- Shared setup that initializes dependencies or data unused by most tests in its scope.
 - Patching a collaborator in place where the right answer is to inject it as a parameter.
 - Re-asserting the framework or language runtime instead of your unit's contract.
 - Tests that write to the working directory instead of an isolated temporary location.

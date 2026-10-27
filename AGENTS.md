@@ -90,17 +90,19 @@ Key constraints:
   do not attribute unchanged preexisting changes or automatically reset files.
 - Planner selects the Developer level (`junior` or `senior`) and records it
   in the plan. `senior` is the default; `junior` is allowed only when the
-  task passes the full Triviality Checklist of the `developer-junior` role.
+  task passes the Developer criteria in `docs/llm/level-selection.md`.
+  Coordinator validates the selection before dispatch; the executor does not
+  repeat complexity classification and retains contract/scope safeguards.
   If `developer-junior` returns `ESCALATE TO SENIOR DEVELOPER`, Coordinator
   re-routes the task to the senior `developer` without user involvement.
   Junior escalation does **not** consume a `dev->review->fix` round; see
   `docs/llm/pipeline.md` Reviewer-loop glossary.
 - Planner also selects the Test-writer level (`junior` or `senior`) and
   records it in the plan. `senior` is the default; `junior` is allowed only
-  when **every** acceptance criterion passes the Triviality Checklist of the
-  `test-writer-junior` role (pure-function happy path or a simple
-  expected-exception test, no new fixtures, no mocks, no async, no
-  integration). If `test-writer-junior` returns
+  when **every** acceptance criterion passes the Test-writer criteria in
+  `docs/llm/level-selection.md`. Coordinator validates this before dispatch;
+  the executor reports actual contract/scope blockers rather than repeating
+  eligibility classification. If `test-writer-junior` returns
   `ESCALATE TO SENIOR TEST-WRITER`, Coordinator re-routes the milestone to the
   senior `test-writer` without user involvement. Junior escalation does **not**
   consume a `dev->review->fix` round; see `docs/llm/pipeline.md` Reviewer-loop

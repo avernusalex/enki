@@ -67,12 +67,14 @@ What I will not do until answered:
 
 ### `ESCALATE TO SENIOR DEVELOPER`
 
-Emitted by **Developer-Junior** when the task exceeds its Triviality
-Checklist (see the `developer-junior` role file for the canonical checklist).
+Emitted by **Developer-Junior** for a concretely required operation outside
+its approved scope/role limits, or a failed first permitted attempt. Level
+selection belongs to Planner/Coordinator under `docs/llm/level-selection.md`;
+the executor does not repeat eligibility classification.
 
 ```
 ESCALATE TO SENIOR DEVELOPER
-Reason: <why the task is not trivial>
+Reason: <required out-of-scope operation or failed first-attempt check>
 ```
 
 - Coordinator re-routes the task to senior `developer` without user
@@ -81,13 +83,13 @@ Reason: <why the task is not trivial>
 
 ### `ESCALATE TO SENIOR TEST-WRITER`
 
-Emitted by **Test-writer-Junior** when any acceptance criterion exceeds its
-Triviality Checklist (see the `test-writer-junior` role file for the canonical
-checklist).
+Emitted by **Test-writer-Junior** for a concretely required operation outside
+its approved scope/role limits, or a failed first permitted attempt per AC.
+Planner/Coordinator own eligibility selection under `docs/llm/level-selection.md`.
 
 ```
 ESCALATE TO SENIOR TEST-WRITER
-Reason: <why the milestone is not trivial>
+Reason: <required out-of-scope operation or failed first-attempt check>
 ```
 
 - Coordinator re-routes the milestone to senior `test-writer` without user

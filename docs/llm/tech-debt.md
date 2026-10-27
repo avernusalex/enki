@@ -87,6 +87,35 @@ Long-lived known limitations and intentionally deferred work.
   measure large-history scan cost, and extend crash-recovery guarantees if needed.
   Never replace unknown counts with estimates or silently move sealed cutoffs.
 
+### TD-011 — Calibrate junior complexity thresholds against current models
+
+- Introduced: 2026-10-27, user-requested follow-up for 0.1.14.
+- Owner/context: user requested revisiting two-file/~30-LOC and other junior
+  eligibility limits in light of stronger lower-cost models. SWE-bench results
+  motivate testing; they do not establish suitable limits for Enki itself.
+- Impact: current thresholds may route more work to senior than necessary;
+  changing them without local evaluation may increase retries or defects.
+- Exit criteria: evaluate representative Enki implementation/test tasks with
+  matched context, tools and budgets. Compare completion, review findings,
+  escalation/retry rate, elapsed time and reported token usage (cash cost only
+  with a valid rate basis). Separate model-capability limits from immutable
+  role category/domain grants, then approve revised thresholds.
+
+### TD-013 — Public-rate report estimates lack actual billing context
+
+- Introduced: 2026-10-27, user-approved report overview redesign in 0.1.14.
+- Owner/context: report estimates use an offline catalog verified on 2026-10-27
+  for four exact GPT-6 model IDs. Native snapshots do not record the complete
+  speed, per-request context-tier, cache-write, regional or account billing basis.
+- Impact: Codex Standard credits are a public-rate comparison, not actual
+  subscription consumption. The API Standard/Short number is a scenario, not a
+  reconstructed charge. Unknown rates remain unavailable; partially covered
+  estimates are labelled known subtotals. No automatic live rate refresh occurs.
+- Exit criteria: verify native billing metadata and per-request pricing rules
+  before claiming actual costs; version rate catalogs and retain their sources.
+  Keep scenario assumptions explicit until that evidence exists. Full browser
+  visual QA remains subject to the environment limitation recorded in TD-010.
+
 Use this format when adding debt:
 
 ```markdown
@@ -115,3 +144,14 @@ Closed entries move here with the closing date and milestone/link.
 - Original evidence: [verified] [official Codex docs](https://learn.chatgpt.com/docs/models) listed GPT-5.5/GPT-5.4/mini as retired for Codex ChatGPT sign-in and GPT-5.3-Codex deprecated; OpenCode configs pinned older Claude IDs. API-key/provider availability differs.
 - Closed configuration gap: 2026-10-19, user-approved fixed 0.1.11 model/effort refresh across all 39 canonical role metadata files and pipeline model table; installed mirrors synchronized. [verified] Coordinator reports 40 updated, 20 unchanged, 16 preserved, zero references; role bodies unchanged.
 - Validation boundary: [verified] 10 tests, 13-role parity and 32-doc mapping pass (Coordinator evidence). This closes the configuration refresh only; live host/provider validation remains TD-008, and dynamic selection is TD-007.
+
+### TD-012 — Separate level selection from execution-time scope checks
+
+- Introduced: 2026-10-27, user feedback on A06.
+- Closed: 2026-10-27, user-approved A06 implementation in 0.1.14.
+- Result: assignment criteria moved unchanged to `docs/llm/level-selection.md`.
+  Planner selects and Coordinator validates; executors no longer repeat
+  complexity classification. Contract/scope checks, role limits and first-attempt
+  escalation remain. All adapters, descriptions and normative references synced.
+- Follow-up: threshold calibration remains TD-011; no model or numeric limit
+  changes were made by this responsibility transfer.

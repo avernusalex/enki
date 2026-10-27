@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current development version: **0.1.13**.
+Current development version: **0.1.14**.
 
 This version pins role models and reasoning effort for Codex, Claude Code,
 and OpenCode. See the model table in
@@ -222,15 +222,20 @@ classified and approved. No silent ignored-file exemption exists.
 Every registered chat command (`enki full`, `plan`, `iac`, `audit`, `sync`)
 automatically records a run and ends with an interactive local report, including
 failed outcomes and clarification pauses. No separate report request is needed.
-The report exposes call relations, attempts, model/effort, a shared timeline,
-available token counters and safe details. Coordinator seals the measurement
+The report opens with a run overview, human-readable time, a shared timeline,
+separate uncached/cached input and output, model/effort, Coordinator shares,
+filtering, sorting and safe agent details. Coordinator seals the measurement
 before rendering; report generation/publication are excluded.
 
 Both installers ship `.enki/run_report.py`; run state lives in `.enki/runs` and
 survives updates. Offline HTML and an embeddable fragment need no server or
 visualization skill. Codex has a native local metadata adapter; other clients
 retain real journal timings and explicit unavailable token coverage. These are
-runtime counters, not monetary billing. Protocol and CLI examples:
+runtime counters, not monetary billing. A dated offline catalog adds separate
+Standard Codex-credit estimates and an explicitly hypothetical Standard/Short
+API-price comparison. Unknown rates and partial telemetry stay labelled;
+estimates do not establish actual charges or subscription-limit consumption.
+Protocol, metric definitions and CLI examples:
 [`reporting.md`](flows/agent-pipeline/templates/docs/llm/reporting.md).
 
 For this unreleased version, update a target using

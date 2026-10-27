@@ -1,4 +1,4 @@
-"""Command-scoped reporting contracts exercised only through the public CLI."""
+"""Command reporting contracts exercised through the public CLI and renderer."""
 from __future__ import annotations
 
 import importlib
@@ -71,12 +71,12 @@ def row(snapshot, ident):
     return next(item for item in snapshot["invocations"] if item["id"] == ident)
 
 
-def test_current_version_matches_reporting_milestone():
+def test_current_version_matches_package_metadata():
     from enki import __version__
 
     metadata = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
 
-    assert __version__ == metadata["project"]["version"] == "0.1.13"
+    assert __version__ == metadata["project"]["version"] == "0.1.14"
 
 
 @pytest.mark.parametrize("command,status", [
@@ -661,3 +661,275 @@ def test_resume_fsync_failure_leaves_no_published_checkpoint_and_retry_succeeds(
     assert recovered["epoch"] == snapshot["epoch"] == 2
     assert snapshot["status"] == "completed"
     assert Path(paused["snapshot_path"]).read_bytes() == prior_bytes
+
+
+@pytest.fixture
+def overview_snapshot(report_cli, run_args):
+    """Use a real sealed schema, then supply deterministic renderer inputs in memory."""
+    run = start(report_cli, run_args)
+    _, snapshot = finish(report_cli, run)
+    coordinator = row(snapshot, "coordinator")
+    coordinator.update(started_at="2026-10-27T10:00:00Z", ended_at="2026-10-27T10:03:00Z",
+                       duration_ms=120000, model="gpt-6.1-sol")
+    coordinator["tokens"] = {"input_tokens": 1000000, "cached_input_tokens": 200000,
+                             "output_tokens": 100000, "reasoning_output_tokens": 25000,
+                             "total_tokens": 1100000}
+    coordinator["coverage"] = {"state": "measured", "reason": "Recorded usage"}
+    snapshot["sealed_at"] = coordinator["ended_at"]
+    snapshot["totals"] = {"tokens": dict(coordinator["tokens"]),
+                          "coverage": dict(coordinator["coverage"])}
+    snapshot["events"] = [
+        {"event_id": "pause", "type": "pause", "timestamp": "2026-10-27T10:01:00Z"},
+        {"event_id": "resume", "type": "resume", "timestamp": "2026-10-27T10:02:00Z"},
+    ]
+    return snapshot
+
+
+def rendered_overview(snapshot, destination):
+    """Public renderer contract: view-data is derived; report-data is the sealed input.
+
+    View coverage is a state string. Estimates carry value/coverage/reason; a
+    missing per-row rate has null value. Top-level estimates may be explicitly
+    partial subtotals. Token input_no_cache excludes cache; reasoning is an
+    output subset. Millisecond values support arithmetic; labels use human units.
+    """
+    before = json.dumps(snapshot, sort_keys=True)
+    importlib.import_module("enki.run_report").render(snapshot, destination)
+    assert json.dumps(snapshot, sort_keys=True) == before, "Rendering must preserve its sealed input"
+    views = []
+    for filename in ("report.html", "report.fragment.html"):
+        html = (destination / filename).read_text()
+        match = re.search(r'<script\b(?=[^>]*\bclass=[\"\']report-view-data[\"\'])[^>]*>(.*?)</script>',
+                          html, re.S)
+        assert match, "Overview requires an inspectable offline report-view-data JSON payload"
+        view = json.loads(match.group(1))
+        assert view["schema_version"] == 1
+        assert "Вход без кэша" in html and "Новый вход" not in html
+        assert "Duration ms" not in html, "Visible duration headers must use human time"
+        assert not re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket)\s*\(', html)
+        views.append(view)
+    assert views[0] == views[1], "Standalone and fragment must describe the same overview"
+    return views[0]
+
+
+@pytest.mark.parametrize("model,credits,dollars", [
+    ("gpt-6-astra", 330, 13.2),
+    ("gpt-6.1-sol", 65.5, 2.62),
+    ("gpt-6.1-terra", 32.75, 1.31),
+    ("gpt-6-luna", 3.3, 0.132),
+])
+def test_overview_measured_usage_prices_cache_and_reasoning_subsets_once(overview_snapshot, tmp_path, model, credits, dollars):
+    row(overview_snapshot, "coordinator")["model"] = model
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    assert view["tokens"] == {"input_no_cache": 800000, "cached_input": 200000,
+                               "output": 100000, "reasoning_output": 25000, "coverage": "measured"}
+    for key, expected in (("codex_standard_credits", credits), ("api_standard_short_usd", dollars)):
+        assert view["estimates"][key]["value"] == pytest.approx(expected), "Cache/reasoning must not be billed twice"
+        assert view["estimates"][key]["coverage"] == "measured"
+        assert view["estimates"][key]["reason"]
+        assert view["invocations"][0]["estimates"][key]["value"] == pytest.approx(expected)
+    assert view["pricing"]["verified_at"] == "2026-10-27"
+    assert {"https://learn.chatgpt.com/docs/pricing", "https://developers.openai.com/api/docs/pricing"} <= set(view["pricing"]["sources"])
+    assert view["pricing"]["assumptions"] and all(view["pricing"]["assumptions"])
+
+
+@pytest.mark.parametrize("model", [None, "gpt-6.1-sol-preview", "vendor/gpt-6.1-sol"])
+def test_overview_unknown_model_keeps_estimates_unavailable(overview_snapshot, tmp_path, model):
+    row(overview_snapshot, "coordinator")["model"] = model
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    for estimate in view["estimates"].values():
+        assert estimate["value"] is None, "Missing exact rates must never become a zero estimate"
+        assert estimate["coverage"] == "unavailable" and estimate["reason"]
+    assert view["tokens"]["coverage"] == "measured", "Rate gaps must not hide measured token usage"
+
+
+@pytest.mark.parametrize("runtime", ["claude", "opencode"])
+def test_overview_other_runtime_matching_model_has_no_codex_credits(overview_snapshot, tmp_path, runtime):
+    overview_snapshot["runtime"] = runtime
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    estimate = view["estimates"]["codex_standard_credits"]
+    assert estimate["value"] is None and estimate["coverage"] == "unavailable"
+    assert estimate["reason"], "A model string alone does not establish Codex credit usage"
+    for invocation in view["invocations"]:
+        assert invocation["estimates"]["codex_standard_credits"]["components"] == {
+            "input_no_cache": None, "cached_input": None, "output": None,
+        }, "Rejected Codex estimates must not expose numeric component charges for other runtimes"
+
+
+def test_overview_missing_usage_stays_null_in_tokens_and_estimates(overview_snapshot, tmp_path):
+    coordinator = row(overview_snapshot, "coordinator")
+    coordinator["tokens"] = {key: None for key in TOKEN_KEYS}
+    coordinator["coverage"] = {"state": "unavailable", "reason": "Native source absent"}
+    overview_snapshot["totals"] = {"tokens": dict(coordinator["tokens"]), "coverage": dict(coordinator["coverage"])}
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    assert all(view["tokens"][key] is None for key in ("input_no_cache", "cached_input", "output", "reasoning_output"))
+    assert view["tokens"]["coverage"] == "unavailable"
+    for estimate in view["estimates"].values():
+        assert estimate["value"] is None and estimate["coverage"] == "unavailable"
+    for invocation in view["invocations"]:
+        for estimate in invocation["estimates"].values():
+            assert estimate["components"] == {"input_no_cache": None, "cached_input": None, "output": None}
+
+
+def test_overview_numeric_counts_with_unavailable_coverage_have_no_component_charges(overview_snapshot, tmp_path):
+    coordinator = row(overview_snapshot, "coordinator")
+    coordinator["coverage"] = {"state": "unavailable", "reason": "Counters could not be attributed reliably"}
+    overview_snapshot["totals"]["coverage"] = dict(coordinator["coverage"])
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    for estimate in view["estimates"].values():
+        assert estimate["value"] is None and estimate["coverage"] == "unavailable"
+    for estimate in view["invocations"][0]["estimates"].values():
+        assert estimate["value"] is None and estimate["coverage"] == "unavailable"
+        assert estimate["components"] == {"input_no_cache": None, "cached_input": None, "output": None}, \
+            "Numeric counters with unavailable coverage must not become component charges"
+
+
+def test_overview_measured_sol_components_preserve_cache_and_output_split(overview_snapshot, tmp_path):
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    estimates = view["invocations"][0]["estimates"]
+    assert estimates["codex_standard_credits"]["components"] == pytest.approx({
+        "input_no_cache": 40, "cached_input": 0.5, "output": 25,
+    })
+    assert estimates["api_standard_short_usd"]["components"] == pytest.approx({
+        "input_no_cache": 1.6, "cached_input": 0.02, "output": 1,
+    })
+
+
+def test_overview_unknown_child_rate_marks_known_subtotal_partial(overview_snapshot, tmp_path):
+    child = {**row(overview_snapshot, "coordinator"), "id": "unknown-child", "parent_id": "coordinator",
+             "role": "developer", "model": "unknown-model"}
+    overview_snapshot["invocations"].append(child)
+    overview_snapshot["totals"]["tokens"] = {key: value * 2 for key, value in child["tokens"].items()}
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    assert view["tokens"]["coverage"] == "measured"
+    assert view["tokens"]["input_no_cache"] == 1600000
+    for key, subtotal in (("codex_standard_credits", 65.5), ("api_standard_short_usd", 2.62)):
+        estimate = view["estimates"][key]
+        assert estimate["coverage"] == "partial" and estimate["reason"]
+        assert estimate["value"] is None or estimate["value"] == pytest.approx(subtotal)
+        unknown = next(item for item in view["invocations"] if item["id"] == "unknown-child")
+        assert unknown["estimates"][key]["value"] is None
+        assert unknown["estimates"][key]["coverage"] == "unavailable"
+
+
+def test_overview_partial_usage_never_becomes_complete_estimate(overview_snapshot, tmp_path):
+    row(overview_snapshot, "coordinator")["coverage"] = {"state": "partial", "reason": "Some responses unavailable"}
+    overview_snapshot["totals"]["coverage"] = {"state": "partial", "reason": "Some responses unavailable"}
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    assert view["tokens"]["coverage"] == "partial"
+    for estimate in view["estimates"].values():
+        assert estimate["coverage"] == "partial" and estimate["reason"]
+
+
+def test_overview_overlapping_nested_child_intervals_union_clips_without_changing_native_duration(overview_snapshot, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    origin = datetime(2026, 10, 27, 10, tzinfo=timezone.utc)
+    for ident, parent, begin, end in [("a", "coordinator", 10, 70), ("b", "coordinator", 50, 100),
+                                     ("nested", "a", 20, 40), ("early", "coordinator", -10, 10),
+                                     ("late", "coordinator", 170, 220)]:
+        child = {**row(overview_snapshot, "coordinator"), "id": ident, "parent_id": parent,
+                 "duration_ms": 3333, "role": "developer",
+                 "started_at": (origin + timedelta(seconds=begin)).isoformat(),
+                 "ended_at": (origin + timedelta(seconds=end)).isoformat()}
+        overview_snapshot["invocations"].append(child)
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    timing = view["timing"]
+    assert timing["elapsed_ms"] == 180000
+    assert timing["active_ms"] == 120000, "Native measurement windows are separate from child wall intervals"
+    assert timing["pause_ms"] == 60000
+    assert timing["child_union_ms"] == 110000, "Overlap/nesting must count once and out-of-run tails must be clipped"
+    for key in ("elapsed_label", "active_label", "pause_label"):
+        assert timing[key] and "ms" not in timing[key] and "мс" not in timing[key]
+        assert re.search(r"(?:min|sec|мин|сек|[msмс])", timing[key], re.I), "Display human minutes/seconds"
+    child = next(item for item in view["invocations"] if item["id"] == "a")
+    assert child["parent_id"] == "coordinator"
+    assert child["timing"]["wall_ms"] == 60000 and child["timing"]["native_duration_ms"] == 3333
+    assert "own_compute_ms" not in timing, "Subtracting child wall time cannot establish own compute"
+
+
+@pytest.mark.parametrize("native_duration", [0, None])
+def test_overview_zero_wall_root_only_has_safe_timing_and_measured_zero_usage(overview_snapshot, tmp_path, native_duration):
+    coordinator = row(overview_snapshot, "coordinator")
+    coordinator.update(ended_at=coordinator["started_at"], duration_ms=native_duration)
+    coordinator["tokens"] = {key: 0 for key in TOKEN_KEYS}
+    overview_snapshot["sealed_at"] = coordinator["ended_at"]
+    overview_snapshot["events"] = []
+    overview_snapshot["totals"]["tokens"] = dict(coordinator["tokens"])
+
+    view = rendered_overview(overview_snapshot, tmp_path)
+
+    assert view["timing"]["elapsed_ms"] == view["timing"]["child_union_ms"] == view["timing"]["pause_ms"] == 0
+    assert view["timing"]["active_ms"] == native_duration
+    assert len(view["invocations"]) == 1
+    assert view["tokens"]["input_no_cache"] == 0
+    assert all(estimate["value"] == 0 and estimate["coverage"] == "measured" for estimate in view["estimates"].values())
+
+
+@pytest.mark.parametrize("scenario", ["localized_status", "metadata_empty_reset", "sort", "basis", "selection"])
+def test_overview_generated_script_interactions_preserve_visible_contract(overview_snapshot, tmp_path, scenario):
+    from html.parser import HTMLParser
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Offline generated-JavaScript interaction checks require a Node runtime")
+
+    child = {**row(overview_snapshot, "coordinator"), "id": "review-child", "parent_id": "coordinator",
+             "role": "reviewer", "model": "gpt-6-luna", "status": "failed",
+             "started_at": "2026-10-27T10:00:15Z", "ended_at": "2026-10-27T10:00:45Z",
+             "duration_ms": 15000, "summary": "Safe review result", "findings": ["Expected review diagnostic"]}
+    overview_snapshot["invocations"].append(child)
+    overview_snapshot["totals"]["tokens"] = {key: value * 2 for key, value in child["tokens"].items()}
+    rendered_overview(overview_snapshot, tmp_path)
+
+    class ReportTree(HTMLParser):
+        """Preserve text and attributes; the Node harness supplies only DOM operations."""
+        def __init__(self):
+            super().__init__()
+            self.tree = {"tag": "document", "attrs": {}, "children": []}
+            self.stack = [self.tree]
+
+        def handle_starttag(self, tag, attrs):
+            element = {"tag": tag, "attrs": dict(attrs), "children": []}
+            self.stack[-1]["children"].append(element)
+            if tag not in {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}:
+                self.stack.append(element)
+
+        def handle_endtag(self, tag):
+            for index in range(len(self.stack) - 1, 0, -1):
+                if self.stack[index]["tag"] == tag:
+                    del self.stack[index:]
+                    break
+
+        def handle_data(self, data):
+            self.stack[-1]["children"].append(data)
+
+    parser = ReportTree()
+    parser.feed((tmp_path / "report.fragment.html").read_text())
+    tree_path = tmp_path / "report-tree.json"
+    tree_path.write_text(json.dumps(parser.tree))
+
+    result = subprocess.run([node, str(REPO_ROOT / "tests/support/report_dom.cjs"), str(tree_path), scenario],
+                            text=True, capture_output=True, timeout=10)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"PASS: {scenario}" in result.stdout

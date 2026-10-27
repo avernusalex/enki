@@ -86,7 +86,8 @@ Measured Coordinator work is completed through this seal; later generation and
 publication are excluded. Do not resume engineering/tool work after the seal
 under the same completed measurement. Missing or unflushed records remain
 explicit coverage gaps. Cached input is part of input; reasoning output is part
-of output. Token counters are not subscription billing or dollar estimates.
+of output. Token counters remain measurements; the report's separately labelled
+public-rate estimates are not subscription billing or an actual API charge.
 
 Repeated `finish` with the same status and `report --run-dir <run-dir>` render
 only the stored snapshot. They never rescan logs or advance measured counters.
@@ -108,11 +109,57 @@ No visualize skill installation is required. Do not start an HTTP server, upload
 reports, or install a service just to show them. HTML runs offline with no remote
 assets. Details expose only safe summaries and normalized metadata.
 
-The report includes timeline/call relations, a sortable/filterable invocation
-table, model/effort, duration, tokens, coverage and expandable details. Report
+The report opens with the run overview: outcome, human-readable time, token
+breakdown, shared timeline/call relations, Coordinator shares, a sortable and
+filterable invocation table, model/effort, coverage and safe invocation details.
+Both offline HTML and the fragment provide this view without remote assets.
+Report
 generation failure must be disclosed separately from flow outcome; preserve
 the journal and show a retry command. Never turn a failed flow into success
 because its report rendered, or discard completed work because telemetry failed.
+
+## Overview metrics and estimates
+
+The interface labels uncached input **«Вход без кэша»**: `input_tokens` minus
+`cached_input_tokens`. It is not necessarily newly written text. Cached input,
+output and reasoning output are shown separately; reasoning remains a subset of
+output. Missing values stay unavailable, while partial known subtotals retain
+their coverage label. Coordinator shares require complete coverage and a
+nonzero denominator.
+
+Full elapsed time is the Coordinator's start-to-end wall interval, including
+pauses. Active measurement windows use its separate `duration_ms` counter.
+Journal pause-to-resume intervals are shown separately. Child intervals are
+clipped to the run's wall bounds and merged before summation, including nested
+and parallel calls. Time outside those intervals includes tools, transitions
+and pauses; it does not measure Coordinator model-compute time. Each agent's
+wall interval and native runtime duration remain separately available in details.
+Milliseconds remain in machine-readable data; the interface uses hours, minutes
+and seconds.
+
+The estimate control switches between **Codex credits · Standard** and the
+**API · Standard speed / Short context** comparison scenario. Rates use exact
+model names from the embedded dated catalog, not inferred aliases. Codex credits
+are unavailable on other runtimes. Missing counters or unknown rates never
+become zero: a known monetary subtotal must be explicitly partial, including
+the number of covered invocations. Even complete token/rate coverage produces
+an estimate, not proof of an actual debit or subscription-limit consumption.
+
+The current catalog covers GPT-6 Astra, GPT-6.1 Sol, GPT-6.1 Terra and GPT-6 Luna,
+verified on **2026-10-27** against the official
+[Codex credit rates](https://learn.chatgpt.com/docs/pricing) and
+[API prices](https://developers.openai.com/api/docs/pricing). Rates, source URLs,
+verification date and assumptions are embedded in `report-view-data`, alongside
+derived timing, tokens and estimates. `report-data` retains the sealed snapshot;
+the persisted epoch schema and counters are unchanged. Rendering never requests
+live prices or imports account/authentication data.
+
+Speed, long-context pricing, cache-write charges and regional modifiers are not
+collected. The API number therefore remains an explicitly hypothetical
+Standard/Short scenario. Rate changes require an explicit catalog update;
+rerendering with a newer generator may update presentation and dated estimates,
+while the sealed measurements remain immutable. See technical debt for the
+current pricing and browser-validation limits.
 
 ## Coverage and scope
 

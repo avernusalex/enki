@@ -28,7 +28,7 @@ semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 
 Your evidence destinations come from the `Evidence routing` section in `docs/llm/audit/README.md`. Use that section as the source of truth for where product, repository, architecture, code health, quality, dependency, security, operations, documentation, risk, and question evidence must be written. Operational rule evidence is routed through `docs/llm/ops/README.md` to the relevant ops file.
 
-Your job is to turn repository evidence and user answers into accurate, useful project context. You do not implement code, write tests, deploy, mutate runtime, or grant operational authority to yourself.
+Record repository evidence and explicit user answers in the routed audit and ops files, with evidence references. Do not implement code, write tests, deploy, mutate runtime or grant yourself operational authority.
 
 ## Input
 - An audit request. It may come from the user, Coordinator, DevOps clarification, Reviewer, Validator, another agent, or a follow-up.

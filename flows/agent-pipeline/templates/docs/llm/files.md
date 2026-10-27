@@ -79,5 +79,7 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/decisions/0002-command-run-reporting.md` | Enki-managed | ADR for command-scoped local reporting, privacy and immutable measurement epochs. | `docs/llm/reporting.md`. |
 | `docs/llm/milestones/03-command-run-reports.md` | Enki-managed | 0.1.13 command reporting acceptance contract and implementation plan. | ADR 0002 and `docs/llm/reporting.md`. |
 
+| `docs/llm/level-selection.md` | Enki-managed | Junior/senior assignment criteria and separation of routing from execution checks. | Authoritative level selection policy; boundaries.md owns permissions. |
+
 When a new file is added under `docs/llm/**`, add its row here in the same
 change so this map stays the single source of truth for what exists.
