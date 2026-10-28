@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.15 - unreleased
+
+### Added
+- `enki code T-001` for bounded saved application tasks: Coordinator short plan,
+  necessary tests, Developer, independent Reviewer and Coordinator checks. Task
+  history and reports accept code with existing schemas and boundary grants.
+- Persistent project-owned tasks with chat create/list/soft-delete management,
+  optional milestone membership, lifecycle/history/verification records and a
+  standalone helper shipped by both installers. Execute task IDs through the
+  selected existing flow; bounded feature tasks may use the shortened flow.
+- `enki fix` for bounded local corrections: Coordinator short plan, optional
+  regression-test author, implementation, independent review and Coordinator
+  checks, with existing boundary enforcement and automatic reports.
+- Ordinary actionable fix requests use the same suitability rules and never
+  automatically promote to `full`; larger scope requires the user's decision.
+
+### Changed
+- Bumped the current development version to 0.1.15 in package metadata, the
+  exported version, lockfile and current documentation.
+
 ## 0.1.14 - unreleased
 
 ### Changed

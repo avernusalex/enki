@@ -1,7 +1,7 @@
 # Command run reporting
 
 Reporting is a shared Coordinator lifecycle for **all registered chat flows**:
-`full`, `plan`, `iac`, `audit`, and `sync`. Terminal installer commands are not
+`full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, and `task`. Terminal installer commands are not
 chat flows. The command registry remains `commands.md`; this file defines the
 reporting protocol. Architectural contract: ADR 0002.
 
@@ -173,3 +173,35 @@ known subtotal is not represented as a complete total.
 Claude/OpenCode use real journal timings and events in this release; native
 token counters are unavailable until separately verified adapters exist. Local
 Codex formats may change. See technical debt for adapter and coverage limits.
+
+## Fix runs
+
+Use `--command fix` for explicit `enki fix` and ordinary requests routed to the
+same local-fix workflow. Start before investigation/short planning; no generated
+milestone or routine acceptance pause is required. Record actual role invocations
+only: Test-writer if needed, Developer if needed, independent Reviewer, and any
+authorized Auditor invocation. Coordinator performs final checks; do not invent
+Planner/Validator rows. Clarification or a proposed workflow change seals a paused
+report. Finish and publish using the same immutable epochs and coverage rules.
+
+## Task records and runs
+
+Task CRUD starts a report with `--command task`; record the management operation
+in the final Coordinator outcome alongside report links, and in existing event
+summaries only when those events actually occur. The journal has no note event;
+do not invent one or create fictitious author invocations. For execution/planning with a task selector, keep the selected flow as
+the report command (`fix`, `code`, `full`, `plan` or `iac`). Task history stores the run
+reference and flow. Do not change sealed report schemas or import unrelated task
+history into measured usage. Persist task/state changes before sealing, outside
+all role snapshot/audit intervals; reporting failure is separate from the actual
+CRUD/execution outcome.
+
+## Code task runs
+
+Use --command code for the selected saved-task code workflow. Record only real
+Test-writer/Developer/Reviewer calls and safe findings, without fabricated
+Planner/Architect/Fixer/Validator rows. Coordinator performs final checks. Task
+history uses flow code and this report's run ID; matching outcomes and evidence
+follow tasks.md. Keep invalid selection distinct from successful implementation,
+pause for genuine scope/contract decisions and finish task/state updates before
+sealing. The existing event/snapshot schemas and measurement rules are unchanged.

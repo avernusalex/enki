@@ -64,9 +64,16 @@ Milestone-sized work goes through `docs/llm/pipeline.md`:
   confirmed risk level).
 - `mixed`: code-only through Validator -> DevOps -> final Validator.
 
+Local fixes use the shortened `fix` workflow in `docs/llm/pipeline.md`: Coordinator
+plans, optional Test-writer adds missing regression coverage, Developer implements,
+Reviewer reviews, Coordinator verifies. No Planner, milestone file or Validator
+is required for `fix`. This exception does not broaden any role permissions.
+
 Key constraints:
 
-- Test-writer writes failing tests before Developer starts.
+- In milestone chains, Test-writer writes failing tests before Developer starts.
+  In `fix`, existing regression coverage may be reused with a recorded reason;
+  missing regression tests are written and verified red before implementation.
 - Developer never modifies tests or test support, regardless of their location.
 - Test-writer never modifies application source, regardless of its location.
 - iac-test-writer writes failing IaC tests before iac-developer starts.
@@ -88,7 +95,7 @@ Key constraints:
   run `.enki/boundary_guard.py audit` on the agent-specific worktree/index delta,
   including untracked/ignored files and both rename endpoints. Serialize writers;
   do not attribute unchanged preexisting changes or automatically reset files.
-- Planner selects the Developer level (`junior` or `senior`) and records it
+- Planner (Coordinator for `fix`/`code`) selects the Developer level (`junior` or `senior`) and records it
   in the plan. `senior` is the default; `junior` is allowed only when the
   task passes the Developer criteria in `docs/llm/level-selection.md`.
   Coordinator validates the selection before dispatch; the executor does not
@@ -97,7 +104,7 @@ Key constraints:
   re-routes the task to the senior `developer` without user involvement.
   Junior escalation does **not** consume a `dev->review->fix` round; see
   `docs/llm/pipeline.md` Reviewer-loop glossary.
-- Planner also selects the Test-writer level (`junior` or `senior`) and
+- Planner (Coordinator for `fix`/`code`) also selects the Test-writer level (`junior` or `senior`) and
   records it in the plan. `senior` is the default; `junior` is allowed only
   when **every** acceptance criterion passes the Test-writer criteria in
   `docs/llm/level-selection.md`. Coordinator validates this before dispatch;
@@ -215,6 +222,9 @@ Current commands (see `docs/llm/commands.md` for the authoritative list, the `mo
 | Command | Action |
 |---------|--------|
 | `enki full <prompt>` | Run the full milestone chain. `<prompt>` is a milestone selector (e.g. `enki full 01`) or a goal to generate a milestone spec from (Coordinator drafts it and confirms the acceptance criteria before running). |
+| `enki task create/list/delete ...` | Create, list or soft-delete persistent project tasks; see tasks.md. Execute through a selected flow and task ID, e.g. `enki fix T-001`. |
+| `enki code T-001` | Implement a saved bounded application task: Coordinator short plan -> optional Test-writer -> Developer -> Reviewer -> Coordinator checks. No free-text or milestone prompt. |
+| `enki fix <problem>` | Fix a local defect: Coordinator plan -> optional Test-writer -> Developer -> Reviewer -> Coordinator checks. No automatic transition to `full`. |
 | `enki plan <prompt>` | Planning only (Planner, plus Architect if escalated); no tests or implementation. |
 | `enki iac <prompt>` | Run the `iac` chain for infrastructure-as-code milestones. Requires `docs/llm/ops/iac.md` filled. |
 | `enki audit <prompt>` | Run Auditor over the repository; update `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. |
@@ -227,7 +237,11 @@ spec must have its acceptance criteria confirmed by the user before the flow
 runs (hard rule #1).
 
 Outside flow commands, use ordinary engineering judgment while preserving the
-hard rules above.
+hard rules above. Ordinary requests to fix a local defect (for example,
+"исправь вот это") use the same `fix` suitability rules and reporting lifecycle
+as explicit `enki fix`; informational questions do not start a flow. Never infer
+`full` solely from an imperative request. If the fix needs a larger workflow,
+explain why and obtain the user's decision before switching. See commands.md.
 
 ## Repository Audit
 
@@ -289,7 +303,7 @@ work.
 
 ## Automatic command reports
 
-Every accepted chat flow (`full`, `plan`, `iac`, `audit`, `sync`) uses the shared
+Every accepted chat flow (`full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`) uses the shared
 run lifecycle in `docs/llm/reporting.md`. Coordinator starts collection before
 flow work, records each invocation and result outside snapshot/audit intervals,
 and seals measurement as the last operational action before publishing the
@@ -305,3 +319,38 @@ When working in the Enki source repository itself (both `src/enki/cli.py` and
 `python3 scripts/sync_agent_flow.py . --source-dir .` if the global CLI is absent.
 This takes precedence over the remote bootstrap above and preserves unreleased
 local changes. Other installed projects use the normal documented bootstrap.
+
+## Persistent tasks
+
+`docs/llm/tasks.md` defines task storage, CRUD and lifecycle. Coordinator manages
+project-owned task records in `docs/llm/tasks/` outside delegated boundary windows;
+updates preserve them. `enki task create/list/delete` manages records only.
+Execution selects a flow and task ID: `enki fix T-001`, `enki full T-001`,
+`enki code T-001`, `enki plan T-001` or `enki iac T-001`. There is no `task run` or bare `task ID`
+execution command. Resolve `T-...` selectors before milestone/generation rules;
+missing/deleted/malformed tasks never become generated milestone goals.
+
+A selected persisted task supplies its own acceptance contract plus parent
+milestone constraints, if linked. `fix` may implement bounded small new
+functionality only when selected through a persisted task. Free-text `fix`
+retains correction-only suitability. Larger/architectural/public-contract,
+migration, IaC and deployment work uses the appropriate user-selected workflow;
+never promote automatically. Planning a task does not execute it. Only reviewed,
+verified implementation becomes done; child tasks do not auto-close a milestone.
+
+## Saved-task code workflow
+
+`enki code T-001` implements a bounded saved task using Coordinator's short plan,
+optional missing/changed-coverage Test-writer, Developer, independent Reviewer and
+Coordinator final checks. It accepts a saved task ID only; no free-text goal,
+milestone selector, task creation or generated-spec fallback. Read its criteria
+and applicable parent constraints. See pipeline.md for full choreography.
+
+No Planner, Architect, separate Fixer or Validator is invoked in code runs.
+Coordinator selects levels under level-selection.md; guard plans stay code-only.
+Use execution/report marker code and record it in task history. New or changed
+requirements need tests before implementation unless existing checks already
+cover them with a recorded reason. Review approval and actual planned checks are
+required before done. Large/architectural/public-contract/migration/infra/deploy
+scope requires stopping with a proposed appropriate workflow and the user's choice;
+never switch automatically or broaden author permissions.

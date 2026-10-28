@@ -1,13 +1,14 @@
 # Level selection
 
 This Enki-managed file is the authoritative junior/senior assignment policy.
-Planner evaluates eligibility; Coordinator validates and dispatches the plan.
+Planner evaluates eligibility in milestone chains; Coordinator evaluates it
+directly for `fix`/`code` and validates and dispatches the plan.
 Executors do not select their own model tier or repeat the eligibility checklist.
 Role write permissions remain defined by `boundaries.md` and project ownership.
 
 ## Responsibilities
 
-1. Planner selects Developer and Test-writer levels using the criteria below,
+1. Planner (Coordinator for `fix`/`code`) selects Developer and Test-writer levels using the criteria below,
    records each selection and a concrete justification in the approved plan.
    Senior is the default; uncertainty or a failed criterion selects senior.
 2. Coordinator validates the selections against the actual spec, plan and role
@@ -41,14 +42,15 @@ Planner/Coordinator require all of the following for every acceptance criterion:
 - The test is a happy path returning a value, or a simple expected-exception path (assert that a specific error/condition is raised for a specific bad input).
 - Follow an existing test pattern in the authorized file or its immediate neighbors.
 - At most 2 test files are touched.
-- No new or changed shared test setup of any kind — no new reusable fixtures, bootstrap, base test classes, or shared helpers, in whatever form the project uses. You only add tests to the files Planner named.
+- No new or changed shared test setup of any kind — no new reusable fixtures, bootstrap, base test classes, or shared helpers, in whatever form the project uses. You only add tests to the files the approved plan names.
 - No test doubles — no mocks, no fakes, no stubs, no patching of any collaborator.
 - No async, no concurrency, no time-dependent assertions, no clock control.
 - No new test dependency (no manifest or lockfile edits, no new import that is not already used in the touched file).
 - No new test directory.
 - Variant tables over plain literals (the project's table/parameterized form fed only constant values) are allowed; anything that needs its own setup, doubles, or shared state is not.
 
-Choose one Test-writer level for the milestone, not a level per criterion.
+Choose one Test-writer level for the milestone or local task, not a level per criterion.
+In `fix`/`code`, record a Test-writer level only when that role is needed.
 These existing thresholds are unchanged in 0.1.14; calibration is tracked in
 TD-011. An estimate changing during implementation does not itself authorize
 new work or require the executor to rerun this classification.

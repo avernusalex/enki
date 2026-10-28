@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current development version: **0.1.14**.
+Current development version: **0.1.15**.
 
 This version pins role models and reasoning effort for Codex, Claude Code,
 and OpenCode. See the model table in
@@ -219,7 +219,7 @@ classified and approved. No silent ignored-file exemption exists.
 
 ## Automatic command reports
 
-Every registered chat command (`enki full`, `plan`, `iac`, `audit`, `sync`)
+Every registered chat command (`enki full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`)
 automatically records a run and ends with an interactive local report, including
 failed outcomes and clarification pauses. No separate report request is needed.
 The report opens with a run overview, human-readable time, a shared timeline,
@@ -242,3 +242,59 @@ For this unreleased version, update a target using
 `enki update /path/to/project --source-dir /path/to/enki`. The Enki source
 checkout bootstraps from itself so remote `main` cannot replace unreleased work.
 No publication or global CLI reinstall is implied by this change.
+
+## Local corrections with `enki fix`
+
+In chat, use `enki fix <problem>` for a bounded local bug, typo or small
+non-deployment configuration/documentation correction with known expected
+behavior. Ordinary actionable requests such as "исправь вот это" use the same
+suitability rules; they do not automatically start `full`.
+
+Coordinator investigates and records a short exact-path plan, optional Test-writer
+adds missing regression coverage before implementation, Developer implements,
+independent Reviewer reviews, then Coordinator runs the planned checks and
+publishes the shared report. Existing regression coverage can be reused with a
+reason; non-executable changes use direct checks. Documentation remains with its
+authorized author. No Planner, milestone file or separate Validator is required.
+
+For free-text fixes, new features require a workflow change. Selected persisted
+tasks may use the shortened flow for bounded small features. Public contract
+changes, migrations, IaC, deployment or unbounded work always require a proposed workflow change and the user's decision. `fix` preserves
+role permissions, the `code-only` guard phase, junior limits and reporting;
+`mode default` works, other presets remain reserved. This is a chat command,
+not a new installer CLI subcommand.
+
+## Persistent tasks
+
+In chat, `enki task create <description>` creates a standalone task;
+`enki task create milestone 01 <description>` links it to an existing milestone.
+Use `enki task list`, optionally `milestone 01` or `all`, and
+`enki task delete T-001` for soft deletion with retained history.
+
+Choose execution separately: `enki fix T-001`, `enki full T-001`,
+`enki code T-001`, `enki plan T-001` or `enki iac T-001`. No task run/bare task-ID command executes
+implementation. A task can be a bounded small feature or correction; larger or
+infrastructure work still needs the appropriate chosen flow. Task creation never
+starts implementation; plan does not mark a task done. Completion requires review
+and verification. Completing children never automatically completes a milestone.
+
+Task records live in `docs/llm/tasks/`, are owned by the project and survive Enki
+updates. Both installers ship `.enki/tasks.py` for deterministic local management;
+chat commands are interpreted by Coordinator, not new installer CLI subcommands.
+See [task contract](flows/agent-pipeline/templates/docs/llm/tasks.md).
+
+## Saved-task implementation with enki code
+
+Use `enki code T-001` in chat for a saved bounded feature, behavior change,
+refactor or fix. It accepts a saved task ID only. Coordinator prepares a short
+exact-path plan, Test-writer adds missing/changed coverage when needed before
+source changes, Developer implements, independent Reviewer reviews and Coordinator
+runs the planned checks before marking done. Existing sufficient tests can be
+reused with a reason. No Planner, Architect or separate Validator is invoked.
+
+Reports and task history record code; boundary plans retain code-only. Parent
+constraints, junior limits, review and evidence requirements remain. Large or
+architectural/public-contract/migration/IaC/deployment scope requires the user's
+choice of another workflow or splitting. No automatic switch or task/spec creation
+occurs. `mode default` is supported; other presets remain reserved. The existing
+full milestone code-only chain retains its own choreography.

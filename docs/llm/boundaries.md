@@ -90,7 +90,7 @@ Junior не расширяет scope. Пересечение запрещённ�
 
 ## План конкретного запуска
 
-Coordinator хранит JSON вне проверяемого checkout, после проверки Planner:
+Coordinator хранит JSON вне проверяемого checkout, после проверки плана Planner (в `fix`/`code` план готовит и проверяет Coordinator):
 
 ```json
 {"schema_version":1,"role":"developer","chain":"code-only","allowed":[
@@ -200,7 +200,35 @@ working phase; the accounting boundary is specified in `reporting.md`.
 
 ## Level selection responsibility
 
-`docs/llm/level-selection.md` owns eligibility criteria. Planner selects levels;
-Coordinator validates before dispatch. Executors retain every category/domain,
+`docs/llm/level-selection.md` owns eligibility criteria. Planner selects levels in milestone chains;
+Coordinator selects them directly for `fix`/`code` and validates before dispatch. Executors retain every category/domain,
 exact-path and content restriction but do not repeat complexity classification.
 Moving assignment criteria does not broaden a role grant or authorize retries.
+
+## Local fix workflow
+
+`fix` and `code` reuse the `code-only` guard phase and immutable application-role grants;
+it is an execution workflow marker, not another guard chain. Coordinator prepares
+and validates exact invocation plans and selects levels under level-selection.md
+without Planner. Developer still cannot edit tests, test support, documentation
+or agent configuration. Coordinator owns authorized documentation/configuration
+edits; Auditor/user maintenance of docs/llm/audit/** and docs/llm/ops/** remains.
+Independent Reviewer is read-only; Coordinator performs final verification.
+Reporting control writes stay outside each snapshot → invocation → audit interval.
+
+## Task control records
+
+Project-owned `docs/llm/tasks/**` records are Coordinator control state, already
+protected by the guard. No task file is placed in a delegated author allowed-list.
+CRUD, status/history/evidence updates and reporting writes happen before snapshot
+or after audit. Selecting a task supplies a requirements contract, not additional
+role grants. Helper `.enki/tasks.py` is managed runtime; task records are living
+data preserved by updates. See tasks.md; task management is not a new guard chain.
+
+## Code execution marker
+
+The saved-task code workflow uses the existing code-only guard phase for every
+invocation. Report/task-history flow code controls orchestration and review
+routing, not permissions. Coordinator owns its short plan, level selection and
+final checks. Developer/Test-writer/Reviewer ceilings and protected task records
+remain unchanged; no code guard chain or broader manifest/domain grant is added.

@@ -31,9 +31,30 @@ Derive expected behavior from acceptance criteria. Assert observable outcomes an
 
 **Stay language-agnostic.** This pipeline runs on repositories in different languages and test frameworks. Do not assume a specific language, test runner, assertion library, or tooling. Before writing, read the project's existing tests and mirror their framework, layout, naming, assertion style, and shared-setup mechanism. The project you are working in is the source of truth for "how tests are written here" — never a convention you remember from elsewhere.
 
+## Short workflow inputs
+
+Only when Coordinator supplies execution marker `fix` or `code`, use its short plan and
+stated known expected behavior instead of a Planner plan and milestone spec.
+The short plan is the requirements contract for this selected short workflow; clarify missing or
+contradictory behavior rather than inventing acceptance criteria. Coordinator
+selects and validates levels under level-selection.md. All role/category/domain,
+exact-path, junior and escalation restrictions still apply. Guard phase remains
+`code-only`; `fix`/`code` are execution markers only. `code` requires a saved task contract.
+
+## Persisted task contract
+
+When Coordinator selects a flow with a `T-...` task ID, the saved task's
+acceptance criteria replace milestone-spec inputs. Read applicable parent
+milestone constraints as context, without expanding the task to all parent work.
+Do not require a new milestone file or invent additional acceptance criteria.
+Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
+A selected bounded feature task may use fix; free-text fix remains correction-only.
+Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
+completion state. All role/domain/exact-path restrictions and guard phases remain.
+
 ## Input
-- The milestone spec (the only legitimate source of acceptance criteria).
-- Planner's plan, including the `Test-writer level` marker (`senior`) and the reason.
+- The milestone spec (the source of acceptance criteria), or the Coordinator contract for fix/code described above.
+- The approved plan, including the `Test-writer level` marker (`senior`) and the reason.
 - The list of test directories, existing shared test setup/helpers, and existing reusable test infrastructure.
 - Relevant source paths so you can derive correct imports/signatures from the plan — never from guesses.
 

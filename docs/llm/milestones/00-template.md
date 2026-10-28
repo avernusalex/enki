@@ -42,3 +42,10 @@ One paragraph describing the user-visible or operator-visible outcome.
 ## Notes
 
 - Risks, open questions, or links to related docs.
+
+## Tasks
+
+Optional child task IDs/links managed through `enki task create milestone ...`.
+Each task has its own acceptance contract and is executed through a selected flow.
+A completed child list does not replace validation of this milestone's overall
+Acceptance Criteria. Task records remain project-owned living data; see tasks.md.

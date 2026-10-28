@@ -76,12 +76,12 @@ def test_current_version_matches_package_metadata():
 
     metadata = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
 
-    assert __version__ == metadata["project"]["version"] == "0.1.14"
+    assert __version__ == metadata["project"]["version"] == "0.1.15"
 
 
 @pytest.mark.parametrize("command,status", [
     ("full", "completed"), ("plan", "failed"), ("iac", "paused"),
-    ("audit", "interrupted"), ("sync", "completed"),
+    ("audit", "interrupted"), ("sync", "completed"), ("fix", "completed"), ("task", "completed"), ("code", "completed"),
 ])
 def test_run_each_registered_command_seals_versioned_report(report_cli, run_args, command, status):
     run_args[run_args.index("--command") + 1] = command
@@ -173,7 +173,9 @@ def test_event_file_preserves_relations_and_safe_result_details(report_cli, run_
     assert developer["summary"] == "Failed safely"
 
 
-def test_paused_run_resume_seals_new_epoch_and_preserves_prior_snapshot(report_cli, run_args):
+@pytest.mark.parametrize("command", ["full", "fix", "task", "code"])
+def test_paused_run_resume_seals_new_epoch_and_preserves_prior_snapshot(report_cli, run_args, command):
+    run_args[run_args.index("--command") + 1] = command
     source = source_path(run_args)
     append_records(source, *session_records())
     run = start(report_cli, run_args)
@@ -194,6 +196,7 @@ def test_paused_run_resume_seals_new_epoch_and_preserves_prior_snapshot(report_c
     second, snapshot = finish(report_cli, run)
 
     assert second["epoch"] == snapshot["epoch"] == 2
+    assert snapshot["command"] == command
     assert Path(second["snapshot_path"]).name == "epoch-0002.json"
     assert Path(first["snapshot_path"]).read_bytes() == original
     assert {entry["event_id"] for entry in snapshot["events"]} >= {"pause", "resume", "invoke-dev-1", "done"}

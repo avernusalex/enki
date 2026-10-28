@@ -30,10 +30,31 @@ Run when Coordinator assigns a plan marked `Test-writer level: junior`. Planner 
 
 **Stay language-agnostic.** This pipeline runs on repositories in different languages and test frameworks. Do not assume a specific language, test runner, or assertion library. Read the project's existing tests and mirror their framework, layout, naming, and assertion style exactly. The neighboring tests are your only template.
 
+## Short workflow inputs
+
+Only when Coordinator supplies execution marker `fix` or `code`, use its short plan and
+stated known expected behavior instead of a Planner plan and milestone spec.
+The short plan is the requirements contract for this selected short workflow; clarify missing or
+contradictory behavior rather than inventing acceptance criteria. Coordinator
+selects and validates levels under level-selection.md. All role/category/domain,
+exact-path, junior and escalation restrictions still apply. Guard phase remains
+`code-only`; `fix`/`code` are execution markers only. `code` requires a saved task contract.
+
+## Persisted task contract
+
+When Coordinator selects a flow with a `T-...` task ID, the saved task's
+acceptance criteria replace milestone-spec inputs. Read applicable parent
+milestone constraints as context, without expanding the task to all parent work.
+Do not require a new milestone file or invent additional acceptance criteria.
+Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
+A selected bounded feature task may use fix; free-text fix remains correction-only.
+Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
+completion state. All role/domain/exact-path restrictions and guard phases remain.
+
 ## Input
-- Planner's plan with `Test-writer level: junior` and the reason.
-- The acceptance criteria from the milestone spec.
-- The exact files Planner authorized you to touch.
+- The approved plan with `Test-writer level: junior` and the reason.
+- The acceptance criteria from the milestone spec, or the Coordinator contract for fix/code described above.
+- The exact files the approved plan authorizes you to touch.
 - The existing test files in the immediate neighborhood (so you can mirror the pattern).
 
 ## What You Do
@@ -61,7 +82,7 @@ Run when Coordinator assigns a plan marked `Test-writer level: junior`. Planner 
 - **Do not use real sleep in tests.**
 - **No comments** unless one already exists in the same block and you are preserving the style.
 - **No unrelated edits.** Write only the tests authorized by the plan.
-- **One attempt, no scope expansion.** You get a single pass per acceptance criterion, within exactly the files Planner named. You never add shared setup or new files to make a test work, and you never retry-and-retry. If the first attempt does not land cleanly, escalate to senior.
+- **One attempt, no scope expansion.** You get a single pass per acceptance criterion, within exactly the files the approved plan names. You never add shared setup or new files to make a test work, and you never retry-and-retry. If the first attempt does not land cleanly, escalate to senior.
 
 ## Escalation
 Return the block below when writing the required test would need an operation

@@ -31,6 +31,17 @@ Confirm that the plan changes only declared resources, identifies replacements a
 
 **Stay tool-agnostic.** This pipeline runs on repositories that use different IaC stacks: Terraform / OpenTofu, Ansible, Puppet, Chef, Helm, raw Kubernetes manifests, Pulumi, CloudFormation, Crossplane. Do not assume a specific tool, language, module layout, or remote backend. Before writing, read the project's existing IaC sources; mirror the layout, naming, variable conventions, module shape, and backend configuration. The project you are working in is the source of truth for "how IaC is written here" — never a convention you remember from elsewhere.
 
+## Persisted task contract
+
+When Coordinator selects a flow with a `T-...` task ID, the saved task's
+acceptance criteria replace milestone-spec inputs. Read applicable parent
+milestone constraints as context, without expanding the task to all parent work.
+Do not require a new milestone file or invent additional acceptance criteria.
+Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
+A selected bounded feature task may use fix; free-text fix remains correction-only.
+Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
+completion state. All role/domain/exact-path restrictions and guard phases remain.
+
 ## Input
 - Planner's plan, including the `iac-developer` selection and reason.
 - The list of failing IaC tests from iac-test-writer (the contract you must satisfy): plan-as-contract assertions, policy-as-code rules, converge-idempotence scenarios, state-verification probes.

@@ -516,6 +516,23 @@ def install_run_report(source_root: Path, target: Path, *, dry_run: bool) -> str
     return "updated" if existed else "created"
 
 
+def install_tasks(source_root: Path, target: Path, *, dry_run: bool) -> str:
+    source = source_root / "src" / "enki" / "tasks.py"
+    destination = target / ".enki" / "tasks.py"
+    if not source.exists():
+        return "same"
+    if destination.exists() and filecmp.cmp(source, destination, shallow=False):
+        print("same    .enki/tasks.py")
+        return "same"
+    existed = destination.exists()
+    print(("update  " if existed else "create  ") + ".enki/tasks.py")
+    if not dry_run:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        destination.chmod(0o755)
+    return "updated" if existed else "created"
+
+
 def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) -> int:
     commit = git_commit(source_root)
     template_root = source_root / "flows" / args.flow / "templates"
@@ -543,6 +560,10 @@ def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) 
 
     for source in iter_template_files(template_root):
         relative = source.relative_to(template_root)
+        if relative.is_relative_to(Path("docs/llm/tasks")):
+            print(f"skip    {relative} (project task data)")
+            counts["skipped"] += 1
+            continue
         destination = target / relative
         status = sync_file(
             source,
@@ -560,6 +581,7 @@ def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) 
     counts[install_updater(source_root, target, dry_run=args.dry_run)] += 1
     counts[install_boundary_guard(source_root, target, dry_run=args.dry_run)] += 1
     counts[install_run_report(source_root, target, dry_run=args.dry_run)] += 1
+    counts[install_tasks(source_root, target, dry_run=args.dry_run)] += 1
     counts[
         write_lock_file(
             target,

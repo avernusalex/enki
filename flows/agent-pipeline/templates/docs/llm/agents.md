@@ -22,17 +22,17 @@ the mismatch as drift to fix.
 | Coordinator | single-tier (this chat / primary agent / main Codex thread) | all | — (not a subagent) |
 | Planner | single-tier | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/planner.md`, `.opencode/agents/planner.md`, `.codex/agents/planner.toml` |
 | Architect | single-tier (optional, on Planner escalation) | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/architect.md`, `.opencode/agents/architect.md`, `.codex/agents/architect.toml` |
-| Test-writer (senior) | senior (default) | `code-only`, `mixed` | `.claude/agents/test-writer.md`, `.opencode/agents/test-writer.md`, `.codex/agents/test-writer.toml` |
-| Test-writer-Junior | junior (opt-in by Planner) | `code-only`, `mixed` | `.claude/agents/test-writer-junior.md`, `.opencode/agents/test-writer-junior.md`, `.codex/agents/test-writer-junior.toml` |
-| Developer (senior) | senior (default) | `code-only`, `mixed` | `.claude/agents/developer.md`, `.opencode/agents/developer.md`, `.codex/agents/developer.toml` |
-| Developer-Junior | junior (opt-in by Planner) | `code-only`, `mixed` | `.claude/agents/developer-junior.md`, `.opencode/agents/developer-junior.md`, `.codex/agents/developer-junior.toml` |
+| Test-writer (senior) | senior (default) | `code-only`, `mixed`, `fix`, `code` | `.claude/agents/test-writer.md`, `.opencode/agents/test-writer.md`, `.codex/agents/test-writer.toml` |
+| Test-writer-Junior | junior (Planner; Coordinator in `fix`/`code`) | `code-only`, `mixed`, `fix`, `code` | `.claude/agents/test-writer-junior.md`, `.opencode/agents/test-writer-junior.md`, `.codex/agents/test-writer-junior.toml` |
+| Developer (senior) | senior (default) | `code-only`, `mixed`, `fix`, `code` | `.claude/agents/developer.md`, `.opencode/agents/developer.md`, `.codex/agents/developer.toml` |
+| Developer-Junior | junior (Planner; Coordinator in `fix`/`code`) | `code-only`, `mixed`, `fix`, `code` | `.claude/agents/developer-junior.md`, `.opencode/agents/developer-junior.md`, `.codex/agents/developer-junior.toml` |
 | iac-test-writer | single-tier (no junior variant) | `iac` | `.claude/agents/iac-test-writer.md`, `.opencode/agents/iac-test-writer.md`, `.codex/agents/iac-test-writer.toml` |
 | iac-developer | single-tier (no junior variant) | `iac` | `.claude/agents/iac-developer.md`, `.opencode/agents/iac-developer.md`, `.codex/agents/iac-developer.toml` |
-| Reviewer | single-tier | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/reviewer.md`, `.opencode/agents/reviewer.md`, `.codex/agents/reviewer.toml` |
+| Reviewer | single-tier | `code-only`, `deploy-only`, `iac`, `mixed`, `fix`, `code` | `.claude/agents/reviewer.md`, `.opencode/agents/reviewer.md`, `.codex/agents/reviewer.toml` |
 | Fixer | single-tier (optional, on Reviewer findings) | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/fixer.md`, `.opencode/agents/fixer.md`, `.codex/agents/fixer.toml` |
 | DevOps | single-tier | `deploy-only`, `mixed`, optional in `iac` for apply | `.claude/agents/devops.md`, `.opencode/agents/devops.md`, `.codex/agents/devops.toml` |
-| Auditor | single-tier | invoked via `enki audit`, not a pipeline chain | `.claude/agents/auditor.md`, `.opencode/agents/auditor.md`, `.codex/agents/auditor.toml` |
-| Validator | single-tier | all chains | `.claude/agents/validator.md`, `.opencode/agents/validator.md`, `.codex/agents/validator.toml` |
+| Auditor | single-tier | invoked via `enki audit` or for authorized audit/ops documentation in `fix` | `.claude/agents/auditor.md`, `.opencode/agents/auditor.md`, `.codex/agents/auditor.toml` |
+| Validator | single-tier | milestone chains | `.claude/agents/validator.md`, `.opencode/agents/validator.md`, `.codex/agents/validator.toml` |
 
 The system prompt body must be byte-identical across the three formats for the
 same role (`.claude/agents/<name>.md`, `.opencode/agents/<name>.md`,
@@ -175,6 +175,34 @@ The Reviewer-loop glossary lives in `docs/llm/pipeline.md`. Quick reference:
 | `EXTENDED SCOPE` from senior Developer (in-module) | no |
 | `IAC VALIDATOR FAIL` (terminal — pipeline stops) | n/a |
 
-The hard limit is 2 rounds per milestone in `code-only`, `deploy-only`, and
+The hard limit is 2 rounds per task in `fix`/`code`, and per milestone in `code-only`, `deploy-only`, and
 `mixed` chains. In `iac`, Reviewer-loop bounds apply only up to Validator;
 Validator FAIL is terminal and is not a round.
+
+## Fix dispatch
+
+Coordinator authors the short plan and expected-behavior contract for `fix` and
+selects Developer/optional Test-writer levels under level-selection.md. These
+replace Planner/milestone inputs only in this workflow. Reviewer receives the
+execution marker `fix`, and approval routes to Coordinator for final checks,
+without a separate Validator. Guard plans still use active phase `code-only`.
+No role gains new categories or domains. Planner, Architect, Fixer and Validator
+are not invoked in `fix`; corrections return to their category's allowed author.
+
+## Task inputs
+
+For a selected `T-...` task, pass its saved acceptance contract plus applicable
+parent milestone constraints instead of a milestone spec. Planner still plans
+`full`/`plan`/`iac`; Coordinator plans `fix`/`code`. Implementation/test/review roles
+receive only the selected task's scope and exact classified paths. Task state
+is maintained solely by Coordinator, outside delegated snapshots. No new role,
+model tier, guard chain or category grant is introduced.
+
+## Code dispatch
+
+For enki code T-001, Coordinator supplies the saved task contract and its own
+short exact-path plan. Select levels under level-selection.md; dispatch only
+necessary Test-writer, Developer and independent Reviewer. Reviewer marker code
+routes approval to Coordinator for final checks. No Planner, Architect, separate
+Fixer or Validator is invoked. Guard phase remains code-only and all write grants
+remain unchanged. Corrections route to the permitted author, not a new role.

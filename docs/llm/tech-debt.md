@@ -4,6 +4,18 @@ Long-lived known limitations and intentionally deferred work.
 
 ## Active
 
+### TD-014 — Local task store requires serialized control writes
+
+- Introduced: 2026-10-28, persistent task management in 0.1.15; ADR 0003.
+- Owner/context: task records use individual atomic JSON files and linear scans;
+  Coordinator serializes writes across chats sharing a checkout. Task state and
+  report artifacts are not updated in one transaction.
+- Impact: concurrent writers are unsupported; interrupted control updates need
+  inspection of actual task/report state. Large-store performance is unmeasured.
+- Exit criteria: if parallel writers or large stores become requirements,
+  benchmark representative data, define coordination/recovery semantics and test
+  them before adding locking, indexing or a database migration.
+
 ### TD-001 — `mode <preset>` syntax reserved, semantics not implemented
 
 - Introduced: 2026-06-30, milestone 01 (rename commands and reserve `mode`

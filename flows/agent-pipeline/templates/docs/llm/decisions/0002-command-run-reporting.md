@@ -6,7 +6,7 @@
 
 ## Context
 
-Every accepted `enki full`, `plan`, `iac`, `audit`, and `sync` chat flow needs a
+Every accepted `enki full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, and `task` chat flow needs a
 durable interactive report, including pauses and unsuccessful outcomes. Reports
 must preserve semantic boundary attribution, avoid importing unrelated chats or
 private message content, and distinguish command outcome from telemetry coverage.
@@ -57,7 +57,7 @@ Implement `src/enki/run_report.py`, installed byte-for-byte as
 Tests use that entry point or the standalone script, not private helper names.
 
 ```text
-start --root ROOT --command {full,plan,iac,audit,sync} --runtime {codex,claude,opencode} [--thread-id ID] [--turn-id ID] [--run-dir DIR] [--sessions-dir DIR]
+start --root ROOT --command {full,fix,code,plan,iac,audit,sync,task} --runtime {codex,claude,opencode} [--thread-id ID] [--turn-id ID] [--run-dir DIR] [--sessions-dir DIR]
 event --run-dir DIR (--event-json JSON | --event-file FILE)
 finish --run-dir DIR --status {completed,failed,paused,interrupted}
 report --run-dir DIR
@@ -164,7 +164,7 @@ paths before writing, and never use event IDs as paths. This is cooperative loca
 validation, not a security boundary against a concurrent malicious filesystem
 actor. Use atomic replacement for mutable metadata and derived reports.
 
-Coordinator automatically starts all five flows, records calls/results/findings
+Coordinator automatically starts all eight flows, records calls/results/findings
 and pauses/resumes, then seals and publishes local report links. Journal/report
 writes occur outside delegated snapshot-to-audit intervals. Native visualization
 capable hosts may emit the fragment content reference

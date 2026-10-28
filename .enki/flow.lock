@@ -1,7 +1,7 @@
 {
-  "commit": "9e00513845966951f214e2493d3beaf116c9c339",
+  "commit": "96ecd094bbf3e63638fdf2dc439b8a73d597c7fd",
   "flow": "agent-pipeline",
-  "installed_at": "2026-10-26T21:29:25.555696+00:00",
+  "installed_at": "2026-10-28T17:34:46.045761+00:00",
   "ref": "main",
   "repo_url": "https://github.com/avernusalex/enki.git",
   "source": "enki"

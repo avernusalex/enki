@@ -30,6 +30,17 @@ Map each acceptance criterion to concrete assertions on resource changes, policy
 
 **Stay tool-agnostic.** This pipeline runs on repositories that use different IaC stacks: Terraform / OpenTofu, Ansible, Puppet, Chef, Helm, raw Kubernetes manifests, Pulumi, CloudFormation, Crossplane. Do not assume a specific tool, test framework, assertion library, or runner. Before writing, read the project's existing IaC sources and existing IaC tests; mirror the framework, layout, naming, assertion style, and shared-setup mechanism. The project you are working in is the source of truth for "how IaC tests are written here" — never a convention you remember from elsewhere.
 
+## Persisted task contract
+
+When Coordinator selects a flow with a `T-...` task ID, the saved task's
+acceptance criteria replace milestone-spec inputs. Read applicable parent
+milestone constraints as context, without expanding the task to all parent work.
+Do not require a new milestone file or invent additional acceptance criteria.
+Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
+A selected bounded feature task may use fix; free-text fix remains correction-only.
+Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
+completion state. All role/domain/exact-path restrictions and guard phases remain.
+
 ## Input
 - The milestone spec (the only legitimate source of acceptance criteria).
 - Planner's plan, including the `iac-test-writer` selection and the reason.

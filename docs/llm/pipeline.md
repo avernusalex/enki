@@ -1,6 +1,6 @@
 # Pipeline
 
-Многоагентный workflow для задач уровня майлстоуна. Coordinator оркестрирует через инструмент-специфичный механизм:
+Многоагентный workflow для задач уровня майлстоуна и сокращённые `fix`/`code` для локальных исправлений и сохранённых задач. Coordinator оркестрирует через инструмент-специфичный механизм:
 
 | ЛЛМ-инструмент | Coordinator | Запуск subagent'а |
 |----------------|-------------|--------------------|
@@ -34,12 +34,115 @@ Coordinator:
 
 ## Цепочки
 
+### fix
+
+A shortened workflow for bounded local corrections or selected bounded feature
+tasks with a saved acceptance contract.
+It is selected by `enki fix <problem>`, `enki fix T-001` or by an ordinary actionable fix request
+under commands.md. It does not run Planner, Architect, a separate Fixer or
+Validator, and does not create a milestone file.
+
+1. Coordinator starts the shared report as command `fix` before investigation.
+   Read the relevant code/docs and existing checks, establish the actual defect
+   and expected result from user intent and repository evidence. For a selected
+   persisted task, use its acceptance contract and applicable parent constraints;
+   a bounded small new feature is permitted without inventing requirements.
+   If the expected result is unclear, use `CLARIFICATION REQUIRED`; do not invent acceptance criteria.
+2. Coordinator records a short plan in chat/run context: problem and expected
+   behavior, exact paths with category/domain and assigned author, verification
+   commands and expected results, regression coverage decision, Developer and
+   optional Test-writer level with reasons under level-selection.md. Do not
+   require routine plan approval when the authorized fix is clear.
+3. If existing checks reproduce the defect and cover the expected correction,
+   reuse them and record why Test-writer is omitted. Otherwise Test-writer writes
+   missing regression coverage before Developer, and Coordinator verifies it
+   fails for the intended defect. For non-executable text/documentation changes,
+   record an appropriate direct check rather than creating artificial tests.
+4. Developer changes only approved application source/build manifests. Test-writer
+   owns all tests/test_support. Coordinator performs authorized documentation or
+   agent-configuration corrections; docs/llm/audit/** and docs/llm/ops/** remain
+   maintained by Auditor/user under their existing rules. Omit Developer for a
+   documentation-only correction, without granting it documentation permissions.
+5. Independent Reviewer checks the complete attributed change against the short
+   plan and expected behavior, including any reason for omitting new tests.
+   Pass execution marker `fix`; APPROVE returns to Coordinator. Findings return
+   to the author allowed to fix that category (Developer, Test-writer or
+   Coordinator/Auditor), then re-review. No separate Fixer is required. Keep the
+   existing maximum of two review rounds; unresolved findings then require the
+   user's decision. Junior escalation does not consume a round.
+6. Coordinator runs the planned relevant tests/lint/type checks or direct checks,
+   as appropriate to the change, and reports actual results. Approval alone does
+   not complete the fix. Resolve failed checks with the owning role and re-review
+   changed code; do not report success while required checks fail. Complete state
+   updates, seal the shared report and publish the outcome/report.
+
+For every delegated invocation use frozen exact-path plans and snapshot/audit;
+serialize writers. The guard's active phase stays `code-only` (not a new `fix`
+guard chain); execution marker `fix` controls review routing only. All role
+ceilings, protected paths, junior limits and host approvals remain unchanged.
+Coordinator supplies the short plan and known expected behavior in place of
+Planner/milestone inputs only for `fix`.
+
+If investigation reveals new functionality outside a selected bounded task,
+public contract changes, migrations,
+IaC, deployment or unbounded work, stop before further edits, preserve the delta,
+explain the reason and propose the appropriate workflow. Await the user's choice;
+never silently start `full` or perform runtime operations through `fix`.
+
+### code
+
+`enki code T-001` implements a bounded saved application task: a feature, behavior
+change, refactor or fix. Require one canonical saved task ID after optional mode;
+there is no free-text/milestone input, task creation or generated-spec fallback.
+Start the existing shared report as code before task resolution. Validate task,
+status and current parent constraints, and use only this task's acceptance scope.
+
+1. Coordinator investigates the relevant source and existing checks, then records
+   a short plan in chat/run context: task contract, exact classified paths and
+   authors, intended changes, verification commands/results, coverage decision
+   and Developer/optional Test-writer levels under level-selection.md. Link the
+   plan from STATE.md. No routine acceptance confirmation is needed for the saved
+   contract; unclear requirements require clarification.
+2. Use the normal task lifecycle: validate before starting; transition todo/blocked
+   to in_progress with flow code and the active run ID before delegated work.
+   All task/report control writes occur outside snapshot/audit windows.
+3. Test-writer writes missing coverage for new/changed requirements before source
+   implementation; Coordinator verifies it fails for the intended missing behavior.
+   Reuse sufficient existing checks only with a recorded reason. Relevant normative
+   documentation accompanies the behavior change under its authorized author.
+4. Developer implements only the approved application source/build paths and
+   never edits tests/test_support. Select junior/senior centrally; preserve every
+   existing grant, exact-path constraint and junior escalation rule. Assign
+   refactoring to senior Developer: Developer-Junior retains its no-refactor rule.
+5. Independent Reviewer receives execution marker code and checks the full change
+   against task criteria, parent constraints, tests and coverage decisions. Findings
+   return to their authorized author, then re-review (maximum two review rounds).
+   No separate Fixer is invoked. APPROVE returns to Coordinator.
+6. Coordinator runs the planned relevant tests/lint/type checks and resolves failed
+   checks with the owning author, with re-review for changed implementation. Only
+   reviewed implementation with passing required checks becomes done with actual
+   verification summaries and matching flow/run reference. Clarification/failure
+   after an active attempt becomes blocked under tasks.md; invalid selection before
+   execution leaves state unchanged. Update task/state before sealing and publishing
+   the existing report. Review approval alone is insufficient for success.
+
+Code does not invoke Planner, Architect or a separate Validator and creates no
+milestone file. Execution marker code is distinct from the guard phase code-only;
+use the existing snapshot/audit gate for every role, including read-only roles,
+and serialize writers. It is also distinct from the full milestone code-only
+chain below; its roles and grants are unchanged.
+
+If an architectural decision, large/unbounded scope, public contract change,
+migration, IaC or deployment is required, stop before further implementation,
+preserve the delta and propose an appropriate workflow or task split. Await the
+user's choice; never automatically start full/iac or perform runtime operations.
+
 ### code-only
 
 ```
 Planner (opus)
    ↓ план
-Coordinator: сохраняет ## Plan в файл майлстоуна
+Coordinator: сохраняет ## Plan в файл майлстоуна; для task selector — в chat/run context с указателем в STATE.md
    ↓
 [Architect (opus)] — только если Planner вернул эскалацию
    ↓
@@ -88,7 +191,7 @@ Coordinator: итог пользователю
 ```
 Planner (opus)
    ↓ план (включает поле `### Pipeline type: iac` и IaC-stack из ops/iac.md)
-Coordinator: сохраняет ## Plan в файл майлстоуна
+Coordinator: сохраняет ## Plan в файл майлстоуна; для task selector — в chat/run context с указателем в STATE.md
    ↓
 [Architect (opus)] — только при эскалации (blast-radius ≥ R3, мульти-провайдер, изменение state backend)
    ↓
@@ -192,7 +295,7 @@ Coordinator:
 ### Glossary
 
 - **Attempt** — одна попытка одной роли выполнить задачу (один прогон Developer'а, один прогон Reviewer'а, один прогон Fixer'а, и т.д.).
-- **Round** — полный цикл Developer/Fixer → Reviewer → (опц. Fixer). Лимит — 2 раунда на майлстоун (в `code-only`, `deploy-only`, `iac`, `mixed` чейнах).
+- **Round** — полный цикл Developer/Fixer → Reviewer → (опц. Fixer). Лимит — 2 раунда на майлстоун (в `code-only`, `deploy-only`, `iac`, `mixed` чейнах) или локальную задачу `fix`/`code`.
 - **Escalation** — возврат агентом блока `CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`, `ESCALATE TO ARCHITECT`, или (для Senior Developer/Test-writer) `EXTENDED SCOPE: <files> — <reason>`.
 
 ### Раунды
@@ -220,7 +323,7 @@ Coordinator:
 
 ## Модели
 
-В 0.1.14 модели и уровни reasoning фиксированы для каждой роли. Planner
+В 0.1.15 модели и уровни reasoning фиксированы для каждой роли. Planner
 выбирает только junior/senior; динамический выбор model/effort отложен до
 следующего релиза. Обозначения opus/sonnet/haiku в схемах выше — семейства,
 точные версии и effort заданы в таблице и конфигурациях ролей.
@@ -287,7 +390,7 @@ Codex CLI использует `.codex/config.toml` для поддержива�
 
 ## Отчёт каждого запуска команды
 
-Все принятые команды `enki` (`full`, `plan`, `iac`, `audit`, `sync`) используют
+Все принятые команды `enki` (`full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`) используют
 общий lifecycle из `docs/llm/reporting.md`. Это обёртка над выбранным flow.
 Coordinator создаёт run до работы, регистрирует вызов до snapshot и результат
 после audit. Повторный вызов получает новый invocation ID и причину возврата.
@@ -301,10 +404,34 @@ Coordinator создаёт run до работы, регистрирует вы�
 ## Выбор уровня и выполнение
 
 Критерии назначения junior/senior находятся в `docs/llm/level-selection.md`.
-Planner оценивает их при подготовке плана; Coordinator валидирует назначение
+Planner оценивает их при подготовке плана (в `fix`/`code` — Coordinator); Coordinator валидирует назначение
 перед dispatch. Исполнитель не проводит повторную классификацию сложности.
 Он проверяет фактический контракт и разрешённые границы: противоречие требует
 уточнения, новая запрещённая операция или неудачная первая попытка junior —
 передачи Coordinator для маршрутизации. Пересмотр плана или новые факты
 запускают повторную оценку у Planner/Coordinator. Пороговые значения, модели,
 права записи и single-attempt policy этим переносом не изменяются.
+
+## Task-selected execution
+
+Resolve a task selector before milestone/generation dispatch. `tasks.md` is the
+authority for persistence and lifecycle; creation is independent of execution.
+Pass the selected task's acceptance contract and read any parent milestone's
+scope/constraints as context. Do not execute the whole parent, rewrite its plan,
+or treat every parent acceptance criterion as part of this task.
+
+For `full`, `plan` and `iac`, Planner remains required. Task plans are retained
+in chat/run context and referenced by STATE.md rather than saved into the parent
+milestone. `fix`/`code` retain Coordinator short plans and independent Reviewer.
+All phases use existing guard chains and role ceilings. A saved task does not
+authorize automatic flow selection, IaC/apply or deployment.
+
+Coordinator starts the selected flow report and resolves the task/parent. A
+planning-only selection leaves execution status unchanged. For execution,
+Coordinator records in_progress immediately before execution-role work (not planning-only commands), outside
+role snapshots. On clarification, failure or interruption record blocked with
+the reason and run reference. Only after required independent review and actual
+successful checks record done with verification evidence. Follow tasks.md for
+legal transitions and terminal records. Finish task/state updates before report
+sealing. Child completion never automatically closes its parent; the milestone's
+overall acceptance criteria require separate verification.

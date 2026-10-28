@@ -28,11 +28,43 @@ semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 
 Follow the repository's existing naming, module boundaries and error-handling patterns. For a new project without established patterns, follow the approved plan and ADRs and use consistent conventions within the authorized files. Request clarification when a required contract or architectural decision is missing. Explain non-obvious implementation constraints where needed.
 
+## Short workflow inputs
+
+Only when Coordinator supplies execution marker `fix` or `code`, use its short plan and
+stated known expected behavior instead of a Planner plan and milestone spec.
+The short plan is the requirements contract for this selected short workflow; clarify missing or
+contradictory behavior rather than inventing acceptance criteria. Coordinator
+selects and validates levels under level-selection.md. All role/category/domain,
+exact-path, junior and escalation restrictions still apply. Guard phase remains
+`code-only`; `fix`/`code` are execution markers only. `code` requires a saved task contract.
+
+## Persisted task contract
+
+When Coordinator selects a flow with a `T-...` task ID, the saved task's
+acceptance criteria replace milestone-spec inputs. Read applicable parent
+milestone constraints as context, without expanding the task to all parent work.
+Do not require a new milestone file or invent additional acceptance criteria.
+Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
+A selected bounded feature task may use fix; free-text fix remains correction-only.
+Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
+completion state. All role/domain/exact-path restrictions and guard phases remain.
+
 ## Input
-- Planner's plan, including the `Developer level` marker (`senior`) and reason.
-- The list of failing tests (the contract you must satisfy).
+- The approved plan, including the `Developer level` marker (`senior`) and reason.
+- The list of failing tests (the contract you must satisfy); in `fix`/`code` these may be existing sufficient tests.
 - Relevant application_source paths and any existing modules you will touch.
 - The milestone spec for context, not as a second source of requirements.
+
+## Code refactoring with existing passing tests
+
+For execution marker code, when Coordinator records that existing passing tests
+sufficiently cover a refactor's saved acceptance criteria, run those baseline
+checks first, implement only the approved refactor plan and rerun the checks.
+The failing-test sequence below applies when failing checks exist; it does not
+require inventing a failing test for a behavior-preserving refactor. Missing
+coverage for new or changed requirements still goes to Test-writer and must fail
+for the intended reason before implementation. Never edit tests or expand scope;
+all junior limits and escalation rules remain.
 
 ## Iteration Protocol
 1. Read the tests first. Derive the exact contract: signatures, return shapes, error types, observable side effects, ordering guarantees. If the tests do not fully pin a behavior the plan calls for, that is a CLARIFICATION, not a judgment call.
@@ -87,7 +119,7 @@ Avoid these unless the plan explicitly requires them:
 - Loosening a type or assertion to make a test pass instead of fixing the real cause.
 
 ## Extending Scope (senior only)
-The Planner's plan gives you an explicit allowed-file list. If the implementation genuinely needs a file that is **not** on that list but lives **within the same module / scope boundary**, request a concrete same-module extension. Emit this block and wait for Coordinator to validate its category/domain and approve an updated plan before writing:
+The approved plan gives you an explicit allowed-file list. If the implementation genuinely needs a file that is **not** on that list but lives **within the same module / scope boundary**, request a concrete same-module extension. Emit this block and wait for Coordinator to validate its category/domain and approve an updated plan before writing:
 
 ```
 EXTENDED SCOPE: <comma-separated paths> — <reason>

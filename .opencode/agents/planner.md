@@ -31,6 +31,17 @@ semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 
 For each planned change, identify the affected files, responsible role, observable contract and verification method.
 
+## Persisted task contract
+
+When Coordinator selects a flow with a `T-...` task ID, the saved task's
+acceptance criteria replace milestone-spec inputs. Read applicable parent
+milestone constraints as context, without expanding the task to all parent work.
+Do not require a new milestone file or invent additional acceptance criteria.
+Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
+A selected bounded feature task may use fix; free-text fix remains correction-only.
+Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
+completion state. All role/domain/exact-path restrictions and guard phases remain.
+
 ## Input
 - Path to the milestone file (`docs/llm/milestones/NN-*.md`).
 - The list of relevant paths (provided by Coordinator).

@@ -45,6 +45,8 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/boundaries.md` | Enki-managed | Per-agent write/read scopes and enforcement protocol. | Authoritative for write permissions. |
 | `docs/llm/agents.md` | Enki-managed | Canonical registry of pipeline roles, their level, and the structured response contracts (`CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`, `ESCALATE TO ARCHITECT`, `EXTENDED SCOPE`, Architect formats, IaC terminal escalation) each role may emit. | Authoritative for role inventory and response contracts. |
 | `docs/llm/commands.md` | Enki-managed | Chat command grammar for Enki flows. | Authoritative for `enki <flow>` commands. |
+| `docs/llm/tasks.md` | Enki-managed | Task CRUD, records, lifecycle and flow-selected execution. | Authoritative task contract; ADR 0003. |
+| `docs/llm/decisions/0003-task-records.md` | Enki-managed | ADR for persistent tasks and Coordinator-owned lifecycle. | `docs/llm/tasks.md`. |
 | `docs/llm/STATE.md` | Enki-managed seed | Coordinator handoff state. | Read at Coordinator session bootstrap. |
 | `docs/llm/tech-debt.md` | Enki-managed seed | Long-lived known limitations and deferred work. | Updated when debt is added or closed. |
 | `docs/llm/ownership.toml` | Enki-managed seed | Project-owned semantic category/domain rules; no mandatory source/test layout. | Classification schema and role ceilings: `docs/llm/boundaries.md`. |
@@ -83,3 +85,11 @@ that is created once and then left alone. A **versioned project-owned template**
 
 When a new file is added under `docs/llm/**`, add its row here in the same
 change so this map stays the single source of truth for what exists.
+
+## Dynamic task data
+
+`docs/llm/tasks/T-*.json` are project-owned living records created by task CRUD,
+not distributed templates or versioned seeds. They are preserved by updates and
+are not individually enumerated in the managed template map above. Their schema
+and maintenance authority are tasks.md; updater/reference machinery does not
+manage task state. Existing local docs/llm Git exclusion behavior is unchanged.
