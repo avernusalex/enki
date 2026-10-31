@@ -16,26 +16,19 @@ Long-lived known limitations and intentionally deferred work.
   benchmark representative data, define coordination/recovery semantics and test
   them before adding locking, indexing or a database migration.
 
-### TD-001 — `mode <preset>` syntax reserved, semantics not implemented
+### TD-001 — Latency-oriented fast mode remains uncalibrated
 
-- Introduced: 2026-06-30, milestone 01 (rename commands and reserve `mode`
-  syntax), version 0.1.10.
-- Owner/context: the Enki command grammar now accepts
-  `enki <command> [mode <preset>] <prompt>` with the preset whitelist
-  `{default, cost-efficient, quality, fast}`. Only `default` has implemented
-  semantics; the other three names parse successfully but produce a hard
-  error `preset '<name>' reserved, not yet implemented`.
-- Impact: users cannot yet tune model tiers, role-level policy,
-  Reviewer-loop bounds, or Architect invocation via a single preset
-  argument. Behavior is the current per-role configuration regardless of
-  invocation.
-- Exit criteria: introduce `docs/llm/models.md` (five-tier mapping:
-  `top / xhigh / high / mid / cheap` × tool → model), refactor the 39
-  agent files to reference tiers, extend `scripts/check_agent_parity.py`
-  and the sync tooling to resolve tiers, and assign calibrated semantics
-  (model tier per role group, junior policy, Reviewer-loop bounds,
-  Architect invocation) to each non-default preset based on observed
-  behavior on the current default chain.
+- Introduced: 2026-06-30; updated 2026-10-31 for the compute catalog implementation.
+- Implemented: schema-versioned role profiles, pipeline defaults, enabled
+  efficient/balanced/quality/max and Coordinator mode parsing/application protocol.
+  cost-efficient was renamed to efficient. Modes vary compute only; they do not
+  alter role grants, junior eligibility or review/Architect gates.
+- Remaining limitation: fast is disabled with no profile mappings; no measured
+  latency-oriented configuration has been selected. Existing modes express policy
+  intentions rather than measured cost/quality guarantees.
+- Exit criteria: evaluate latency/cost/quality on representative tasks, provide a
+  complete role/runtime fast mapping and enable it explicitly. Native-host
+  application verification is tracked separately in TD-008.
 
 ### TD-002 — Duplicate updater implementations and limited automated coverage
 
@@ -61,15 +54,21 @@ Long-lived known limitations and intentionally deferred work.
 ### TD-007 — Dynamic model/reasoning selection deferred
 
 - Introduced: 2026-10-19, user-approved 0.1.11 model refresh.
-- Owner/context: [user] User explicitly deferred dynamic model/reasoning selection until the next release; 0.1.11 uses fixed per-role assignments (Coordinator-relayed decision; canonical role metadata).
-- Impact: role model and effort are configured statically rather than chosen from task complexity.
-- Exit criteria: define and implement next-release selection policy and meaningful validation; coordinate with reserved preset work in TD-001.
+- Closed: 2026-10-31, user-approved role/profile/mode/pipeline catalogs.
+- Result: Coordinator resolves role profiles independently of junior/senior,
+  understands mode syntax and must apply supported native model/effort settings
+  or obtain an explicit alternative. Default profiles preserve adapter metadata.
+  Catalogs cover all current roles/runtimes and pipeline branches; regression
+  checks verify references and default parity. No terminal execution engine or
+  report/task schema change was introduced.
+- Follow-up: actual client/provider invocation validation remains TD-008;
+  latency/cost/quality calibration remains TD-001 and TD-011.
 
 ### TD-008 — Updated model configs lack live host/account validation
 
 - Introduced: recorded 2026-10-19, 0.1.11 model refresh.
 - Owner/context: [verified] Static model/effort metadata updated against official documentation; Coordinator reports Claude/OpenCode executables unavailable. Parity/schema checks do not execute provider calls (audit/dependencies.md, quality.md).
-- Impact: account entitlement and provider-specific acceptance of exact IDs/options remain unverified.
+- Impact: account entitlement and provider-specific acceptance of exact IDs/options remain unverified. This includes the new compute profiles and per-invocation native overrides; parsing mode or resolving a catalog entry is not proof that the host applied it.
 - Exit criteria: validate representative role launches in intended Codex, Claude Code and OpenCode provider/authentication contexts; record bounded results without treating current static checks as live validation.
 
 ### TD-009 — Semantic gate observation limits and full-inventory cost

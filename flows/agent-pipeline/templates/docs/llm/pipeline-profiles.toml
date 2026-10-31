@@ -1,0 +1,81 @@
+# Enki-managed defaults: omitted mode -> default -> balanced.
+# full resolves code-only/deploy-only/mixed before choosing these defaults.
+# Optional: [pipelines.<pipeline>.mode_overrides.<mode>] maps role to profile.
+schema_version = 1
+
+[pipelines.code.defaults]
+coordinator = "balanced"
+developer = "balanced"
+developer-junior = "balanced"
+reviewer = "balanced"
+test-writer = "balanced"
+test-writer-junior = "balanced"
+
+[pipelines.fix.defaults]
+auditor = "balanced"
+coordinator = "balanced"
+developer = "balanced"
+developer-junior = "balanced"
+reviewer = "balanced"
+test-writer = "balanced"
+test-writer-junior = "balanced"
+
+[pipelines.code-only.defaults]
+architect = "balanced"
+coordinator = "balanced"
+developer = "balanced"
+developer-junior = "balanced"
+fixer = "balanced"
+planner = "balanced"
+reviewer = "balanced"
+test-writer = "balanced"
+test-writer-junior = "balanced"
+validator = "balanced"
+
+[pipelines.deploy-only.defaults]
+architect = "balanced"
+coordinator = "balanced"
+devops = "balanced"
+fixer = "balanced"
+planner = "balanced"
+reviewer = "balanced"
+validator = "balanced"
+
+[pipelines.iac.defaults]
+architect = "balanced"
+coordinator = "balanced"
+devops = "balanced"
+fixer = "balanced"
+iac-developer = "balanced"
+iac-test-writer = "balanced"
+planner = "balanced"
+reviewer = "balanced"
+validator = "balanced"
+
+[pipelines.mixed.defaults]
+architect = "balanced"
+coordinator = "balanced"
+developer = "balanced"
+developer-junior = "balanced"
+devops = "balanced"
+fixer = "balanced"
+planner = "balanced"
+reviewer = "balanced"
+test-writer = "balanced"
+test-writer-junior = "balanced"
+validator = "balanced"
+
+[pipelines.plan.defaults]
+architect = "balanced"
+coordinator = "balanced"
+planner = "balanced"
+
+[pipelines.audit.defaults]
+auditor = "balanced"
+coordinator = "balanced"
+
+[pipelines.sync.defaults]
+coordinator = "balanced"
+
+[pipelines.task.defaults]
+coordinator = "balanced"

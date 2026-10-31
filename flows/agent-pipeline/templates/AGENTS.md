@@ -71,12 +71,16 @@ is required for `fix`. This exception does not broaden any role permissions.
 
 Key constraints:
 
-- In milestone chains, Test-writer writes failing tests before Developer starts.
+- In milestone chains, Test-writer writes failing tests before Developer implements behavior.
+  A separate dependency-only preparation invocation may run first under the
+  test-dependency preparation protocol in docs/llm/pipeline.md; it never
+  implements application behavior or writes tests/test_support.
   In `fix`, existing regression coverage may be reused with a recorded reason;
   missing regression tests are written and verified red before implementation.
 - Developer never modifies tests or test support, regardless of their location.
 - Test-writer never modifies application source, regardless of its location.
-- iac-test-writer writes failing IaC tests before iac-developer starts.
+- iac-test-writer writes failing IaC tests before iac-developer implements resources;
+  dependency-only preparation follows the same pipeline protocol within IaC grants.
 - iac-developer never modifies tests, test support or policy-as-code test contracts in any location.
 - iac-test-writer never modifies IaC implementation or manifests; its tests/support use the iac domain.
 - iac-test-writer and iac-developer never run apply, destroy, import, or any
@@ -208,7 +212,7 @@ with `enki ` (note the trailing space) is a **flow command**; any other message
 is ordinary conversation.
 
 ```
-enki <command> [mode <preset>] <prompt>
+enki <command> [mode <name>] <prompt>
 ```
 
 The single source of truth for the grammar, the Coordinator dispatch rules, and
@@ -228,9 +232,19 @@ Current commands (see `docs/llm/commands.md` for the authoritative list, the `mo
 | `enki plan <prompt>` | Planning only (Planner, plus Architect if escalated); no tests or implementation. |
 | `enki iac <prompt>` | Run the `iac` chain for infrastructure-as-code milestones. Requires `docs/llm/ops/iac.md` filled. |
 | `enki audit <prompt>` | Run Auditor over the repository; update `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. |
-| `enki sync` | Refresh `docs/llm/STATE.md` from current facts. `mode` is not accepted. |
+| `enki sync` | Refresh `docs/llm/STATE.md` from current facts. Optional mode follows model-selection.md. |
 
-`mode <preset>` is reserved syntax (`{default, cost-efficient, quality, fast}`). Only `default` is implemented; the others return `preset '<name>' reserved, not yet implemented`. See `docs/llm/commands.md`.
+`mode <name>` selects an enabled compute policy from `docs/llm/modes.toml`.
+Initial enabled names are efficient, balanced, quality and max; omitted/default
+resolves to balanced through the defaults of every pipeline, including balanced
+mode overrides. cost-efficient was renamed to efficient, without an alias;
+fast is disabled. All flows accept mode immediately after the command, including
+`enki task mode efficient list` and `enki sync mode balanced`. Read
+`docs/llm/model-selection.md` and the model-profiles/modes/pipeline-profiles TOML
+catalogs before dispatch. Resolve role profiles and apply actual native model/effort
+settings; prompt text alone does not switch a model. Preserve junior eligibility,
+role permissions and workflow checks. Handle main-chat settings and unsupported
+native overrides explicitly; never silently substitute or claim unverified settings.
 
 An unknown flow is answered with the available list, never a guess. A generated
 spec must have its acceptance criteria confirmed by the user before the flow
@@ -295,6 +309,9 @@ At the beginning of a new Coordinator session, read:
    contracts (`CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`,
    `ESCALATE TO ARCHITECT`, `EXTENDED SCOPE`, IaC-mode terminal escalation)
    each role may emit.
+   Also read `docs/llm/model-selection.md`, `docs/llm/model-profiles.toml`,
+   `docs/llm/modes.toml` and `docs/llm/pipeline-profiles.toml` for compute selection.
+   They do not replace role grants or level-selection.md.
 7. Read `docs/llm/ownership.toml` and `docs/llm/boundaries.md` before delegating writes. If classification is unknown or ambiguous, resolve it from project evidence and user scope before proceeding.
 8. Read the relevant milestone/spec file, if the user references one.
 
@@ -334,8 +351,10 @@ A selected persisted task supplies its own acceptance contract plus parent
 milestone constraints, if linked. `fix` may implement bounded small new
 functionality only when selected through a persisted task. Free-text `fix`
 retains correction-only suitability. Larger/architectural/public-contract,
-migration, IaC and deployment work uses the appropriate user-selected workflow;
-never promote automatically. Planning a task does not execute it. Only reviewed,
+migration, IaC and deployment work uses the appropriate user-selected workflow.
+For application architectural/public-contract or migration-source concerns in
+code, follow pipeline.md's warning and explicit Continue code / Switch to full
+choice; honor an informed choice to stay in code. Never promote automatically. Planning a task does not execute it. Only reviewed,
 verified implementation becomes done; child tasks do not auto-close a milestone.
 
 ## Saved-task code workflow
@@ -351,6 +370,12 @@ Coordinator selects levels under level-selection.md; guard plans stay code-only.
 Use execution/report marker code and record it in task history. New or changed
 requirements need tests before implementation unless existing checks already
 cover them with a recorded reason. Review approval and actual planned checks are
-required before done. Large/architectural/public-contract/migration/infra/deploy
-scope requires stopping with a proposed appropriate workflow and the user's choice;
-never switch automatically or broaden author permissions.
+required before done. For application architecture, substantial scope,
+public-contract or migration-source concerns, warn and offer Continue enki code /
+Switch to enki full through the host's native choice UI when available (numbered
+text otherwise), per pipeline.md's Code workflow choice protocol. The user's
+informed choice to retain code takes precedence over the workflow recommendation;
+do not insist on Architect or repeat the accepted concern. Coordinator records
+required design decisions within the saved contract. Unknown/unbounded requirements,
+actual IaC/deploy/runtime work and role/domain/approval limits remain separate
+constraints; never switch automatically or broaden author permissions.

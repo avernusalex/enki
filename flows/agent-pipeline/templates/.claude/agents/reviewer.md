@@ -31,6 +31,13 @@ selects and validates levels under level-selection.md. All role/category/domain,
 exact-path, junior and escalation restrictions still apply. Guard phase remains
 `code-only`; `fix`/`code` are execution markers only. `code` requires a saved task contract.
 
+For code, honor Coordinator's recorded user choice under pipeline.md's
+`Code workflow choice`. Architectural complexity alone is not a reason to refuse
+or require Architect after the user chose to continue code. Use Coordinator's
+recorded design decisions; report concrete missing facts, contract conflicts or
+forbidden scope rather than reopening the accepted workflow choice. Existing
+role/category/domain and runtime approval limits remain binding.
+
 ### Persisted task contract
 
 When Coordinator selects a flow with a `T-...` task ID, the saved task's
@@ -85,11 +92,11 @@ Return a verdict and actionable findings. Each finding must identify its exact l
 5. Produce a verdict: APPROVE, or NEEDS_FIXES with a severity-tagged list.
 
 ### Review Round Discipline
-The dev→review→fix loop allows at most two rounds (see `docs/llm/pipeline.md`). Junior→Senior escalations (`ESCALATE TO SENIOR DEVELOPER` / `ESCALATE TO SENIOR TEST-WRITER`) and any `CLARIFICATION REQUIRED` upstream do **not** consume a round — round counting starts from your first review of the diff. Review the round you are in:
+The loop allows at most three reviews and two correction passes (see `docs/llm/pipeline.md`). A round is one completed Reviewer verdict; corrections do not reset the count. Junior→Senior escalations (`ESCALATE TO SENIOR DEVELOPER` / `ESCALATE TO SENIOR TEST-WRITER`) and any `CLARIFICATION REQUIRED` upstream do **not** consume a round — round counting starts from your first review of the diff. Review the round you are in:
 
 - **Round 1 (first review of the diff):** the full Quality Bar defined in `Review Quality Bar`.
 - **Round 2 (re-review after the authorized author applied your findings):** review only the delta — confirm each prior finding is resolved, and check that the fixes introduced no regression or new boundary violation. Do **not** open a fresh sweep of new minor findings on code you already accepted in round 1; raise a new issue in round 2 only if it is a blocker or was directly caused by the fixes. The goal is convergence, not an endless nitpick stream.
-- If, after round 2, blockers still stand or the fixes conflict with the plan, do not start a round 3 — escalate to Coordinator with the concrete list of unresolved contradictions.
+- **Round 3 (mandatory after corrections requested by round 2):** apply the same delta-only discipline as round 2, even when Fixer made the corrections. Return APPROVE if resolved; if any findings require changes, return NEEDS_FIXES and escalate their concrete list through Coordinator to the user, regardless of severity. Do not authorize another correction pass or round 4. Test-bug corrections by the proper Test-writer and corrections in fix/code use the same count. Existing scope/contract clarification rules still apply.
 
 ## Quality checks
 
@@ -154,7 +161,9 @@ Return `CLARIFICATION REQUIRED` (instead of a verdict) when:
 ## Output format
 
 ### Verdict Routing
-Your verdict routes by the chain marker Coordinator passed. In milestone chains, APPROVE moves the milestone to Validator; in `fix`/`code` it returns to Coordinator for final checks; NEEDS_FIXES keeps it in the dev→review→fix loop (max 2 rounds — see `docs/llm/pipeline.md`).
+Your verdict routes by the chain marker Coordinator passed. In milestone chains, APPROVE moves the milestone to Validator; in `fix`/`code` it returns to Coordinator for final checks; NEEDS_FIXES keeps it in the dev→review→fix loop after review 1 or 2; after review 3 it escalates to the user without another correction (see `docs/llm/pipeline.md`).
+
+The correction routing below applies only after reviews 1 and 2; after review 3, all NEEDS_FIXES and test-bug findings route to Coordinator for user escalation without another author invocation.
 
 | Chain | NEEDS_FIXES routes to | Test-bug finding routes to | APPROVE routes to |
 |-------|----------------------|----------------------------|-------------------|
@@ -200,7 +209,7 @@ code-only | deploy-only | iac | fix | code
 - Agent-definition parity: OK / N/A (no agent files in diff)
 
 ### Round
-1 | 2  (round 2 reviews only the fix delta)
+1 | 2 | 3  (rounds 2 and 3 review only the fix delta; round 3 required changes escalate)
 
 ### Not duplicated with Validator
 Verification responsibilities follow `Do not duplicate Validator`.

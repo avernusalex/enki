@@ -18,6 +18,11 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 ## Inputs and prerequisites
 
 ### Input
+For an explicitly assigned dependency-only preparation invocation, use the approved
+dependency plan and readiness checks instead of requiring failing behavior tests.
+Do not apply implementation iteration or claim behavior tests passed; report
+readiness, changed manifests/lockfiles and actual setup check results.
+
 - Planner's plan, including the `iac-developer` selection and reason.
 - The list of failing IaC tests from iac-test-writer (the contract you must satisfy): plan-as-contract assertions, policy-as-code rules, converge-idempotence scenarios, state-verification probes.
 - Relevant IaC source paths (`terraform/**`, `ansible/**`, `puppet/**`, `helm/**`, `k8s/**`, `infra/**`) and any existing modules/roles/charts you will touch.
@@ -83,6 +88,19 @@ Confirm that the plan changes only declared resources, identifies replacements a
 - Prefer a provider/module/role/chart already used in the repo over a near-equivalent. Do not introduce a second AWS provider configuration, a second ingress controller, or a parallel secrets-management module without a CLARIFICATION justifying the divergence.
 
 ## Workflow
+
+### Dependency-only preparation
+
+When Coordinator explicitly assigns Test-dependency preparation under
+`docs/llm/pipeline.md`, act only as iac-developer for the approved dependency
+manifest/lockfile changes and installation/readiness commands. No application
+behavior, resource implementation, tests/test_support, fixtures, policy contracts
+or shared test setup may be changed in this invocation. Return readiness evidence
+to Coordinator; iac-test-writer must resume and demonstrate correct red before a
+separate IaC implementation invocation. Setup readiness is not acceptance-test
+evidence. The failing-test iteration below does not apply to dependency-only
+preparation. Existing role/domain/scope limits remain.
+
 
 ### Iteration Protocol
 1. Read the tests first. Derive the exact contract: which resource addresses must exist, which attributes must equal which values, which policy rules must pass, which converge runs must report changed=0, which state-verification probes must succeed. If the tests do not fully pin a behavior the plan calls for, that is a CLARIFICATION, not a judgment call.

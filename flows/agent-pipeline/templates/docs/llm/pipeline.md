@@ -54,7 +54,8 @@ Validator, and does not create a milestone file.
    optional Test-writer level with reasons under level-selection.md. Do not
    require routine plan approval when the authorized fix is clear.
 3. If existing checks reproduce the defect and cover the expected correction,
-   reuse them and record why Test-writer is omitted. Otherwise Test-writer writes
+   reuse them and record why Test-writer is omitted. Apply Test-dependency
+   preparation when needed. Otherwise Test-writer writes
    missing regression coverage before Developer, and Coordinator verifies it
    fails for the intended defect. For non-executable text/documentation changes,
    record an appropriate direct check rather than creating artificial tests.
@@ -68,8 +69,9 @@ Validator, and does not create a milestone file.
    Pass execution marker `fix`; APPROVE returns to Coordinator. Findings return
    to the author allowed to fix that category (Developer, Test-writer or
    Coordinator/Auditor), then re-review. No separate Fixer is required. Keep the
-   existing maximum of two review rounds; unresolved findings then require the
-   user's decision. Junior escalation does not consume a round.
+   Reviewer-loop limit: up to three reviews with at most two correction passes;
+   round 3 findings requiring changes escalate to the user without another fix.
+   Junior escalation does not consume a round.
 6. Coordinator runs the planned relevant tests/lint/type checks or direct checks,
    as appropriate to the change, and reports actual results. Approval alone does
    not complete the fix. Resolve failed checks with the owning role and re-review
@@ -106,7 +108,7 @@ status and current parent constraints, and use only this task's acceptance scope
 2. Use the normal task lifecycle: validate before starting; transition todo/blocked
    to in_progress with flow code and the active run ID before delegated work.
    All task/report control writes occur outside snapshot/audit windows.
-3. Test-writer writes missing coverage for new/changed requirements before source
+3. Apply Test-dependency preparation when needed. Test-writer writes missing coverage for new/changed requirements before source
    implementation; Coordinator verifies it fails for the intended missing behavior.
    Reuse sufficient existing checks only with a recorded reason. Relevant normative
    documentation accompanies the behavior change under its authorized author.
@@ -116,7 +118,8 @@ status and current parent constraints, and use only this task's acceptance scope
    refactoring to senior Developer: Developer-Junior retains its no-refactor rule.
 5. Independent Reviewer receives execution marker code and checks the full change
    against task criteria, parent constraints, tests and coverage decisions. Findings
-   return to their authorized author, then re-review (maximum two review rounds).
+   return to their authorized author, then re-review under Reviewer-loop
+   (up to three reviews, at most two correction passes; round 3 required changes escalate).
    No separate Fixer is invoked. APPROVE returns to Coordinator.
 6. Coordinator runs the planned relevant tests/lint/type checks and resolves failed
    checks with the owning author, with re-review for changed implementation. Only
@@ -132,19 +135,97 @@ use the existing snapshot/audit gate for every role, including read-only roles,
 and serialize writers. It is also distinct from the full milestone code-only
 chain below; its roles and grants are unchanged.
 
-If an architectural decision, large/unbounded scope, public contract change,
-migration, IaC or deployment is required, stop before further implementation,
-preserve the delta and propose an appropriate workflow or task split. Await the
-user's choice; never automatically start full/iac or perform runtime operations.
+### Code workflow choice
+
+For a saved application task, an architectural decision, substantial application
+change, public-contract change or migration-source change is a recommendation
+for full, not a categorical refusal of code. Before the affected implementation,
+Coordinator gives a short warning with the concrete reason and trade-off:
+code keeps Coordinator planning, tests, Developer, independent review and final
+checks; full adds Planner and the applicable Architect/Validator stages.
+Offer an actual choice using the host's native choice/input tool when available,
+or a numbered text choice otherwise:
+
+1. Continue `enki code T-001`.
+2. Switch to `enki full T-001`.
+
+Use the actual task ID. Preserve the user's existing code selection as the first
+option; no preselected option or timeout counts as an answer. Await an explicit
+choice and use reporting.md's pause/resume lifecycle while waiting. If the user
+already explicitly chose code despite this same concern, use that authorization
+without asking again. Record the warning and decision in the short plan and
+STATE/run context; preserve it across handoffs and clarification resumes.
+
+- **Continue code:** the user's informed workflow choice takes precedence over
+  the recommendation. Coordinator resolves and records design decisions within
+  the saved contract, checks current evidence, updates the bounded exact-path
+  plan and selects senior executors where required by level-selection.md. Do
+  not invoke Planner/Architect/Validator, insist that Architect is mandatory,
+  refuse solely for architectural complexity, or repeat the same workflow prompt.
+  Missing factual requirements or a concrete unresolved design choice still need
+  a targeted clarification; that is not a demand to switch workflows. Normal
+  tests, independent review, review limits and actual final checks still apply.
+- **Switch to full:** preserve the same task and existing delta. If a code attempt
+  is active, close it as blocked with the factual user-requested switch reason
+  under tasks.md. Seal its code report as interrupted (resuming a paused run first
+  if needed), then start a distinct full report and normal full dispatch for the
+  same task. Never rewrite a run's command or transfer an active attempt across
+  flows; full starts its own matching attempt and reviews preserved changes.
+
+This choice does not expand acceptance criteria, parent constraints, exact paths,
+role category/domain ceilings or runtime approvals. Unbounded requirements must
+first be bounded with the user; actual IaC/deployment operations outside code's
+application grants require their appropriate explicit workflow, not a misleading
+code/full choice. Authoring application migration files does not authorize running
+migrations. A materially new concern may need a new warning, but the accepted
+architectural reason alone is not new. Never switch workflows automatically.
+
+### Test-dependency preparation
+
+Before verifying red tests in `code-only`, `mixed`, `fix`, `code` or `iac`,
+Coordinator checks that the required test runner, dependencies and setup exist.
+Reuse installed tools first. A planned missing dependency, or a concrete named
+request from Test-writer, triggers a separate preparation invocation; it does
+not authorize implementing the behavior under test early.
+
+1. Coordinator verifies the dependency, version, purpose and existing project
+   conventions, then records approved exact manifest/lockfile paths, category/domain,
+   installation/setup commands, external cache paths and readiness checks. Unknown
+   dependency facts or unapproved scope require clarification; a fully specified
+   request is routed without routine user approval. Preserve level-selection rules.
+2. Application test dependencies go to **senior Developer** in a dependency-only
+   invocation (`manifests_build/application`); IaC test framework/policy bundle/provider
+   dependencies go to **iac-developer** within existing `manifests_build/iac` grants.
+   No application behavior, resource implementation, tests/test_support, fixtures,
+   policies or shared test setup may be written in this invocation. If setup requires
+   those files, route them separately to the authorized Test-writer; never reclassify
+   them as dependencies. Junior roles do not gain manifest or dependency rights.
+3. Apply the usual frozen plan, snapshot/audit and report events to each invocation,
+   serialize writers, and include preparation changes in independent review before
+   completion. Verify install/import/tool readiness using the documented commands;
+   missing dependencies, broken setup or missing disposable configuration are not
+   valid red. A preparation failure stops implementation and preserves the delta.
+4. When new or changed coverage is required, Test-writer resumes the same task
+   after readiness, completes all assigned tests and demonstrates correct red
+   before Developer/iac-developer implements behavior/resources. When fix/code
+   explicitly reuses sufficient existing coverage with a recorded reason, return
+   instead to that workflow's planned baseline checks and authorized implementation;
+   a behavior-preserving code refactor may use passing baseline tests without
+   inventing red or invoking Test-writer. Setup verification is not an acceptance-test
+   result and never substitutes for required red or baseline evidence. If another
+   dependency is discovered, repeat only the necessary preparation/readiness checks.
+   Existing junior escalation contracts and centralized eligibility remain in force.
 
 ### code-only
 
 ```
-Planner (opus)
+Planner (sonnet)
    ↓ план
 Coordinator: сохраняет ## Plan в файл майлстоуна; для task selector — в chat/run context с указателем в STATE.md
    ↓
 [Architect (opus)] — только если Planner вернул эскалацию
+   ↓
+[Test-dependency preparation] — если нужны отсутствующие одобренные зависимости; без реализации поведения.
    ↓
 Test-writer (senior, sonnet) или Test-writer-Junior (haiku) — красные тесты. Уровень берётся из поля `### Test-writer level` в плане Planner'а. По умолчанию — senior.
    ↓
@@ -159,7 +240,7 @@ Senior Developer может запросить EXTENDED SCOPE в том же м�
    ↓
 Reviewer (opus) — approve или список фиксов
    ↓
-[Fixer (sonnet)] — применяет фиксы из списка Reviewer'а. Раундов dev→review→fix не больше 2. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на Test-writer'а, а не на Fixer'а.
+[Fixer (sonnet)] — применяет фиксы из списка Reviewer'а. Не больше двух проходов исправлений с обязательным ревью после каждого; findings третьего ревью требуют эскалации. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на Test-writer'а, а не на Fixer'а.
    ↓
 Validator (haiku) — финальный прогон переданных Coordinator'ом команд (tests + lint + typecheck, опц. runtime/health)
    ↓
@@ -169,7 +250,7 @@ Coordinator: итог пользователю
 ### deploy-only
 
 ```
-Planner (opus)
+Planner (sonnet)
    ↓ план
 [Architect (opus)] — только при эскалации
    ↓
@@ -177,7 +258,7 @@ DevOps (sonnet) — изменения в deploy-артефактах согла
    ↓
 Coordinator: boundary_guard audit по baseline DevOps; exact paths и category/domain должны также быть разрешены ops rules
    ↓
-Reviewer (opus) — approve или список фиксов по deploy diff (манифесты/CI/IaC-обвязка вне `iac` чейна). Reviewer-loop тот же: не больше 2 раундов.
+Reviewer (opus) — approve или список фиксов по deploy diff (манифесты/CI/IaC-обвязка вне `iac` чейна). Reviewer-loop тот же: до трёх ревью и не больше двух проходов исправлений; findings третьего ревью требуют эскалации.
    ↓
 [Fixer (sonnet)] — фиксы из списка Reviewer'а. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения.
    ↓
@@ -189,11 +270,13 @@ Coordinator: итог пользователю
 ### iac
 
 ```
-Planner (opus)
+Planner (sonnet)
    ↓ план (включает поле `### Pipeline type: iac` и IaC-stack из ops/iac.md)
 Coordinator: сохраняет ## Plan в файл майлстоуна; для task selector — в chat/run context с указателем в STATE.md
    ↓
 [Architect (opus)] — только при эскалации (blast-radius ≥ R3, мульти-провайдер, изменение state backend)
+   ↓
+[Test-dependency preparation] — iac-developer устанавливает одобренные зависимости в отдельной invocation, без реализации ресурсов.
    ↓
 iac-test-writer (sonnet) — красные IaC-тесты: plan-as-contract, policy-as-code, converge-idempotence, state-verification. Пишет только в project-declared tests/iac и test_support/iac, включая policy-as-code contracts. Junior-уровня для IaC не существует.
    ↓
@@ -205,7 +288,7 @@ Coordinator: запускает IaC-тесты и boundary_guard audit по base
    ↓
 Reviewer (opus) — approve или список фиксов (особое внимание: пиннинг, blast radius, secret references, state backend, idempotence evidence)
    ↓
-[Fixer (sonnet)] — применяет фиксы. Раундов dev→review→fix не больше 2. Fixer никогда не трогает tests/test_support или policy-as-code contracts: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на iac-test-writer'а.
+[Fixer (sonnet)] — применяет фиксы. Не больше двух проходов исправлений с обязательным ревью после каждого; findings третьего ревью требуют эскалации. Fixer никогда не трогает tests/test_support или policy-as-code contracts: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на iac-test-writer'а.
    ↓
 Coordinator до запуска Validator подготавливает candidate-artifact (terraform plan-file / helm template / kubectl diff / pulumi preview / CloudFormation change-set) из reviewed source и фиксирует path + hash + git ref и целевую среду. Файлы артефакта и scratch находятся вне checkout и раздельно; подготовка не меняет исходники или реальные ресурсы. Если получение артефакта меняет состояние реального провайдера (например, создание CloudFormation change set без execution), это отдельная операция DevOps по документированной команде, цели и действующим risk approvals; она не разрешает apply. При отсутствии этих условий — CLARIFICATION REQUIRED до подготовки.
 
@@ -221,6 +304,16 @@ Coordinator: итог пользователю
 `code-only до Validator → DevOps → финальный Validator`. Финальный Validator проверяет, что задеплоено и поды живы.
 
 ---
+
+## Compute-profile preflight
+
+Before each invocation follow model-selection.md: resolve the selected mode and
+actual pipeline, choose the role/level, resolve the profile and runtime model/effort,
+then apply supported native settings. Preserve explicit mode across code→full
+switches; omitted/default mode uses the newly selected pipeline defaults.
+Requested selection lives in invocation context and summaries, not boundary_guard
+JSON. Never alter shared role files per run or broaden grants from a mode.
+Unknown/disabled modes or missing profile references stop without fallback.
 
 ## Обязательный gate каждой invocation
 
@@ -297,16 +390,16 @@ Coordinator:
 ### Glossary
 
 - **Attempt** — одна попытка одной роли выполнить задачу (один прогон Developer'а, один прогон Reviewer'а, один прогон Fixer'а, и т.д.).
-- **Round** — полный цикл Developer/Fixer → Reviewer → (опц. Fixer). Лимит — 2 раунда на майлстоун (в `code-only`, `deploy-only`, `iac`, `mixed` чейнах) или локальную задачу `fix`/`code`.
+- **Round** — один завершённый запуск Reviewer с verdict. Лимит — три ревью и два прохода исправлений на майлстоун (в `code-only`, `deploy-only`, `iac`, `mixed` чейнах) или локальную задачу `fix`/`code`. Каждый проход исправлений обязательно проверяется следующим ревью; изменение имени автора не сбрасывает счётчик.
 - **Escalation** — возврат агентом блока `CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`, `ESCALATE TO ARCHITECT`, или (для Senior Developer) `EXTENDED SCOPE: <files> — <reason>`.
 
 ### Раунды
 
-- Раунд 1: Developer → Reviewer → (Fixer)
-- Раунд 2: повторный Reviewer → (Fixer)
-- Раунд 3: эскалация пользователю с конкретным списком противоречий
+- Раунд 1: Reviewer проверяет полный diff. APPROVE завершает loop; NEEDS_FIXES направляется уполномоченному автору для первого прохода исправлений.
+- Раунд 2: Reviewer проверяет исправления. APPROVE завершает loop; NEEDS_FIXES допускает второй проход исправлений. После него обязательно третье ревью, включая случай, когда автор — Fixer.
+- Раунд 3: Reviewer проверяет второй проход исправлений. APPROVE завершает loop; любые findings, требующие правок, независимо от severity — эскалация пользователю через Coordinator. Автоматического третьего исправления или четвёртого ревью нет.
 
-Цель — не зацикливаться. Несхождение за 2 круга = проблема в spec/плане, не в исполнении.
+Повторные ревью проверяют устранение findings, регрессии и границы изменения; не начинают новый поиск minor-замечаний в ранее принятом коде. Правки тестов идут Test-writer/iac-test-writer, остальные — разрешённому автору; это тот же счётчик. Не продвигать изменённый diff без APPROVE. Паузы clarification не сбрасывают текущий номер ревью.
 
 ### Что НЕ тратит раунд
 
@@ -318,34 +411,36 @@ Coordinator:
 
 ### Что тратит раунд
 
-- Reviewer вернул findings → Fixer применил → повторный Reviewer. Это один полный раунд.
-- Reviewer вернул findings, помеченные как test-bug → Coordinator ре-роутит на Test-writer'а (а не Fixer'а) → повторный Reviewer. Это один полный раунд.
+- Каждый завершённый Reviewer с APPROVE или NEEDS_FIXES тратит одно ревью, включая проверку после Fixer и после исправления test-bug автором Test-writer/iac-test-writer.
+- Исправление само по себе не тратит ревью: оно требует следующего. После второго ревью разрешён последний проход исправлений, после третьего — только APPROVE или эскалация.
 
 ---
 
 ## Модели
 
-В 0.1.16 модели и уровни reasoning фиксированы для каждой роли. Planner
-выбирает только junior/senior; динамический выбор model/effort отложен до
-следующего релиза. Обозначения opus/sonnet/haiku в схемах выше — семейства,
-точные версии и effort заданы в таблице и конфигурациях ролей.
+Таблица ниже — native default baseline для пропущенного mode или mode default.
+Compute-профили и включённые mode задаются в model-profiles.toml, modes.toml и
+pipeline-profiles.toml; выбор и применение — по model-selection.md. Planner
+выбирает junior/senior независимо от mode, Coordinator разрешает compute-профиль
+перед каждой invocation. Mode не меняет роли, grants или проверки. Обозначения
+opus/sonnet/haiku в схемах выше — семейства для default, не override выбранного mode.
 
 | Агент | Claude Code (`model` + `effort`) | OpenCode (`model` + `effort`) | Codex CLI (`model` + `model_reasoning_effort`) |
 |-------|--------------------------------|------------------------------|-----------------------------------------------|
-| Coordinator | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.1-sol` + `high` |
-| Planner | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.1-sol` + `high` |
+| Coordinator | `claude-sonnet-5-5` + `high` | `anthropic/claude-sonnet-5-5` + `high` | `gpt-6.1-sol` + `high` |
+| Planner | `claude-sonnet-5-5` + `high` | `anthropic/claude-sonnet-5-5` + `high` | `gpt-6.1-sol` + `high` |
 | Architect | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6-astra` + `high` |
-| Test-writer (senior) | `claude-sonnet-5-5` + `high` | `anthropic/claude-sonnet-5-5` + `high` | `gpt-6.1-sol` + `high` |
-| Test-writer-Junior | `claude-haiku-5-5` + `medium` | `anthropic/claude-haiku-5-5` + `medium` | `gpt-6-luna` + `high` |
+| Test-writer (senior) | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
+| Test-writer-Junior | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
 | Developer (senior) | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
-| Developer-Junior | `claude-haiku-5-5` + `medium` | `anthropic/claude-haiku-5-5` + `medium` | `gpt-6-luna` + `high` |
-| iac-test-writer | `claude-sonnet-5-5` + `high` | `anthropic/claude-sonnet-5-5` + `high` | `gpt-6.1-sol` + `high` |
+| Developer-Junior | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
+| iac-test-writer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
 | iac-developer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
 | Reviewer | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.1-sol` + `high` |
 | Fixer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6-luna` + `high` |
 | DevOps | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
 | Auditor | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.1-sol` + `medium` |
-| Validator | `claude-haiku-5-5` + `medium` | `anthropic/claude-haiku-5-5` + `medium` | `gpt-6-luna` + `high` |
+| Validator | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
 
 Coordinator — основной чат, а не установленный subagent: его строка задаёт
 рекомендуемые стартовые настройки. Файлы ролей не переключают модель и effort
@@ -354,9 +449,15 @@ Coordinator — основной чат, а не установленный suba
 Astra используется для архитектурных решений; Sol — для планирования,
 реализации, аудита и ревью; Luna — для узких задач с явным контрактом.
 У Claude роли распределены между Opus, Sonnet и Haiku с закреплёнными ID 5.5.
-Effort задан явно: high для архитектуры, планирования, ревью и авторов тестов;
-medium для остальных Claude-ролей. Уровни разных моделей не эквивалентны.
-Fable и альтернативные профили в этот релиз не включены.
+Effort задан по роли в таблице default/balanced и TOML-каталогах остальных
+режимов. Уровни разных моделей не эквивалентны.
+Fable в начальные каталоги не включён. Альтернативные compute-профили efficient,
+balanced, quality и max описаны в TOML-каталогах. В Codex mode max использует
+ролевую матрицу: Astra max для Architect/Reviewer, Astra high для Planner/Auditor,
+Sol с reasoning по назначению для остальных ролей. В Claude/OpenCode mode max
+использует Opus max для Architect/Reviewer, Opus high для Planner, основных
+авторов и Auditor; Sonnet xhigh для Coordinator/Fixer, Sonnet high для junior и
+Sonnet medium для Validator. Native metadata остаётся default/balanced baseline.
 
 OpenCode использует провайдер `anthropic`: поля `effort` и
 `thinking: { type: adaptive }` в YAML frontmatter передаются как model options.

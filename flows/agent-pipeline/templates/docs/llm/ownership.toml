@@ -49,8 +49,8 @@ include = ["tests/iac/**/fixtures/**", "tests/iac/**/testdata/**", "tests/iac/he
 [[rules]]
 category = "documentation"
 include = ["**/docs/**", "**/README*", "**/CHANGELOG*", "**/LICENSE*"]
-exclude = ["docs/llm/ownership.toml", "docs/llm/boundaries.md", "docs/llm/pipeline.md", "docs/llm/agents.md", "docs/llm/commands.md", "docs/llm/files.md"]
+exclude = ["docs/llm/ownership.toml", "docs/llm/boundaries.md", "docs/llm/pipeline.md", "docs/llm/agents.md", "docs/llm/commands.md", "docs/llm/files.md", "docs/llm/model-selection.md", "docs/llm/model-profiles.toml", "docs/llm/modes.toml", "docs/llm/pipeline-profiles.toml"]
 
 [[rules]]
 category = "agent_configuration"
-include = ["AGENTS.md", "CLAUDE.md", ".claude/**", ".opencode/**", ".codex/**", ".enki/**", "docs/llm/ownership.toml", "docs/llm/boundaries.md", "docs/llm/pipeline.md", "docs/llm/agents.md", "docs/llm/commands.md", "docs/llm/files.md"]
+include = ["AGENTS.md", "CLAUDE.md", ".claude/**", ".opencode/**", ".codex/**", ".enki/**", "docs/llm/ownership.toml", "docs/llm/boundaries.md", "docs/llm/pipeline.md", "docs/llm/agents.md", "docs/llm/commands.md", "docs/llm/files.md", "docs/llm/model-selection.md", "docs/llm/model-profiles.toml", "docs/llm/modes.toml", "docs/llm/pipeline-profiles.toml"]

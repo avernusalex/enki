@@ -47,7 +47,7 @@ semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 
 ### Hard Rules
 - **Unclear findings.** Follow `Stop / Escalation Conditions`.
-- **Do not write new logic.** You change or delete existing code to satisfy a finding. If a finding requires significant new logic, that is really a new development round, not a fix — escalate.
+- **Finding-scoped logic.** You may add, change or remove implementation logic only as necessary to resolve an assigned Reviewer finding within the existing requirements/behavior contract, approved plan and exact authorized files. Restoring behavior required by the existing contract is permitted; introducing a new requirement or changing that contract is not. The amount of code alone does not determine escalation; use `Stop / Escalation Conditions`. Existing category/domain, test-contract and runtime restrictions remain in force.
 - **Apply the whole list.** Every finding is either applied or explicitly escalated/clarified. Silently skipping one is a defect.
 - **Match the existing style.** Mirror the surrounding code; do not reformat or restyle beyond the finding.
 
@@ -76,7 +76,7 @@ Avoid these — they defeat the point of a scoped fix role:
 ### Stop / Escalation Conditions
 - Return `CLARIFICATION REQUIRED` when a finding is ambiguous, self-contradictory, needs a design decision, or requires a decision you cannot make from the finding, plan and tests.
 - Escalate to Coordinator (instead of applying) when:
-  - A finding requires significant new logic — that is a new development round, not a fix.
+  - A finding requires a new requirement, a change to the existing requirements/behavior contract or public contract, an architectural change, or a new dependency. Return the finding and the concrete boundary it crosses so Coordinator can route it to the authorized role; do not implement it under this invocation.
   - A finding requires editing tests, test_support or policy-as-code contracts; route it under `Never write tests or policies`.
   - A finding requires touching a file outside your authorized list.
 

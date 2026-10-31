@@ -2,7 +2,7 @@
 description: "Executes Coordinator-dispatched junior application_source tasks in exact approved files. Never edits tests, test_support, manifests or dependencies; escalates concrete scope/contract blockers or a failed first attempt without reclassifying complexity."
 mode: subagent
 model: anthropic/claude-haiku-5-5
-effort: medium
+effort: high
 thinking:
   type: adaptive
 permission:

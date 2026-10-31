@@ -3,7 +3,7 @@ name: validator
 description: "Runs Coordinator-provided checks and reports exact exit codes. Verifies only; never changes project files or the test contract."
 tools: Read, Bash, Grep, Glob
 model: claude-haiku-5-5
-effort: medium
+effort: high
 ---
 
 ## Purpose

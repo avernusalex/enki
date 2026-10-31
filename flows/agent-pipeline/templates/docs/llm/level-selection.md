@@ -3,7 +3,9 @@
 This Enki-managed file is the authoritative junior/senior assignment policy.
 Planner evaluates eligibility in milestone chains; Coordinator evaluates it
 directly for `fix`/`code` and validates and dispatches the plan.
-Executors do not select their own model tier or repeat the eligibility checklist.
+Executors do not select their own compute profile or repeat the eligibility checklist.
+Coordinator resolves mode/model/effort separately under model-selection.md; a mode
+never selects junior instead of senior or changes either level's restrictions.
 Role write permissions remain defined by `boundaries.md` and project ownership.
 
 ## Responsibilities

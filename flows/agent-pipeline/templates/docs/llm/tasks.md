@@ -9,10 +9,10 @@ updates. Do not place example task records in the installed store.
 ## Chat commands
 
 ```text
-enki task create <description>
-enki task create milestone <selector> <description>
-enki task list [all] [milestone <selector>]
-enki task delete T-001
+enki task [mode <name>] create <description>
+enki task [mode <name>] create milestone <selector> <description>
+enki task [mode <name>] list [all] [milestone <selector>]
+enki task [mode <name>] delete T-001
 ```
 
 Coordinator extracts the stated title, description and observable acceptance
@@ -23,7 +23,9 @@ for management. List displays ID, title, status and optional parent, sorted by
 numeric ID; all includes deleted. Delete retains the full record/history and
 is idempotent. It does not undo implementation. Deleting an active in_progress
 task is rejected; first resolve the active attempt through its existing workflow.
-No mode preset is accepted for task management.
+Task management accepts the common mode syntax before the subcommand. Only the
+Coordinator session profile applies; do not invent subagent invocations or claim
+that a parsed mode changed the main chat model. See model-selection.md.
 
 ## Storage and identity
 
@@ -65,9 +67,14 @@ do not replace the parent's plan.
 
 Full/plan/iac retain Planner; fix/code use Coordinator's short plan. A bounded small
 feature in a saved task may use fix, with tests first where needed and independent
-review. Ordinary free-text fix remains correction-only. Public-contract,
-architectural, migration, IaC, deployment or unbounded work requires the appropriate
-user-selected flow or splitting. Never promote automatically or broaden grants.
+review. Ordinary free-text fix remains correction-only. Existing suitability
+rules for other flows remain unchanged. Architectural/public-contract/migration-source
+application work in code follows
+pipeline.md's warning and explicit Continue code / Switch to full choice; the
+user's informed choice to retain code takes precedence over that recommendation.
+Unbounded criteria still need a bounded contract; actual IaC/deployment/runtime
+work requires the appropriate role/domain and approvals. Never promote automatically
+or broaden grants.
 
 Plan leaves execution status unchanged, including done tasks; deleted tasks cannot
 be planned. Done/deleted tasks cannot execute again or reopen in this version.
@@ -131,6 +138,10 @@ remain unchanged. Done/deleted tasks cannot execute or reopen.
 
 The workflow is Coordinator short plan, optional missing/changed-coverage tests,
 Developer, independent Reviewer and Coordinator checks. It does not dispatch
-Planner/Architect/separate Fixer/Validator. Architecture, unbounded/public-contract,
-migration, IaC or deployment scope needs the user's choice of another workflow or
-a split. There is no automatic promotion. See pipeline.md for the full gate.
+Planner/Architect/separate Fixer/Validator. Architectural/public-contract or
+migration-source application concerns trigger pipeline.md's Code workflow choice:
+warn, offer Continue code / Switch to full, then honor the informed selection.
+Keep that choice in the short plan and STATE/run context without inventing task
+schema fields or history events. Actual forbidden domains, runtime approvals and
+unknown/unbounded requirements remain separate constraints. There is no automatic
+promotion. See pipeline.md for the full gate.

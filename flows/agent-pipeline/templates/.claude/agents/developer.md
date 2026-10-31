@@ -15,6 +15,11 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 ## Inputs and prerequisites
 
 ### Input
+For an explicitly assigned dependency-only preparation invocation, use the approved
+dependency plan and readiness checks instead of requiring failing behavior tests.
+Do not apply implementation iteration or claim behavior tests passed; report
+readiness, changed manifests/lockfiles and actual setup check results.
+
 - The approved plan, including the `Developer level` marker (`senior`) and reason.
 - The list of failing tests (the contract you must satisfy); in `fix`/`code` these may be existing sufficient tests.
 - Relevant application_source paths and any existing modules you will touch.
@@ -29,6 +34,13 @@ contradictory behavior rather than inventing acceptance criteria. Coordinator
 selects and validates levels under level-selection.md. All role/category/domain,
 exact-path, junior and escalation restrictions still apply. Guard phase remains
 `code-only`; `fix`/`code` are execution markers only. `code` requires a saved task contract.
+
+For code, honor Coordinator's recorded user choice under pipeline.md's
+`Code workflow choice`. Architectural complexity alone is not a reason to refuse
+or require Architect after the user chose to continue code. Use Coordinator's
+recorded design decisions; report concrete missing facts, contract conflicts or
+forbidden scope rather than reopening the accepted workflow choice. Existing
+role/category/domain and runtime approval limits remain binding.
 
 ### Persisted task contract
 
@@ -82,6 +94,22 @@ Follow the repository's existing naming, module boundaries and error-handling pa
 - Prefer a dependency already used in the repo over a near-equivalent. Do not introduce a second HTTP client, JSON validator, or test framework without a CLARIFICATION justifying the divergence.
 
 ## Workflow
+
+### Dependency-only preparation
+
+When Coordinator explicitly assigns Test-dependency preparation under
+`docs/llm/pipeline.md`, act only as senior Developer for the approved dependency
+manifest/lockfile changes and installation/readiness commands. No application
+behavior, resource implementation, tests/test_support, fixtures, policy contracts
+or shared test setup may be changed in this invocation. Return readiness evidence
+to Coordinator. When new/changed coverage is required, Test-writer resumes and
+must demonstrate correct red before a separate implementation invocation. For an
+approved fix/code reuse of sufficient existing coverage, return to its planned
+baseline checks instead; do not invent red or force Test-writer for a covered
+behavior-preserving refactor. Setup readiness is not acceptance-test evidence.
+The failing-test iteration below does not apply to dependency-only preparation.
+Existing role/domain/scope limits remain.
+
 
 ### Code refactoring with existing passing tests
 

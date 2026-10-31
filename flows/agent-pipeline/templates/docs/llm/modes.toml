@@ -1,0 +1,88 @@
+# Enki-managed mode registry. Toggle enabled only after completing all mappings.
+# Omitted mode -> default -> balanced; default is not a separate mode entry.
+schema_version = 1
+
+[modes.efficient]
+enabled = true
+description = "Cost-conscious profiles; preserve all role and workflow requirements."
+
+[modes.efficient.profiles]
+coordinator = "efficient"
+architect = "efficient"
+auditor = "efficient"
+developer = "efficient"
+developer-junior = "efficient"
+devops = "efficient"
+fixer = "efficient"
+iac-developer = "efficient"
+iac-test-writer = "efficient"
+planner = "efficient"
+reviewer = "efficient"
+test-writer = "efficient"
+test-writer-junior = "efficient"
+validator = "efficient"
+
+[modes.balanced]
+enabled = true
+description = "Current working balance of model capability and reasoning."
+
+[modes.balanced.profiles]
+coordinator = "balanced"
+architect = "balanced"
+auditor = "balanced"
+developer = "balanced"
+developer-junior = "balanced"
+devops = "balanced"
+fixer = "balanced"
+iac-developer = "balanced"
+iac-test-writer = "balanced"
+planner = "balanced"
+reviewer = "balanced"
+test-writer = "balanced"
+test-writer-junior = "balanced"
+validator = "balanced"
+
+[modes.quality]
+enabled = true
+description = "Prioritize analysis quality with stronger reasoning profiles."
+
+[modes.quality.profiles]
+coordinator = "quality"
+architect = "quality"
+auditor = "quality"
+developer = "quality"
+developer-junior = "quality"
+devops = "quality"
+fixer = "quality"
+iac-developer = "quality"
+iac-test-writer = "quality"
+planner = "quality"
+reviewer = "quality"
+test-writer = "quality"
+test-writer-junior = "quality"
+validator = "quality"
+
+[modes.max]
+enabled = true
+description = "Maximum justified compute for each role; prioritize depth over cost and latency."
+
+[modes.max.profiles]
+coordinator = "max"
+architect = "max"
+auditor = "max"
+developer = "max"
+developer-junior = "max"
+devops = "max"
+fixer = "max"
+iac-developer = "max"
+iac-test-writer = "max"
+planner = "max"
+reviewer = "max"
+test-writer = "max"
+test-writer-junior = "max"
+validator = "max"
+
+[modes.fast]
+enabled = false
+description = "Reserved until latency-oriented profiles are configured and evaluated."
+profiles = {}

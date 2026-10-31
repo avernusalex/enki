@@ -212,8 +212,8 @@ The Reviewer-loop glossary lives in `docs/llm/pipeline.md`. Quick reference:
 
 | Event | Consumes a round? |
 |-------|-------------------|
-| Reviewer findings → Fixer → re-Reviewer | yes (one round) |
-| Reviewer findings marked test-bug → Test-writer fix → re-Reviewer | yes (one round) |
+| Each completed Reviewer verdict (APPROVE or NEEDS_FIXES), including a re-review after Fixer or test-bug correction | yes (one review) |
+| Authorized correction pass after review 1 or 2 | no; the next review is mandatory |
 | `ESCALATE TO SENIOR DEVELOPER` from Developer-Junior | no |
 | `ESCALATE TO SENIOR TEST-WRITER` from Test-writer-Junior | no |
 | `ESCALATE TO ARCHITECT` from Planner | no |
@@ -221,9 +221,23 @@ The Reviewer-loop glossary lives in `docs/llm/pipeline.md`. Quick reference:
 | `EXTENDED SCOPE` from senior Developer (in-module) | no |
 | `IAC VALIDATOR FAIL` (terminal — pipeline stops) | n/a |
 
-The hard limit is 2 rounds per task in `fix`/`code`, and per milestone in `code-only`, `deploy-only`, and
-`mixed` chains. In `iac`, Reviewer-loop bounds apply only up to Validator;
-Validator FAIL is terminal and is not a round.
+The hard limit is three reviews and two correction passes per task in `fix`/`code`,
+and per milestone in `code-only`, `deploy-only`, `iac` and `mixed`. After fixes
+requested by review 2, review 3 is mandatory. Any changes required by review 3
+escalate to the user through Coordinator; no automatic third correction or
+fourth review is allowed. Clarification pauses and author changes do not reset
+the count. In `iac`, these bounds apply only up to Validator; Validator FAIL is
+terminal and is not a review.
+
+## Compute profiles
+
+The registry above identifies logical roles and their permissions. Native adapter
+model/effort metadata is the default baseline, not the only compute profile.
+Coordinator resolves profiles from model-profiles.toml, modes.toml and
+pipeline-profiles.toml under model-selection.md before invocation. Junior/senior
+selection stays independent; a stronger model never broadens a junior role.
+Do not add physical agent variants to the registry merely to represent compute
+profiles. Native host support and actual parameters must be verified separately.
 
 ## Fix dispatch
 
@@ -252,3 +266,8 @@ necessary Test-writer, Developer and independent Reviewer. Reviewer marker code
 routes approval to Coordinator for final checks. No Planner, Architect, separate
 Fixer or Validator is invoked. Guard phase remains code-only and all write grants
 remain unchanged. Corrections route to the permitted author, not a new role.
+For application architectural/public-contract or migration-source concerns,
+Coordinator follows pipeline.md's Code workflow choice: warning and explicit
+Continue code / Switch to full. An informed choice to retain code is binding;
+agents must not require Architect or refuse solely for the accepted workflow
+concern. Concrete missing facts, role boundaries and approvals still apply.

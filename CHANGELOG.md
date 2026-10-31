@@ -3,6 +3,35 @@
 ## 0.1.16 - unreleased
 
 ### Changed
+- Applied role-specific efficient/balanced/quality/max matrices for Claude Code
+  and OpenCode/Anthropic; synchronized native defaults with balanced while
+  preserving every Codex profile and all role prompts/permissions.
+- Replaced universal Codex Astra max assignments with the approved role-specific
+  max matrix: Astra for architecture/review and broad planning/audit, Sol for
+  execution and orchestration at role-appropriate reasoning levels.
+- Calibrated Codex quality profiles by role instead of universal max reasoning;
+  retained Luna high for Validator and balanced/default Test-writer-Junior. Efficient profiles remain unchanged.
+- Refined Codex efficient profiles: Sol low for Planner, Developer and Auditor,
+  Sol medium for Architect and Luna high for senior Test-writer; retained Luna
+  medium for junior authors, Fixer and Validator. Other modes remain unchanged.
+- Set Codex senior and IaC Test-writer balanced/default assignments to Sol medium,
+  with Luna high for Test-writer-Junior and matching native defaults.
+- Set omitted/default mode to balanced for every pipeline, preserving native
+  assignments and applying the same balanced overrides as an explicit mode.
+- Added versioned TOML compute-profile, enabled-mode and pipeline-default
+  catalogs with Coordinator mode resolution and explicit native-host preflight.
+  Enabled efficient/balanced/quality/max, renamed cost-efficient, and retained
+  disabled fast; default assignments and role permissions remain unchanged.
+- Made full-workflow recommendations advisory for saved application code tasks:
+  warn and offer Continue code / Switch to full, honor the informed choice, and
+  preserve role boundaries, task/report identities and verification gates.
+- Allowed finding-scoped implementation logic in Fixer within the existing
+  contract and approved files; replaced subjective size-based escalation with
+  explicit requirement, contract, architecture, dependency and ownership limits.
+- Required review after the second correction pass, with escalation on any
+  changes required by review 3; aligned counters across roles and workflows.
+- Added bounded test-dependency preparation before correct-red verification,
+  preserving author ownership and prohibiting early behavior implementation.
 - Unified IaC version selection: required release or verified compatible newer
   release, with a concrete selected identity and matching test expectations.
 - Aligned Validator expected-result assertions and factual IaC failure reports;

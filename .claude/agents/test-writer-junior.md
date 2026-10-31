@@ -3,7 +3,7 @@ name: test-writer-junior
 description: "Executes assigned junior application-test work in exact approved files. No application_source, test_support, dependencies, doubles, integration or async. Reports concrete contract/scope blockers or a failed first attempt; does not repeat level selection."
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: claude-haiku-5-5
-effort: medium
+effort: high
 ---
 
 ## Purpose

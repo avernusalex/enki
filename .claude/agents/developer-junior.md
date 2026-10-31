@@ -3,7 +3,7 @@ name: developer-junior
 description: "Executes Coordinator-dispatched junior application_source tasks in exact approved files. Never edits tests, test_support, manifests or dependencies; escalates concrete scope/contract blockers or a failed first attempt without reclassifying complexity."
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: claude-haiku-5-5
-effort: medium
+effort: high
 ---
 
 ## Purpose

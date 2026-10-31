@@ -205,3 +205,13 @@ history uses flow code and this report's run ID; matching outcomes and evidence
 follow tasks.md. Keep invalid selection distinct from successful implementation,
 pause for genuine scope/contract decisions and finish task/state updates before
 sealing. The existing event/snapshot schemas and measurement rules are unchanged.
+
+## Compute-profile context
+
+Follow model-selection.md before role dispatch. Preserve requested mode and
+resolved profile/model/effort in the short plan, STATE handoff and existing
+invocation summary. Keep report model/effort fields grounded in actual host or
+telemetry evidence; unconfirmed settings stay unknown. No new event fields,
+commands or epoch schema are introduced by the catalogs. Mode changes do not
+rewrite sealed measurements; keep an explicit mode through a user-selected
+flow switch while starting a separate report for the new command.

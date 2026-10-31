@@ -2,7 +2,7 @@
 name: planner
 description: "Produces a grounded milestone plan with exact paths, semantic categories/domains and role assignments. Selects senior/junior levels without broadening immutable role grants. Reads code and ownership evidence; writes no project files."
 tools: Read, Grep, Glob, Bash, WebFetch
-model: claude-opus-5-5
+model: claude-sonnet-5-5
 effort: high
 ---
 

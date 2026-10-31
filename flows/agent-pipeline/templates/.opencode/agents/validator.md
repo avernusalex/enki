@@ -2,7 +2,7 @@
 description: "Runs Coordinator-provided checks and reports exact exit codes. Verifies only; never changes project files or the test contract."
 mode: subagent
 model: anthropic/claude-haiku-5-5
-effort: medium
+effort: high
 thinking:
   type: adaptive
 permission:

@@ -4,7 +4,7 @@
 name = "test-writer"
 description = "Writes failing application tests and test_support at project-declared paths, including colocated tests. Never changes application_source or dependencies. Senior default for non-trivial tests; verifies new tests fail for the intended reason."
 model = "gpt-6.1-sol"
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 
 developer_instructions = """
 ## Purpose
@@ -76,9 +76,22 @@ Derive expected behavior from acceptance criteria. Assert observable outcomes an
 - **No tests that match the implementation rather than the spec.** You do not see the implementation yet; if you find yourself asking "what would the code do here?", you are writing the wrong test.
 - **No global state.** No mutable shared test data, no relying on test execution order, no shared writeable setup leaking across tests.
 - **No sleep-based synchronization.** Use deterministic waits, events or a controlled clock. No real sleeps or wall-clock assertions; live network only via a recorded/disposable real instance.
-- **No new dependency** added through tests. If a test legitimately needs one, CLARIFY first.
+- **No new dependency** added through tests. Request a legitimate missing dependency through `Dependency readiness`; clarify unknown facts or unapproved scope first.
 
 ## Workflow
+
+### Dependency readiness
+
+Before writing/running tests, check the required test dependencies and setup.
+For a missing dependency, give Coordinator its concrete name, required version,
+purpose and readiness command; use Test-dependency preparation in `docs/llm/pipeline.md`.
+Do not edit manifests/dependencies yourself. If the request is already approved
+and fully specified, Coordinator routes preparation without a new requirements
+clarification; unknown facts or unapproved scope still require `CLARIFICATION REQUIRED`.
+Resume the same task after preparation, complete all assigned criteria and verify
+correct red; a dependency/setup failure is not valid red. This does not replace
+whole-task preflight or permit a partial-completion handoff.
+
 
 ### Test Level Taxonomy
 Choose the right level per acceptance criterion. Use the lowest level that can faithfully encode the contract.

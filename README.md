@@ -264,7 +264,8 @@ For free-text fixes, new features require a workflow change. Selected persisted
 tasks may use the shortened flow for bounded small features. Public contract
 changes, migrations, IaC, deployment or unbounded work always require a proposed workflow change and the user's decision. `fix` preserves
 role permissions, the `code-only` guard phase, junior limits and reporting;
-`mode default` works, other presets remain reserved. This is a chat command,
+compute modes follow the enabled registry in modes.toml, with omitted/default
+preserving pipeline defaults. This is a chat command,
 not a new installer CLI subcommand.
 
 ## Persistent tasks
@@ -296,8 +297,22 @@ runs the planned checks before marking done. Existing sufficient tests can be
 reused with a reason. No Planner, Architect or separate Validator is invoked.
 
 Reports and task history record code; boundary plans retain code-only. Parent
-constraints, junior limits, review and evidence requirements remain. Large or
-architectural/public-contract/migration/IaC/deployment scope requires the user's
-choice of another workflow or splitting. No automatic switch or task/spec creation
-occurs. `mode default` is supported; other presets remain reserved. The existing
+constraints, junior limits, review and evidence requirements remain. Application
+architecture/public-contract/migration-source concerns produce a warning and
+Continue code / Switch full choice; the informed user choice is honored. Unknown
+or unbounded requirements and actual IaC/deployment/runtime permissions remain
+separate constraints. No automatic switch or task/spec creation occurs. Compute
+modes follow modes.toml; omitted/default preserves pipeline defaults. The existing
 full milestone code-only chain retains its own choreography.
+
+## Compute modes
+
+Enki chat flows accept `mode efficient`, `mode balanced`, `mode quality` and
+`mode max` immediately after the command, for example `enki code mode efficient
+T-001` or `enki full mode max T-001`. Omitted mode resolves to default, and
+default selects balanced for every pipeline (equivalent to explicit mode balanced). cost-efficient was renamed to efficient; fast remains disabled.
+
+Three installed TOML catalogs define role profiles, enabled modes and pipeline
+defaults. See `docs/llm/model-selection.md` for native host application, main-chat
+handling and validation. These are chat Coordinator instructions, not new flags
+for the terminal installer; unsupported native settings never silently fall back.

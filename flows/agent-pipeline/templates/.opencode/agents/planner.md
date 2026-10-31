@@ -1,7 +1,7 @@
 ---
 description: "Produces a grounded milestone plan with exact paths, semantic categories/domains and role assignments. Selects senior/junior levels without broadening immutable role grants. Reads code and ownership evidence; writes no project files."
 mode: subagent
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-sonnet-5-5
 effort: high
 thinking:
   type: adaptive

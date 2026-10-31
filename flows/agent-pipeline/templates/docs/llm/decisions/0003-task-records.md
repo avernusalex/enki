@@ -264,3 +264,17 @@ plan/iac behavior, guard phase code-only and role grants remain. Architectural,
 large/public-contract/migration/infra/deploy scope requires the user's workflow
 choice or splitting, never automatic promotion. Updated helpers read both existing
 flow records and code records; task/report histories retain their matching run IDs.
+
+## Code workflow choice amendment — 2026-10-31
+
+For saved application tasks, full is recommended for architectural, substantial,
+public-contract or migration-source concerns. This recommendation is advisory:
+Coordinator warns and offers Continue code / Switch to full, using a native choice
+UI when available. An explicit informed choice to stay in code is honored without
+mandatory Architect dispatch or repeated refusal for that concern. Coordinator
+records design decisions in the short plan and retains tests, independent review
+and final verification. See pipeline.md's Code workflow choice for the normative
+pause/resume and flow-switch lifecycle. No task/report schema or role grants change;
+unbounded/unknown requirements and real infrastructure/runtime approvals remain
+separate constraints. This amendment supersedes the earlier code workflow advice
+where it required selecting another flow solely for these application concerns.

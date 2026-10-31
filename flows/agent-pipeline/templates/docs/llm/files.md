@@ -47,6 +47,10 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/commands.md` | Enki-managed | Chat command grammar for Enki flows. | Authoritative for `enki <flow>` commands. |
 | `docs/llm/tasks.md` | Enki-managed | Task CRUD, records, lifecycle and flow-selected execution. | Authoritative task contract; ADR 0003. |
 | `docs/llm/decisions/0003-task-records.md` | Enki-managed | ADR for persistent tasks and Coordinator-owned lifecycle. | `docs/llm/tasks.md`. |
+| `docs/llm/model-selection.md` | Enki-managed | Compute mode parsing, profile resolution, native application and evidence rules. | Coordinator reads before dispatch. |
+| `docs/llm/model-profiles.toml` | Enki-managed | Per-role/per-runtime model and effort profiles; no role grants. | `model-selection.md`. |
+| `docs/llm/modes.toml` | Enki-managed | Enabled modes and complete role-profile mappings. | `model-selection.md`. |
+| `docs/llm/pipeline-profiles.toml` | Enki-managed | Pipeline defaults and optional pipeline/mode role overrides. | `model-selection.md`. |
 | `docs/llm/STATE.md` | Enki-managed seed | Coordinator handoff state. | Read at Coordinator session bootstrap. |
 | `docs/llm/tech-debt.md` | Enki-managed seed | Long-lived known limitations and deferred work. | Updated when debt is added or closed. |
 | `docs/llm/ownership.toml` | Enki-managed seed | Project-owned semantic category/domain rules; no mandatory source/test layout. | Classification schema and role ceilings: `docs/llm/boundaries.md`. |

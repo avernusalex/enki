@@ -2,7 +2,7 @@
 description: "Executes assigned junior application-test work in exact approved files. No application_source, test_support, dependencies, doubles, integration or async. Reports concrete contract/scope blockers or a failed first attempt; does not repeat level selection."
 mode: subagent
 model: anthropic/claude-haiku-5-5
-effort: medium
+effort: high
 thinking:
   type: adaptive
 permission:
