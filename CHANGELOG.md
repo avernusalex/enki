@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.1.16 - unreleased
+
+### Changed
+- Unified IaC version selection: required release or verified compatible newer
+  release, with a concrete selected identity and matching test expectations.
+- Aligned Validator expected-result assertions and factual IaC failure reports;
+  assigned candidate artifact preparation to Coordinator/approved DevOps and
+  allowed documented isolated disposable-target checks without real apply rights.
+  Evolved the project-owned IaC command template to version 3.
+- Consolidated repeated instructions in Architect, Auditor, Reviewer, Fixer,
+  DevOps and Validator while preserving role boundaries, risk gates and reporting.
+- Deduplicated Developer and Test-writer instructions, including junior and IaC
+  variants, while preserving scope, attempt limits, red-test evidence and approvals.
+- Consolidated Planner scope checks and removed repeated acceptance-criteria,
+  level-selection and architecture-routing instructions across all three adapters.
+- Unified the seven outer sections across all 13 agent roles and three adapters,
+  preserving substantive instructions, model settings and fenced report examples.
+- Strengthened the agent checker with registry-driven symmetric role inventories,
+  safe YAML/TOML metadata validation, duplicate-key rejection and cross-adapter
+  name/description checks. Added regression coverage and documented dev setup.
+- Added development-only PyYAML 6.0.3; installer runtime dependencies remain empty.
+- Clarified whole-task IaC test prerequisites and completion, replaced the stale
+  Ops-auditor role name and removed the obsolete Test-writer EXTENDED SCOPE grant.
+- Bumped package metadata, the exported version, local lockfile and current
+  documentation to 0.1.16. Historical version records retain their original values.
+
 ## 0.1.15 - unreleased
 
 ### Added

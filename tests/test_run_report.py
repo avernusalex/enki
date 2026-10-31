@@ -76,7 +76,7 @@ def test_current_version_matches_package_metadata():
 
     metadata = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
 
-    assert __version__ == metadata["project"]["version"] == "0.1.15"
+    assert __version__ == metadata["project"]["version"] == "0.1.16"
 
 
 @pytest.mark.parametrize("command,status", [

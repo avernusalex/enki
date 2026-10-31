@@ -1,6 +1,6 @@
 # Ops Infrastructure-as-Code Template
 
-Template-Version: 2
+Template-Version: 3
 
 Define how the `iac` chain runs and how DevOps applies its artifacts.
 
@@ -58,8 +58,11 @@ Possible target types include `none`, `kind`, `k3d`, `minikube`, `molecule-docke
 
 ## Allowed `iac-test-writer` commands
 
-Read-only and disposable-target-only. Apply against real infrastructure is
-forbidden in tests.
+Read-only checks may inspect real environments only when explicitly allowed.
+Provisioning, converge, second-converge, state-verification and teardown may
+mutate only the declared isolated disposable target, using the commands listed
+below within its lifecycle and budget caps. Apply or other mutation against
+real dev/staging/prod infrastructure, inventory or state is forbidden in tests.
 
 - unset
 

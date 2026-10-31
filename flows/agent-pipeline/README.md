@@ -33,8 +33,11 @@ sync script for each target repository.
 
 Run this before syncing:
 
+Install development dependencies with `uv sync --dev` first. The checker
+validates the registry inventory, adapter metadata and prompt-body parity.
+
 ```bash
-python3 scripts/check_agent_parity.py
+uv run --dev python scripts/check_agent_parity.py
 ```
 
 The installed repository receives `.enki/sync_agent_flow.py` and

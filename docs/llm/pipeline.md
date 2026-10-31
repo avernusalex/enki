@@ -207,7 +207,9 @@ Reviewer (opus) — approve или список фиксов (особое вн�
    ↓
 [Fixer (sonnet)] — применяет фиксы. Раундов dev→review→fix не больше 2. Fixer никогда не трогает tests/test_support или policy-as-code contracts: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на iac-test-writer'а.
    ↓
-Validator (haiku) — финальный прогон IaC-тестов и policy-bundle против disposable-target. Сохраняет approved-artifact (terraform plan-file / helm template / kubectl diff / pulumi preview / CloudFormation change-set) с идентичностью (path + hash + git ref). **Validator FAIL в `iac` чейне — terminal**: pipeline останавливается, Coordinator эскалирует пользователю с конкретным diff'ом (расхождение plan-as-contract, drift, policy-violation, идентичность артефакта). Никакого автоматического реверса на iac-developer или iac-test-writer на этом шаге — IaC-проблема против реальной инфры требует human judgement.
+Coordinator до запуска Validator подготавливает candidate-artifact (terraform plan-file / helm template / kubectl diff / pulumi preview / CloudFormation change-set) из reviewed source и фиксирует path + hash + git ref и целевую среду. Файлы артефакта и scratch находятся вне checkout и раздельно; подготовка не меняет исходники или реальные ресурсы. Если получение артефакта меняет состояние реального провайдера (например, создание CloudFormation change set без execution), это отдельная операция DevOps по документированной команде, цели и действующим risk approvals; она не разрешает apply. При отсутствии этих условий — CLARIFICATION REQUIRED до подготовки.
+
+Validator (haiku) — финальный прогон IaC-тестов и policy-bundle против объявленного disposable-target и read-only проверка готового candidate-artifact, его target/path/hash/git ref. Он не создаёт и не заменяет артефакт. Converge/lifecycle разрешены только на изолированном disposable-target по ops/iac.md; кеши, логи и тестовое состояние — только в заданном внешнем scratch. Coordinator передаёт для каждой команды expected result и assertion-команду, где exit 0 означает выполнение этого условия, нормализует специальные коды инструментов и задаёт stage для IaC. Диагностический вывод без assertion недостаточен. После PASS Coordinator передаёт DevOps именно проверенный approved-artifact с той же идентичностью; изменение артефакта, исходников или цели требует повторной проверки. **Validator FAIL в `iac` чейне — terminal**: pipeline останавливается, Coordinator эскалирует пользователю с конкретными фактами проверки (расхождение plan-as-contract, drift, policy-violation, идентичность артефакта) и отдельно добавляет собственную рекомендацию; Validator не диагностирует причину и не предлагает исправление. Никакого автоматического реверса на iac-developer или iac-test-writer на этом шаге — IaC-проблема против реальной инфры требует human judgement.
    ↓
 [DevOps (sonnet) — apply approved-artifact] — только если майлстоун явно просит apply против реальной среды И уровень риска подтверждён пользователем (R3 для prod IaC apply, R4 для destroy/replace). DevOps читает `docs/llm/ops/iac.md`, проходит 5-шаговый pre-apply gate из своего system prompt'а, выполняет apply, прогоняет post-apply state-verification из project-declared IaC test paths.
    ↓
@@ -284,7 +286,7 @@ Coordinator:
 | Reviewer | план + полный diff + spec |
 | Fixer | список фиксов от Reviewer + diff |
 | DevOps | план + `docs/llm/ops/**` (rules) + `docs/llm/audit/**` (если аудит проведён, фактическое состояние сервисов/инфры) + paths манифестов и deploy-артефактов; для `iac` apply — approved-artifact + `docs/llm/ops/iac.md` + risk-level approval. Никакой жёсткой привязки к `kubectl` — runtime-фактология читается из ops/audit-файлов проекта. |
-| Validator | команды для запуска + ожидаемый результат |
+| Validator | expected result + assertion-команды (exit 0 iff условие выполнено); нормализация специальных exit codes задаётся Coordinator; для iac — stage каждой команды, готовый candidate-artifact path/hash/git ref/target, disposable lifecycle и внешние scratch paths |
 
 История диалога с пользователем НЕ пробрасывается в subagent'ов — только релевантный технический контекст.
 
@@ -296,7 +298,7 @@ Coordinator:
 
 - **Attempt** — одна попытка одной роли выполнить задачу (один прогон Developer'а, один прогон Reviewer'а, один прогон Fixer'а, и т.д.).
 - **Round** — полный цикл Developer/Fixer → Reviewer → (опц. Fixer). Лимит — 2 раунда на майлстоун (в `code-only`, `deploy-only`, `iac`, `mixed` чейнах) или локальную задачу `fix`/`code`.
-- **Escalation** — возврат агентом блока `CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`, `ESCALATE TO ARCHITECT`, или (для Senior Developer/Test-writer) `EXTENDED SCOPE: <files> — <reason>`.
+- **Escalation** — возврат агентом блока `CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`, `ESCALATE TO ARCHITECT`, или (для Senior Developer) `EXTENDED SCOPE: <files> — <reason>`.
 
 ### Раунды
 
@@ -323,7 +325,7 @@ Coordinator:
 
 ## Модели
 
-В 0.1.15 модели и уровни reasoning фиксированы для каждой роли. Planner
+В 0.1.16 модели и уровни reasoning фиксированы для каждой роли. Planner
 выбирает только junior/senior; динамический выбор model/effort отложен до
 следующего релиза. Обозначения opus/sonnet/haiku в схемах выше — семейства,
 точные версии и effort заданы в таблице и конфигурациях ролей.

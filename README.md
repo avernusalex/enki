@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current development version: **0.1.15**.
+Current development version: **0.1.16**.
 
 This version pins role models and reasoning effort for Codex, Claude Code,
 and OpenCode. See the model table in
@@ -116,8 +116,11 @@ change rewrites the reference and makes it pending again.
 
 Check that role prompts are synchronized across supported tools:
 
+Install development dependencies with `uv sync --dev` first. The checker
+validates the registry inventory, adapter metadata and prompt-body parity.
+
 ```bash
-python3 scripts/check_agent_parity.py
+uv run --dev python scripts/check_agent_parity.py
 ```
 
 Run development-only role evals:

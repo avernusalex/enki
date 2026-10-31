@@ -73,7 +73,9 @@ permissions какого-либо адаптера.
 | Fixer | Права implementation-роли текущей фазы | Только список findings; всегда запрещены tests/test_support, включая policies и helpers |
 | DevOps | deployment_iac/iac или deployment; manifests_build/deployment; ops-authorized documentation | Только подтверждённые ops/планом пути; documentation вне docs/llm; не меняет application source или тестовый контракт |
 | Auditor | documentation/application | Только docs/llm/audit/**, docs/llm/ops/**, docs/llm/tech-debt.md |
-| Validator | Нет записи | Запускает переданные проверки и сообщает сигналы |
+| Validator | Нет записи в checkout | Проверяет готовые артефакты; команды с assertion-контрактом; IaC lifecycle только на объявленном disposable target, временное состояние только в заданном внешнем scratch |
+
+Coordinator готовит candidate-artifact и его идентичность до Validator вне checkout; provider-side подготовка с изменением реального состояния — DevOps-only по ops/risk rules. Validator проверяет готовый артефакт без изменений; разрешение на disposable lifecycle не распространяется на реальные среды или backend. Внешние scratch, артефакты, target identity и разрешённые lifecycle-команды передаются отдельным runtime context Coordinator. Они не добавляются в JSON boundary_guard или его checkout-relative allowed-list; схема guard остаётся прежней.
 
 Application authors работают в code-only, IaC authors — в iac, DevOps — в
 deploy-only или согласованном iac apply. В mixed каждая invocation имеет активную

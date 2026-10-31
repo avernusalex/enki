@@ -1,6 +1,6 @@
 [project]
 name = "enki-agent-flow"
-version = "0.1.15"
+version = "0.1.16"
 description = "CLI installer for Enki-managed agentic repository flows."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,7 +17,7 @@ build-backend = "hatchling.build"
 packages = ["src/enki"]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "PyYAML==6.0.3"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

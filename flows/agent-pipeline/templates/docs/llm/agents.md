@@ -40,6 +40,51 @@ same role (`.claude/agents/<name>.md`, `.opencode/agents/<name>.md`,
 syntax differs by tool. Parity is enforced by
 `scripts/check_agent_parity.py`.
 
+## Prompt layout and adapter metadata
+
+Every role body uses these seven outer (`##`) sections, in this order:
+
+1. `Purpose`
+2. `Inputs and prerequisites`
+3. `Scope and prohibitions`
+4. `Workflow`
+5. `Quality checks`
+6. `Stop and escalation`
+7. `Output format`
+
+Role-specific sections live below these as subsections. Headings inside fenced
+report examples are literal output examples, not part of the outer layout.
+Reordering sections must preserve substantive instructions, role permissions,
+model settings and report examples; it does not add completion requirements.
+
+The development checker `scripts/check_agent_parity.py` reads the selected
+flow's `Role registry` table above. Each subagent row must have exactly one
+path per adapter with the same role stem. Only the explicit Coordinator row is
+excluded. Empty or malformed registries, duplicate rows/paths, and missing or
+extra roles in any adapter fail validation.
+
+The checker validates Enki's current adapter contract, not the complete vendor
+configuration schemas:
+
+| Adapter | Required metadata |
+|---------|-------------------|
+| Claude | `name` matching the filename; nonempty string `description`, `model`, `effort`, and comma-separated `tools`. |
+| OpenCode | Nonempty string `description`, `model`, `effort`; `mode: subagent`; mappings with `thinking.type: adaptive` and `permission.edit: allow` or `deny`. |
+| Codex | `name` matching the filename; nonempty string `description`, `model`, `model_reasoning_effort`, `developer_instructions`. |
+
+YAML frontmatter is parsed safely with duplicate keys rejected; TOML uses the
+standard parser. Descriptions and prompt bodies must match across the three
+adapters. Model names, effort and tool settings remain adapter-specific;
+validation does not assert a current vendor model catalog. Optional metadata
+fields are not rejected merely because they are outside this contract.
+
+Install the development dependencies with `uv sync --dev`, then run
+`uv run --dev python scripts/check_agent_parity.py` (optionally `--flow <name>`
+and `--diff`). PyYAML is a development dependency only; the installer runtime
+remains dependency-free. Missing PyYAML produces setup guidance. Exit 0 means
+the full inventory, metadata and bodies passed; exit 1 reports validation or
+setup errors. The prompt-layout regression tests check the outer section order.
+
 ## Response contracts
 
 Any agent may return one of the structured blocks below instead of a normal
@@ -148,8 +193,10 @@ Architect returns exactly one of:
 Validator in the `iac` chain returns a terminal-escalation block on FAIL
 (plan-as-contract divergence, drift, policy violation, artifact identity
 mismatch). The IaC pipeline does **not** auto-revert to iac-developer or
-iac-test-writer on Validator failure; Coordinator forwards the block to the
-user.
+iac-test-writer on Validator failure; Coordinator forwards the execution facts
+unchanged and adds a separately attributed recommended next step. Validator does
+not diagnose the failure or propose fixes; Coordinator supplies the stage and
+expected-result assertion contract before invocation.
 
 ```
 IAC VALIDATOR FAIL
@@ -157,7 +204,6 @@ Stage: <plan-as-contract | drift | policy | artifact-identity>
 Expected: <what the test/policy/artifact required>
 Observed: <what the run produced>
 Artifact: <path + hash + git ref>
-Recommended next step: <human-readable suggestion>
 ```
 
 ## Round accounting
