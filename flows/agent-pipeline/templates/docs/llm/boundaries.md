@@ -69,11 +69,18 @@ permissions какого-либо адаптера.
 | Developer-Junior | application_source/application | Только названные файлы; без manifests/lockfiles, новых зависимостей, расширения scope; критерии назначения — level-selection.md; сохраняются hard execution limits |
 | iac-test-writer | tests/iac, test_support/iac | Включая policy-as-code контракт; disposable target и команды из ops/iac.md |
 | iac-developer | deployment_iac/iac, manifests_build/iac | Никогда tests/test_support; IaC dependencies — его ответственность, apply против реальной инфраструктуры запрещён |
-| Reviewer | Нет записи | Проверяет полный контракт и attributable delta |
+| Reviewer | Нет записи | Проверяет полный контракт и attributable delta; review code/full — весь проект |
+| Security Reviewer | Нет записи в checkout | Только согласованный scope; временные доказательные пробы во внешнем scratch по явному runtime context; без изменений реальных сред |
 | Fixer | Права implementation-роли текущей фазы | Только список findings; всегда запрещены tests/test_support, включая policies и helpers |
 | DevOps | deployment_iac/iac или deployment; manifests_build/deployment; ops-authorized documentation | Только подтверждённые ops/планом пути; documentation вне docs/llm; не меняет application source или тестовый контракт |
 | Auditor | documentation/application | Только docs/llm/audit/**, docs/llm/ops/**, docs/llm/tech-debt.md |
 | Validator | Нет записи в checkout | Проверяет готовые артефакты; команды с assertion-контрактом; IaC lifecycle только на объявленном disposable target, временное состояние только в заданном внешнем scratch |
+
+Security Reviewer получает allowed = [] во всех существующих guard-фазах.
+Внешний scratch для воспроизводящих проб не разрешает менять реализацию или
+тестовый контракт проекта в копии репозитория. Его цели, команды и лимиты задаёт
+Coordinator отдельным runtime context; checker не контролирует все внешние эффекты.
+Документацию и результаты в файлы записывает разрешённый автор, не Security Reviewer.
 
 Coordinator готовит candidate-artifact и его идентичность до Validator вне checkout; provider-side подготовка с изменением реального состояния — DevOps-only по ops/risk rules. Validator проверяет готовый артефакт без изменений; разрешение на disposable lifecycle не распространяется на реальные среды или backend. Внешние scratch, артефакты, target identity и разрешённые lifecycle-команды передаются отдельным runtime context Coordinator. Они не добавляются в JSON boundary_guard или его checkout-relative allowed-list; схема guard остаётся прежней.
 
@@ -234,3 +241,13 @@ invocation. Report/task-history flow code controls orchestration and review
 routing, not permissions. Coordinator owns its short plan, level selection and
 final checks. Developer/Test-writer/Reviewer ceilings and protected task records
 remain unchanged; no code guard chain or broader manifest/domain grant is added.
+
+## Standalone review execution marker
+
+review uses the existing code-only guard phase with allowed = [] for Reviewer,
+Security Reviewer and Validator. It adds no write grants, guard schema or task
+execution. Project-scope analysis includes the agreed first-party inventory;
+Validator runs only supplied safe test/coverage commands. Coordinator specifies
+external diagnostic scratch and prepares any isolated copy before invocation;
+review does not authorize source/config repairs, dependency installation or real
+environment changes. Run/STATE control writes remain outside guard intervals.

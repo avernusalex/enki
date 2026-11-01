@@ -29,9 +29,14 @@ an error, not permission to guess a fallback.
 
 `full` is a command, not a separate profile table: select its actual code-only,
 deploy-only or mixed pipeline before resolving defaults. `iac` remains explicit.
-Other tables cover fix, code, plan, audit, sync and task. Selecting a profile
+Other tables cover fix, code, plan, audit, sync, task and review.
+The review table covers Coordinator, Reviewer, Security Reviewer and Validator;
+code/sec/full are review subtypes, not separate compute pipelines. Required
+roles follow the subtype; no optional role is launched merely by its binding. Selecting a profile
 never invokes a role that the workflow does not already require or permit.
-Security Reviewer and a review command have not been introduced by these catalogs.
+Security Reviewer is registered for explicit optional calls under pipeline.md;
+its bindings exist only in eligible pipelines. Standalone review sec/full
+explicitly requires the role. Unknown commands/subtypes follow commands.md.
 
 ## Chat syntax and enabled modes
 
@@ -44,6 +49,7 @@ enki full mode max T-001
 enki plan mode quality T-001
 enki sync mode balanced
 enki task mode efficient list
+enki review mode quality full
 ```
 
 For task management, mode comes before create/list/delete. These are chat

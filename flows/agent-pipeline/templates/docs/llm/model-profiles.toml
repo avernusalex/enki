@@ -843,3 +843,63 @@ effort = "medium"
 [roles.validator.profiles.max.opencode]
 model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
+
+[roles.security-reviewer.profiles.default.codex]
+model = "gpt-6.1-sol"
+effort = "max"
+
+[roles.security-reviewer.profiles.default.claude]
+model = "claude-opus-5-5"
+effort = "xhigh"
+
+[roles.security-reviewer.profiles.default.opencode]
+model = "anthropic/claude-opus-5-5"
+effort = "xhigh"
+
+[roles.security-reviewer.profiles.efficient.codex]
+model = "gpt-6.1-sol"
+effort = "high"
+
+[roles.security-reviewer.profiles.efficient.claude]
+model = "claude-sonnet-5-5"
+effort = "max"
+
+[roles.security-reviewer.profiles.efficient.opencode]
+model = "anthropic/claude-sonnet-5-5"
+effort = "max"
+
+[roles.security-reviewer.profiles.balanced.codex]
+model = "gpt-6.1-sol"
+effort = "max"
+
+[roles.security-reviewer.profiles.balanced.claude]
+model = "claude-opus-5-5"
+effort = "xhigh"
+
+[roles.security-reviewer.profiles.balanced.opencode]
+model = "anthropic/claude-opus-5-5"
+effort = "xhigh"
+
+[roles.security-reviewer.profiles.quality.codex]
+model = "gpt-6-astra"
+effort = "high"
+
+[roles.security-reviewer.profiles.quality.claude]
+model = "claude-opus-5-5"
+effort = "max"
+
+[roles.security-reviewer.profiles.quality.opencode]
+model = "anthropic/claude-opus-5-5"
+effort = "max"
+
+[roles.security-reviewer.profiles.max.codex]
+model = "gpt-6-astra"
+effort = "max"
+
+[roles.security-reviewer.profiles.max.claude]
+model = "claude-opus-5-5"
+effort = "max"
+
+[roles.security-reviewer.profiles.max.opencode]
+model = "anthropic/claude-opus-5-5"
+effort = "max"

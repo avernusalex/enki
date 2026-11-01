@@ -7,6 +7,7 @@ enabled = true
 description = "Cost-conscious profiles; preserve all role and workflow requirements."
 
 [modes.efficient.profiles]
+security-reviewer = "efficient"
 coordinator = "efficient"
 architect = "efficient"
 auditor = "efficient"
@@ -27,6 +28,7 @@ enabled = true
 description = "Current working balance of model capability and reasoning."
 
 [modes.balanced.profiles]
+security-reviewer = "balanced"
 coordinator = "balanced"
 architect = "balanced"
 auditor = "balanced"
@@ -47,6 +49,7 @@ enabled = true
 description = "Prioritize analysis quality with stronger reasoning profiles."
 
 [modes.quality.profiles]
+security-reviewer = "quality"
 coordinator = "quality"
 architect = "quality"
 auditor = "quality"
@@ -67,6 +70,7 @@ enabled = true
 description = "Maximum justified compute for each role; prioritize depth over cost and latency."
 
 [modes.max.profiles]
+security-reviewer = "max"
 coordinator = "max"
 architect = "max"
 auditor = "max"

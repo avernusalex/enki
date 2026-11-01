@@ -511,7 +511,7 @@ def validate_state(state):
     object_fields(state, {'schema_version', 'run_id', 'root', 'command', 'runtime', 'status', 'epoch',
                          'started_at', 'thread_id', 'turn_id', 'sessions_dir', 'epoch_event_start', 'baseline'})
     if (state.get('schema_version') != 1 or state.get('status') not in ('running', *STATUSES) or
-            state.get('command') not in ('full', 'plan', 'iac', 'audit', 'sync', 'fix', 'task', 'code') or
+            state.get('command') not in ('full', 'plan', 'iac', 'audit', 'sync', 'fix', 'task', 'code', 'review') or
             state.get('runtime') not in ('codex', 'claude', 'opencode') or
             type(state.get('epoch')) is not int or state['epoch'] < 1):
         raise ValueError('Invalid run schema or lifecycle')
@@ -1055,7 +1055,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='operation', required=True)
     start = commands.add_parser('start')
     start.add_argument('--root', required=True)
-    start.add_argument('--command', required=True, choices=('full', 'plan', 'iac', 'audit', 'sync', 'fix', 'task', 'code'))
+    start.add_argument('--command', required=True, choices=('full', 'plan', 'iac', 'audit', 'sync', 'fix', 'task', 'code', 'review'))
     start.add_argument('--runtime', required=True, choices=('codex', 'claude', 'opencode'))
     start.add_argument('--thread-id')
     start.add_argument('--turn-id')

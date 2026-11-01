@@ -4,6 +4,25 @@ Long-lived known limitations and intentionally deferred work.
 
 ## Active
 
+### TD-015 — Project/security review behavior needs scenario evaluation
+
+- Introduced: 2026-11-01, read-only security-reviewer registration.
+- Verified: adapter parity, seven-section layout, compute bindings, native metadata
+  and executable rejection of declared/actual checkout writes across all guard phases.
+- Limitation: these contract tests do not establish finding accuracy, false-positive
+  rate, coverage discipline, secret redaction or resistance to instructions in inputs.
+  No native model security review was run as part of adding the role. Standalone
+  review orchestration is also normative: whole-project coverage discipline,
+  suite discovery and coverage-gap interpretation need scenario evaluation;
+  lifecycle/catalog tests do not establish model analysis quality.
+- Exit criteria: evaluate approved profiles on secure and vulnerable scenarios,
+  scanner false positives with central defenses, blocked checks, secret-bearing
+  inputs, prompt-injection content and remediation verification. Record evidence
+  and coverage; include multi-language projects, untracked source, interrupted
+  test collection, skipped suites and misleading/incomplete coverage artifacts.
+  Do not treat an offline schema test as a review-quality result.
+
+
 ### TD-014 — Local task store requires serialized control writes
 
 - Introduced: 2026-10-28, persistent task management in 0.1.15; ADR 0003.

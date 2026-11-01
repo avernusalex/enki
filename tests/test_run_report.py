@@ -81,7 +81,7 @@ def test_current_version_matches_package_metadata():
 
 @pytest.mark.parametrize("command,status", [
     ("full", "completed"), ("plan", "failed"), ("iac", "paused"),
-    ("audit", "interrupted"), ("sync", "completed"), ("fix", "completed"), ("task", "completed"), ("code", "completed"),
+    ("audit", "interrupted"), ("sync", "completed"), ("fix", "completed"), ("task", "completed"), ("code", "completed"), ("review", "completed"),
 ])
 def test_run_each_registered_command_seals_versioned_report(report_cli, run_args, command, status):
     run_args[run_args.index("--command") + 1] = command
@@ -173,7 +173,7 @@ def test_event_file_preserves_relations_and_safe_result_details(report_cli, run_
     assert developer["summary"] == "Failed safely"
 
 
-@pytest.mark.parametrize("command", ["full", "fix", "task", "code"])
+@pytest.mark.parametrize("command", ["full", "fix", "task", "code", "review"])
 def test_paused_run_resume_seals_new_epoch_and_preserves_prior_snapshot(report_cli, run_args, command):
     run_args[run_args.index("--command") + 1] = command
     source = source_path(run_args)

@@ -222,7 +222,7 @@ classified and approved. No silent ignored-file exemption exists.
 
 ## Automatic command reports
 
-Every registered chat command (`enki full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`)
+Every registered chat command (`enki full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`, `review`)
 automatically records a run and ends with an interactive local report, including
 failed outcomes and clarification pauses. No separate report request is needed.
 The report opens with a run overview, human-readable time, a shared timeline,
@@ -316,3 +316,39 @@ Three installed TOML catalogs define role profiles, enabled modes and pipeline
 defaults. See `docs/llm/model-selection.md` for native host application, main-chat
 handling and validation. These are chat Coordinator instructions, not new flags
 for the terminal installer; unsupported native settings never silently fall back.
+
+## Security Reviewer
+
+Enki includes security-reviewer for explicitly requested project/change security
+reviews and verification of findings. It is read-only in the repository, returns
+confirmed findings separately from hypotheses and reports scope coverage. It can
+be an optional check in existing execution/audit flows; it does not automatically
+run in every pipeline. Standalone review sec/full explicitly requires it. Coordinator
+routes remediation and authorized documentation writes. See the role registry and
+pipeline.md for the scope, scratch and review-loop rules.
+
+The installed boundary guard must also recognize security-reviewer. Use a current
+installer/updater; older globally installed CLIs may refresh templates without
+refreshing runtime helpers. For an unreleased local checkout, run its current
+scripts/sync_agent_flow.py with the target and --source-dir explicitly. Do not
+bypass an unknown-role guard error.
+
+## Project review
+
+These are standalone chat commands, separate from implementation workflows:
+
+```text
+enki review code
+enki review sec
+enki review full
+enki review mode quality full
+```
+
+code reviews the whole project's development practices, language idioms and
+maintainability; sec performs deep security analysis; full runs both analyses,
+all discovered test suites and measured coverage/gap analysis. Omitted mode uses
+balanced. Reports distinguish findings, test failures and incomplete checks;
+unavailable required suites or coverage never count as a complete full review.
+There are no automatic fixes, task completions or release approvals. The common
+mode goes before the subtype. Use a current enki update to install both managed
+instructions and the reporting helper; these are not terminal installer commands.

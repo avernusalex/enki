@@ -3,6 +3,12 @@
 ## 0.1.16 - unreleased
 
 ### Changed
+- Added standalone enki review code/sec/full chat flow: whole-project development
+  review, deep security analysis, or both plus all tests and coverage/gap analysis;
+  explicit completeness reporting, readonly orchestration and balanced profiles.
+- Added the single-tier read-only Security Reviewer role in all three adapters,
+  explicit optional dispatch, complete compute profiles and guard recognition
+  without checkout grants.
 - Applied role-specific efficient/balanced/quality/max matrices for Claude Code
   and OpenCode/Anthropic; synchronized native defaults with balanced while
   preserving every Codex profile and all role prompts/permissions.

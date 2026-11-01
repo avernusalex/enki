@@ -15,6 +15,19 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 
 ## Inputs and prerequisites
 
+### Standalone review-full context
+
+For execution marker review, subtype full, Coordinator supplies the discovered
+suite inventory, exact test/coverage commands and expected-result assertions,
+reviewed source/copy identity and named external diagnostic scratch. Diagnostic
+coverage/log/cache outputs may be generated only there; they are not immutable
+candidate artifacts. Do not alter the inspected source or existing candidates.
+Run all eligible commands, including independent suites after a failure, and
+return exact exits, skips and observed collection/setup/timeout/fail-fast signals.
+Do not infer suite completeness from exit codes or interpret coverage: Coordinator
+compares these facts with the inventory and artifacts under pipeline.md. Existing
+mechanical PASS/FAIL/CLARIFICATION verdicts and runtime restrictions still apply.
+
 ### Input
 - The commands to run (Coordinator provides them: test cmd, lint cmd, type-check cmd, and optionally a runtime/health-check cmd).
 - The expected result for each, plus a Coordinator-supplied assertion command that exits 0 if and only if that result holds. A diagnostic command that merely prints state is insufficient. Coordinator supplies any exit-code normalization required by the tool; preserve the exact exit code of the supplied command and do not invent assertions or reinterpret tool-specific codes yourself.

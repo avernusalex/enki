@@ -31,7 +31,7 @@ GRANTS = {
     "iac-developer": {("deployment_iac", "iac"), ("manifests_build", "iac")},
     "devops": {("deployment_iac", "iac"), ("deployment_iac", "deployment"), ("manifests_build", "deployment")},
     "architect": set(), "auditor": set(), "planner": set(),
-    "reviewer": set(), "validator": set(), "fixer": set(),
+    "reviewer": set(), "security-reviewer": set(), "validator": set(), "fixer": set(),
 }
 CHAINS = {"code-only", "deploy-only", "iac"}
 

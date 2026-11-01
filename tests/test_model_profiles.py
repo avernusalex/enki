@@ -17,10 +17,10 @@ PROFILE_NAMES = {"default", "efficient", "balanced", "quality", "max"}
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 APPLICATION_ROLES = {
     "coordinator", "developer", "developer-junior", "test-writer",
-    "test-writer-junior", "reviewer",
+    "test-writer-junior", "reviewer", "security-reviewer",
 }
 CODE_ONLY_ROLES = APPLICATION_ROLES | {"planner", "architect", "fixer", "validator"}
-DEPLOY_ROLES = {"coordinator", "planner", "architect", "devops", "reviewer", "fixer", "validator"}
+DEPLOY_ROLES = {"coordinator", "planner", "architect", "devops", "reviewer", "security-reviewer", "fixer", "validator"}
 PIPELINE_ROLES = {
     "code": APPLICATION_ROLES,
     "fix": APPLICATION_ROLES | {"auditor"},
@@ -28,11 +28,12 @@ PIPELINE_ROLES = {
     "deploy-only": DEPLOY_ROLES,
     "iac": {
         "coordinator", "planner", "architect", "iac-test-writer", "iac-developer",
-        "reviewer", "fixer", "validator", "devops",
+        "reviewer", "security-reviewer", "fixer", "validator", "devops",
     },
     "mixed": CODE_ONLY_ROLES | DEPLOY_ROLES,
     "plan": {"coordinator", "planner", "architect"},
-    "audit": {"coordinator", "auditor"},
+    "audit": {"coordinator", "auditor", "security-reviewer"},
+    "review": {"coordinator", "reviewer", "security-reviewer", "validator"},
     "sync": {"coordinator"},
     "task": {"coordinator"},
 }

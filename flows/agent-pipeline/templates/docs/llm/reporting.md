@@ -1,7 +1,7 @@
 # Command run reporting
 
 Reporting is a shared Coordinator lifecycle for **all registered chat flows**:
-`full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, and `task`. Terminal installer commands are not
+`full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`, and `review`. Terminal installer commands are not
 chat flows. The command registry remains `commands.md`; this file defines the
 reporting protocol. Architectural contract: ADR 0002.
 
@@ -215,3 +215,20 @@ telemetry evidence; unconfirmed settings stay unknown. No new event fields,
 commands or epoch schema are introduced by the catalogs. Mode changes do not
 rewrite sealed measurements; keep an explicit mode through a user-selected
 flow switch while starting a separate report for the new command.
+
+## Standalone review runs
+
+Use --command review for code/sec/full subtypes after subtype/mode validation;
+invalid review arguments do not start a run. Preserve subtype, source identity
+and requested compute mode in existing context/summaries, without new event
+fields or epoch schemas. Record only actually dispatched reviewing/validation
+roles, never fictitious implementation calls. The consolidated analysis report
+and coverage artifacts are linked separately from the shared run telemetry;
+Coordinator may store safe review findings/coverage summaries as a derived
+review artifact in the run directory outside role snapshot/audit intervals.
+Review completeness, findings and test outcomes follow pipeline.md and are
+separate from lifecycle status: completed means the entire review finished,
+even with findings/failing assertions. Missing required work is INCOMPLETE:
+paused for clarification, failed for terminal inability, interrupted on
+cancellation. Never seal an incomplete review as completed. No task is marked
+done or source modified merely because the analysis finished.

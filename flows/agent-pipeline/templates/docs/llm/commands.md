@@ -24,13 +24,15 @@ enki <command> [mode <name>] <prompt>
 - `enki` — reserved activation prefix. A chat message that starts with `enki `
   is a flow command. Any other message is ordinary conversation.
 - `<command>` — which flow to run. One of `full`, `fix`, `code`, `plan`, `iac`, `audit`,
-  `sync`, `task`. There is no nested `<flow>:<mode>` form. `task` has the explicit
+  `sync`, `task`, `review`. There is no nested `<flow>:<mode>` form. `task` has the explicit
   management subcommands below; optional mode precedes the subcommand.
 - `mode <name>` — **optional**. Selects an enabled compute mode from
   `docs/llm/modes.toml`; omitted/default uses pipeline defaults. See
   `docs/llm/model-selection.md` for resolution, native application and reporting.
 - `<prompt>` — free text: either a goal to turn into a spec, or a selector for
-  an existing artifact (e.g. a milestone number/name). `audit` accepts a focus
+  an existing artifact (e.g. a milestone number/name). For `review`, the argument
+  is exactly one subtype `code`, `sec` or `full`, not free text or a task ID.
+  `audit` accepts a focus
   area or empty. `sync` accepts an optional note or empty. `fix` requires a
   problem description or an unambiguous reference to a problem already in chat;
   its prompt is not a milestone selector. All five execution/planning flows
@@ -43,7 +45,7 @@ enki <command> [mode <name>] <prompt>
    defect, use the `fix` suitability rules below. Questions and discussions do
    not start a flow. Do not automatically select `full`.
 2. Parse `<command>`. If it is not in the registry → reply
-   `unknown flow. Available: full, fix, code, plan, iac, audit, sync, task` and STOP. Do not
+   `unknown flow. Available: full, fix, code, plan, iac, audit, sync, task, review` and STOP. Do not
    guess.
 3. Parse optional `mode <name>` immediately after the command, before task
    subcommand or other arguments. Load and validate the three catalogs under
@@ -54,10 +56,16 @@ enki <command> [mode <name>] <prompt>
    or starting a run on invalid mode. No --mode alias is provided.
    Then, for task, dispatch create/list/delete under the task grammar below;
    missing/unknown subcommands return `Available task subcommands: create, list,
-   delete`. Task management does not execute implementation. All eight commands,
+   delete`. Task management does not execute implementation. All nine commands,
    including sync/task, accept the common optional mode syntax. A valid mode is
    not evidence that the running Coordinator's model changed.
-4. `code` requires exactly one canonical saved task ID such as `T-001`.
+4. For `review`, require exactly one subtype `code`, `sec` or `full` after the
+   common optional mode. Missing/unknown subtype or extra arguments return
+   `review requires exactly one subtype: code, sec, full` without starting a run.
+   No default subtype, security alias, task resolution or generated spec is used.
+   Dispatch the independent Standalone project review in pipeline.md, with report
+   command review. `full` as a subtype does not dispatch the full implementation
+   flow. Otherwise, `code` requires exactly one canonical saved task ID such as `T-001`.
    Missing IDs, free text, milestone selectors or extra prompt text fail with
    `code requires a saved task ID (e.g. T-001)`; never generate a spec or task.
    For `fix`, `code`, `full`, `plan` and `iac`, first recognize a `T-...` task
@@ -92,6 +100,7 @@ enki <command> [mode <name>] <prompt>
 | `plan` | Run planning only (Planner, plus Architect if escalated). Produce a plan, no tests or implementation. | same as `full` |
 | `iac` | Run the `iac` chain per `docs/llm/pipeline.md` (Planner → [Architect] → `iac-test-writer` → `iac-developer` → Reviewer → [Fixer] → Validator → [DevOps apply, only if the milestone explicitly requests apply against real infrastructure with a confirmed risk level]). Requires `docs/llm/ops/iac.md` filled (disposable target, allowed commands, state backend, rollback). | a task ID, milestone selector, or goal to generate an IaC milestone spec from |
 | `audit` | Run Auditor over the repository; write `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. | the focus area, or empty for a full audit |
+| `review` | Independent whole-project analysis: code = Reviewer; sec = Security Reviewer; full = both + all test suites + measured coverage analysis. No automatic fixes. | exactly code, sec or full after optional mode |
 | `sync` | Refresh `docs/llm/STATE.md` from current facts; Coordinator profile follows model-selection.md. | empty, or a note about what changed |
 
 ## Compute modes
@@ -178,15 +187,30 @@ enki task mode balanced list
 enki code mode cost-efficient T-001
   → mode 'cost-efficient' was renamed to 'efficient'
 
+enki review code
+  → whole-project development/language-pattern review, no implementation
+
+enki review sec
+  → deep Security Reviewer project analysis
+
+enki review full
+  → both analyses + all discovered suites + measured coverage/gap analysis
+
+enki review mode quality full
+  → same full review scope using quality compute profiles
+
+enki review security
+  → review requires exactly one subtype: code, sec, full
+
 enki frobnicate foo
-  → unknown flow. Available: full, fix, code, plan, iac, audit, sync, task
+  → unknown flow. Available: full, fix, code, plan, iac, audit, sync, task, review
 ```
 
 ## Shared command reporting lifecycle
 
-After steps 1–3 accept a registered command/preset, start a run with the installed
+After command/mode validation (and review subtype validation), start a run with the installed
 `.enki/run_report.py` **before** spec resolution, planning, audit or sync work.
-All eight commands use `docs/llm/reporting.md`; preserve requested mode/profile
+All nine commands use `docs/llm/reporting.md`; preserve requested mode/profile
 in plan/handoff and invocation summaries under model-selection.md. Reporting is not a `full`-only
 pipeline stage and adds no chat command or preset. An invalid command or preset
 still returns its specified error without running a flow.
@@ -287,3 +311,13 @@ require targeted clarification. Unbounded criteria must be bounded, and actual
 IaC/deploy/runtime operations retain separate role and approval limits; the choice
 never grants those powers. No automatic full/iac transition is permitted.
 Code is a chat command; it adds no installer terminal subcommand or guard chain.
+
+## Security-review dispatch
+
+`enki review sec` and `enki review full` explicitly require Security Reviewer in
+project scope under pipeline.md. Existing eligible implementation/audit flows
+may still dispatch it as an explicitly requested optional check. Audit keeps its
+evidence/documentation ownership; code/fix keep their authors and review gates.
+Compute mode selects a profile only after a role was actually authorized; mode
+max alone never launches security review. Review code does not launch the
+security role. The accepted subtype is sec, not security.

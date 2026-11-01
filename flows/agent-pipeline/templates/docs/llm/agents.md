@@ -28,11 +28,12 @@ the mismatch as drift to fix.
 | Developer-Junior | junior (Planner; Coordinator in `fix`/`code`) | `code-only`, `mixed`, `fix`, `code` | `.claude/agents/developer-junior.md`, `.opencode/agents/developer-junior.md`, `.codex/agents/developer-junior.toml` |
 | iac-test-writer | single-tier (no junior variant) | `iac` | `.claude/agents/iac-test-writer.md`, `.opencode/agents/iac-test-writer.md`, `.codex/agents/iac-test-writer.toml` |
 | iac-developer | single-tier (no junior variant) | `iac` | `.claude/agents/iac-developer.md`, `.opencode/agents/iac-developer.md`, `.codex/agents/iac-developer.toml` |
-| Reviewer | single-tier | `code-only`, `deploy-only`, `iac`, `mixed`, `fix`, `code` | `.claude/agents/reviewer.md`, `.opencode/agents/reviewer.md`, `.codex/agents/reviewer.toml` |
+| Reviewer | single-tier | `code-only`, `deploy-only`, `iac`, `mixed`, `fix`, `code`; `review code/full` project scope | `.claude/agents/reviewer.md`, `.opencode/agents/reviewer.md`, `.codex/agents/reviewer.toml` |
+| Security Reviewer | single-tier (explicit security review) | `code-only`, `deploy-only`, `iac`, `mixed`, `fix`, `code`, `audit`; required in `review sec/full`, otherwise optional explicit | `.claude/agents/security-reviewer.md`, `.opencode/agents/security-reviewer.md`, `.codex/agents/security-reviewer.toml` |
 | Fixer | single-tier (optional, on Reviewer findings) | `code-only`, `deploy-only`, `iac`, `mixed` | `.claude/agents/fixer.md`, `.opencode/agents/fixer.md`, `.codex/agents/fixer.toml` |
 | DevOps | single-tier | `deploy-only`, `mixed`, optional in `iac` for apply | `.claude/agents/devops.md`, `.opencode/agents/devops.md`, `.codex/agents/devops.toml` |
 | Auditor | single-tier | invoked via `enki audit` or for authorized audit/ops documentation in `fix` | `.claude/agents/auditor.md`, `.opencode/agents/auditor.md`, `.codex/agents/auditor.toml` |
-| Validator | single-tier | milestone chains | `.claude/agents/validator.md`, `.opencode/agents/validator.md`, `.codex/agents/validator.toml` |
+| Validator | single-tier | milestone chains; `review full` test/coverage execution | `.claude/agents/validator.md`, `.opencode/agents/validator.md`, `.codex/agents/validator.toml` |
 
 The system prompt body must be byte-identical across the three formats for the
 same role (`.claude/agents/<name>.md`, `.opencode/agents/<name>.md`,
@@ -261,8 +262,9 @@ model tier, guard chain or category grant is introduced.
 ## Code dispatch
 
 For enki code T-001, Coordinator supplies the saved task contract and its own
-short exact-path plan. Select levels under level-selection.md; dispatch only
-necessary Test-writer, Developer and independent Reviewer. Reviewer marker code
+short exact-path plan. Select levels under level-selection.md; dispatch
+necessary Test-writer, Developer and independent Reviewer, plus Security Reviewer
+only when explicitly requested under pipeline.md. Reviewer marker code
 routes approval to Coordinator for final checks. No Planner, Architect, separate
 Fixer or Validator is invoked. Guard phase remains code-only and all write grants
 remain unchanged. Corrections route to the permitted author, not a new role.
@@ -271,3 +273,28 @@ Coordinator follows pipeline.md's Code workflow choice: warning and explicit
 Continue code / Switch to full. An informed choice to retain code is binding;
 agents must not require Architect or refuse solely for the accepted workflow
 concern. Concrete missing facts, role boundaries and approvals still apply.
+
+## Security Reviewer dispatch and output
+
+security-reviewer is dispatched only for an explicitly authorized security-review
+scope: required by review sec/full, optional in eligible implementation/audit flows. It does not replace Reviewer, Validator or Auditor.
+Use the active code-only/deploy-only/iac guard phase with allowed = []; standalone
+project/audit/review invocation uses code-only. No new guard chain is introduced. In code/fix it is an optional additional check, not Planner/Architect.
+
+The role owns the evidence/coverage criteria for FINDINGS, NO_CONFIRMED_FINDINGS
+and INCOMPLETE in its shared prompt; these are not Reviewer APPROVE/NEEDS_FIXES
+verdicts. INCOMPLETE does not finish a required security check. Coordinator owns
+clarification, remediation routing, documentation persistence and risk decisions.
+The new role never changes checkout files or starts its own fix loop. See
+pipeline.md's Optional security review for integration and review-loop handling.
+
+## Standalone review dispatch
+
+review is an analysis execution marker, not an implementation-review chain.
+Reviewer uses project scope for code/full and returns evidence/coverage with
+COMPLETE or INCOMPLETE, without APPROVE/NEEDS_FIXES or correction-round routing.
+Security Reviewer uses its existing project scope for sec/full and preserves its
+own findings/evidence statuses. Validator executes supplied tests/coverage only
+for full; Coordinator analyzes coverage and consolidates the results. No task
+state transitions or automatic author calls occur. All invocations use the
+existing code-only guard phase with allowed = []. See pipeline.md.

@@ -91,6 +91,11 @@ Key constraints:
 - The `iac` chain has no junior level; every IaC change works against real
   blast radius even when the source diff is small.
 - Reviewer never modifies code.
+- Security Reviewer is a single-tier, explicit security check. It has no
+  checkout writes; scope, external scratch and reporting follow its role prompt
+  and pipeline.md. It does not replace Reviewer/Validator or authorize fixes.
+  Existing guard phases use an empty allowed-list. Standalone review sec/full
+  explicitly requires this role; optional implementation/audit checks remain.
 - DevOps never modifies application source, tests or test support.
 - Coordinator validates exact paths and semantic category/domain ceilings using
   `docs/llm/ownership.toml` and `docs/llm/boundaries.md`. Before each invocation,
@@ -232,6 +237,7 @@ Current commands (see `docs/llm/commands.md` for the authoritative list, the `mo
 | `enki plan <prompt>` | Planning only (Planner, plus Architect if escalated); no tests or implementation. |
 | `enki iac <prompt>` | Run the `iac` chain for infrastructure-as-code milestones. Requires `docs/llm/ops/iac.md` filled. |
 | `enki audit <prompt>` | Run Auditor over the repository; update `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. |
+| `enki review code/sec/full` | Independent whole-project development review, deep security review, or both plus all tests and coverage analysis. No automatic fixes or task completion; see pipeline.md. |
 | `enki sync` | Refresh `docs/llm/STATE.md` from current facts. Optional mode follows model-selection.md. |
 
 `mode <name>` selects an enabled compute policy from `docs/llm/modes.toml`.
@@ -239,7 +245,8 @@ Initial enabled names are efficient, balanced, quality and max; omitted/default
 resolves to balanced through the defaults of every pipeline, including balanced
 mode overrides. cost-efficient was renamed to efficient, without an alias;
 fast is disabled. All flows accept mode immediately after the command, including
-`enki task mode efficient list` and `enki sync mode balanced`. Read
+`enki task mode efficient list`, `enki sync mode balanced` and
+`enki review mode quality full`. Read
 `docs/llm/model-selection.md` and the model-profiles/modes/pipeline-profiles TOML
 catalogs before dispatch. Resolve role profiles and apply actual native model/effort
 settings; prompt text alone does not switch a model. Preserve junior eligibility,
@@ -320,7 +327,7 @@ work.
 
 ## Automatic command reports
 
-Every accepted chat flow (`full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`) uses the shared
+Every accepted chat flow (`full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`, `review`) uses the shared
 run lifecycle in `docs/llm/reporting.md`. Coordinator starts collection before
 flow work, records each invocation and result outside snapshot/audit intervals,
 and seals measurement as the last operational action before publishing the
@@ -366,6 +373,8 @@ milestone selector, task creation or generated-spec fallback. Read its criteria
 and applicable parent constraints. See pipeline.md for full choreography.
 
 No Planner, Architect, separate Fixer or Validator is invoked in code runs.
+An explicitly requested Security Reviewer check may be added under pipeline.md;
+it never replaces the required ordinary review or broadens code permissions.
 Coordinator selects levels under level-selection.md; guard plans stay code-only.
 Use execution/report marker code and record it in task history. New or changed
 requirements need tests before implementation unless existing checks already

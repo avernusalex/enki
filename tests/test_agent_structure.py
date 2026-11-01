@@ -19,7 +19,7 @@ SECTIONS = [
 ]
 ROLES = (
     "architect", "auditor", "developer-junior", "developer", "devops", "fixer",
-    "iac-developer", "iac-test-writer", "planner", "reviewer", "test-writer-junior",
+    "iac-developer", "iac-test-writer", "planner", "reviewer", "security-reviewer", "test-writer-junior",
     "test-writer", "validator",
 )
 

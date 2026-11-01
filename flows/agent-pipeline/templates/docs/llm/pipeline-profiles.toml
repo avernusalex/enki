@@ -4,6 +4,7 @@
 schema_version = 1
 
 [pipelines.code.defaults]
+security-reviewer = "balanced"
 coordinator = "balanced"
 developer = "balanced"
 developer-junior = "balanced"
@@ -12,6 +13,7 @@ test-writer = "balanced"
 test-writer-junior = "balanced"
 
 [pipelines.fix.defaults]
+security-reviewer = "balanced"
 auditor = "balanced"
 coordinator = "balanced"
 developer = "balanced"
@@ -21,6 +23,7 @@ test-writer = "balanced"
 test-writer-junior = "balanced"
 
 [pipelines.code-only.defaults]
+security-reviewer = "balanced"
 architect = "balanced"
 coordinator = "balanced"
 developer = "balanced"
@@ -33,6 +36,7 @@ test-writer-junior = "balanced"
 validator = "balanced"
 
 [pipelines.deploy-only.defaults]
+security-reviewer = "balanced"
 architect = "balanced"
 coordinator = "balanced"
 devops = "balanced"
@@ -42,6 +46,7 @@ reviewer = "balanced"
 validator = "balanced"
 
 [pipelines.iac.defaults]
+security-reviewer = "balanced"
 architect = "balanced"
 coordinator = "balanced"
 devops = "balanced"
@@ -53,6 +58,7 @@ reviewer = "balanced"
 validator = "balanced"
 
 [pipelines.mixed.defaults]
+security-reviewer = "balanced"
 architect = "balanced"
 coordinator = "balanced"
 developer = "balanced"
@@ -71,6 +77,7 @@ coordinator = "balanced"
 planner = "balanced"
 
 [pipelines.audit.defaults]
+security-reviewer = "balanced"
 auditor = "balanced"
 coordinator = "balanced"
 
@@ -79,3 +86,9 @@ coordinator = "balanced"
 
 [pipelines.task.defaults]
 coordinator = "balanced"
+
+[pipelines.review.defaults]
+coordinator = "balanced"
+reviewer = "balanced"
+security-reviewer = "balanced"
+validator = "balanced"
