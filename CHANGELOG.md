@@ -2,6 +2,12 @@
 
 ## 0.1.17 - unreleased
 
+### Added
+- Initialize a shared Codex and Claude Code coordinator directory with
+  `enki project init` and store evidence-backed claims in local SQLite.
+  Knowledge listing detects changed revisions, modified source content and
+  unavailable evidence.
+
 ## 0.1.16 - unreleased
 
 ### Changed

@@ -143,6 +143,37 @@ For Enki development, install from the local checkout instead of GitHub:
 python3 scripts/sync_agent_flow.py /path/to/target/repo --source-dir /Users/avi/repos/enki
 ```
 
+## Initialize a project coordinator
+
+Use an Enki build with `project init` to create a directory shared by Codex and Claude Code.
+The directory can live next to the component repositories.
+
+```sh
+enki project init ~/repo/idp-coordinator
+cd ~/repo/idp-coordinator
+```
+
+Open a new Codex or Claude Code chat in that directory. Both clients read the
+same coordinator instructions. Ask the coordinator to remember or recheck a
+claim. It stores the knowledge locally in `.enki/project.sqlite3`, so it can
+retrieve it in a later chat. For example, ask “Remember how the CLI obtains
+the user status and save the API file that proves it.”
+
+The chat uses these terminal operations to store and inspect evidence:
+
+```sh
+enki project knowledge set user-status --root . \
+  --claim 'The user payload includes status' \
+  --repo ../idp-api --source src/status.py
+enki project knowledge list --root .
+```
+
+Evidence records include the repository, source path, observed Git revision and
+file digest. A changed revision, changed content or missing source marks the
+record stale. The coordinator rechecks task-relevant claims against the
+component before relying on them. Repeating initialization preserves the
+stored knowledge and generated instructions.
+
 ## Project layout and semantic boundaries
 
 Enki does not require application code in `src/` or tests in `tests/`.

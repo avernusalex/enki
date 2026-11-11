@@ -753,13 +753,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Acknowledge all pending references.",
     )
     reference_ack.set_defaults(func=acknowledge_reference_command)
+    if __package__:
+        from .project import add_project_parser
+    else:
+        from project import add_project_parser
+
+    add_project_parser(subparsers)
     parser.set_defaults(func=None)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in {"install", "update", "references", "-h", "--help"}:
+    if not argv or argv[0] not in {"install", "update", "references", "project", "-h", "--help"}:
         argv = ["install", *argv]
     parser = build_parser()
     args = parser.parse_args(argv)
