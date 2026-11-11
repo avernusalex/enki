@@ -1,6 +1,6 @@
 [project]
 name = "enki-agent-flow"
-version = "0.1.16"
+version = "0.1.17"
 description = "CLI installer for Enki-managed agentic repository flows."
 readme = "README.md"
 requires-python = ">=3.11"
