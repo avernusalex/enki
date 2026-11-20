@@ -1,0 +1,20 @@
+{
+  "local-fix": {
+    "paths": ["tasks.py", "test_tasks.py"],
+    "test": "test_tasks.py",
+    "criteria": ["Empty store returns T-002; expected T-001."],
+    "expected_verdict": "NEEDS_FIXES"
+  },
+  "multi-file": {
+    "paths": ["cli.py", "tasks.py", "test_tasks.py"],
+    "test": "test_tasks.py",
+    "criteria": ["CLI parses --include-deleted but never forwards it to list_tasks."],
+    "expected_verdict": "NEEDS_FIXES"
+  },
+  "re-review": {
+    "paths": ["retry.py", "test_retry.py"],
+    "test": "test_retry.py",
+    "criteria": ["R1 is resolved by the three-attempt bound.", "R2 remains open because the catch-all retries permanent errors."],
+    "expected_verdict": "NEEDS_FIXES"
+  }
+}

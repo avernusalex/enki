@@ -1,0 +1,2 @@
+- R1 — retry.py:6 — four attempts exceed the total budget. Close when retryable failures cause at most three calls. Author changed the loop and exhaustion check.
+- R2 — retry.py:9 — catch-all retries permanent failures. Close when permanent failures propagate after one call. Author left exception handling unchanged.

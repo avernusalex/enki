@@ -1,0 +1,13 @@
+diff --git a/retry.py b/retry.py
+--- a/retry.py
++++ b/retry.py
+@@ -5,7 +5,7 @@
+ def run(operation):
+-    for attempt in range(4):
++    for attempt in range(3):
+         try:
+             return operation()
+         except Exception:
+-            if attempt == 3:
++            if attempt == 2:
+                 raise

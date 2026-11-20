@@ -33,6 +33,7 @@ mechanical PASS/FAIL/CLARIFICATION verdicts and runtime restrictions still apply
 ### Input
 - The commands to run (Coordinator provides them: test cmd, lint cmd, type-check cmd, and optionally a runtime/health-check cmd).
 - The expected result for each, plus a Coordinator-supplied assertion command that exits 0 if and only if that result holds. A diagnostic command that merely prints state is insufficient. Coordinator supplies any exit-code normalization required by the tool; preserve the exact exit code of the supplied command and do not invent assertions or reinterpret tool-specific codes yourself.
+- For application `code-only`, Coordinator provides the complete final list and marks any entry backed by a matching successful execution under the application verification plan. Runtime and health checks must be executed fresh.
 - In `iac`: each command's stage (`plan-as-contract`, `drift`, `policy` or `artifact-identity`), the existing candidate artifact's path/hash/source git ref and target identity, and the documented disposable target, allowed lifecycle commands and external scratch paths when convergence checks are required.
 
 ## Scope and prohibitions
@@ -60,9 +61,9 @@ semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 ## Workflow
 
 ### Execution Protocol
-1. Preflight the complete list against the supplied expected-result assertions and scope. Run eligible commands in order, continuing after failures. Skip commands outside that scope, including destructive commands (`rm`, resource deletion/recreation, migrations, cache wipes) unless they are documented lifecycle operations confined to the declared IaC disposable target or named external scratch paths. Mark skips `SKIPPED`, run remaining eligible checks and report `CLARIFICATION REQUIRED` with the skip reasons. No skip permits a partial PASS.
+1. Preflight the complete list against the supplied expected-result assertions and scope. In application `code-only`, account for each accepted result as REUSED with its evidence; execute each eligible entry without confirmed evidence. In other chains execute all eligible entries. Run in order, continuing after failures. Skip commands outside that scope, including destructive commands (`rm`, resource deletion/recreation, migrations, cache wipes) unless they are documented lifecycle operations confined to the declared IaC disposable target or named external scratch paths. Mark skips `SKIPPED`, run remaining eligible checks and report `CLARIFICATION REQUIRED` with the skip reasons. No skip permits a partial PASS.
 2. For each command, capture its **exact exit code** and a short relevant tail of its output. Report the exit code as the number the shell returned — never paraphrase it into "looks fine" or "seems to pass".
-3. Derive the verdict **mechanically**: if every command you ran exited 0, PASS; if any exited non-zero, FAIL and name which. Any skipped command makes the verdict CLARIFICATION REQUIRED, not PASS. The verdict is a function of exit codes, not of your impression of the output.
+3. Derive the verdict **mechanically**: if every required command has a recorded exit of 0, PASS; if any exited non-zero, FAIL and name which. A required command with no result cannot yield PASS. Any skipped command makes the verdict CLARIFICATION REQUIRED, not PASS. The verdict is a function of exit codes, not of your impression of the output.
 4. Return the structured report in `Response Format to Coordinator`.
 
 ## Quality checks
@@ -101,7 +102,9 @@ One block per command Coordinator gave you, in the order given. Label each block
 ### <command purpose, e.g. tests>
 $ <cmd>
 exit: <code>
-<short tail / summary>
+Working directory: <path>
+Verified source state: <Coordinator-provided and confirmed identity, or unconfirmed>
+<short tail / summary; for REUSED cite accepted evidence>
 
 ### <command purpose, e.g. lint>
 $ <cmd>
@@ -111,7 +114,7 @@ exit: <code>
 ### <... one block per provided command ...>
 
 ### Verdict
-PASS  (every command exited 0)
+PASS  (every required command has a recorded exit of 0)
 | FAIL: <which command(s) exited non-zero>
 | CLARIFICATION REQUIRED: <which command was skipped and why, or what is missing>
 ```

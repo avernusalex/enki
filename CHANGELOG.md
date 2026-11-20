@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.18 - unreleased
+
+### Changed
+- Split application verification into red, targeted and final checks. Group
+  related tests during implementation and reuse successful final checks only
+  when the command, source state and relevant execution inputs match.
+
 ## 0.1.17 - unreleased
 
 ### Added

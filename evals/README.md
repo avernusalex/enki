@@ -99,3 +99,8 @@ python3 scripts/evaluate_agent_responses.py score \
 Do not hardcode live provider prices into eval cases. Prices change; historical
 runs should store either exact provider usage/cost or the explicit rates used
 for that run.
+
+## Reviewer handoff
+
+The [Reviewer handoff comparison](reviewer-handoff/README.md) measures paired
+read-only Codex calls with identical fixtures and different context delivery.

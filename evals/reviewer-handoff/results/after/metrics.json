@@ -1,0 +1,52 @@
+{
+  "local-fix": {
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "seconds": 28.18,
+    "usage": {
+      "input_tokens": 57624,
+      "cached_input_tokens": 43264,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 999,
+      "reasoning_output_tokens": 445
+    },
+    "tool_commands": [
+      "/bin/bash -lc \"pwd && rg --files -g 'AGENTS.md' -g 'contract.md' -g 'plan.md' -g 'change.diff' -g 'tasks.py' -g 'test_tasks.py' -g 'docs/llm/**' -g '*audit*' -g '*snapshot*' -g '*ownership*'\"",
+      "/bin/bash -lc 'ls -la && for f in contract.md plan.md change.diff tasks.py test_tasks.py; do cat -n \"$f\"; done'"
+    ]
+  },
+  "multi-file": {
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "seconds": 32.04,
+    "usage": {
+      "input_tokens": 82415,
+      "cached_input_tokens": 72960,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 954,
+      "reasoning_output_tokens": 278
+    },
+    "tool_commands": [
+      "/bin/bash -lc \"pwd; rg --files -g 'AGENTS.md' -g 'contract.md' -g 'plan.md' -g 'change.diff' -g 'cli.py' -g 'tasks.py' -g 'test_tasks.py' -g 'files.md' -g 'ownership.toml' -g 'boundaries.md'\"",
+      "/bin/bash -lc 'cat change.diff contract.md plan.md cli.py tasks.py test_tasks.py'",
+      "/bin/bash -lc 'ls -la; rg --files --hidden docs .codex .claude .opencode'",
+      "/bin/bash -lc 'nl -ba cli.py; nl -ba tasks.py; nl -ba test_tasks.py; nl -ba plan.md; nl -ba contract.md'"
+    ]
+  },
+  "re-review": {
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "seconds": 26.17,
+    "usage": {
+      "input_tokens": 60908,
+      "cached_input_tokens": 44032,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 816,
+      "reasoning_output_tokens": 259
+    },
+    "tool_commands": [
+      "/bin/bash -lc \"pwd; rg --files -g 'AGENTS.md' -g 'docs/llm/**' -g 'contract.md' -g 'plan.md' -g 'change.diff' -g 'findings.md' -g 'retry.py' -g 'test_retry.py' -g '*audit*' -g '*baseline*'\"",
+      "/bin/bash -lc 'ls -la; for file in docs/llm/files.md docs/llm/ownership.toml docs/llm/boundaries.md AGENTS.md contract.md plan.md change.diff findings.md retry.py test_retry.py; do if [ -f \"$file\" ]; then printf '\"'\\\\n%s\\\\n' \\\"\"'$file\"; nl -ba \"$file\"; else printf '\"'\\\\nMISSING: %s\\\\n' \\\"\"'$file\"; fi; done'"
+    ]
+  }
+}

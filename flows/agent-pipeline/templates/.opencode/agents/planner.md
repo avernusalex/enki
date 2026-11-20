@@ -154,7 +154,7 @@ Reuse/custom decision and its justification.
 - ...
 
 ### Test plan
-Per acceptance criterion — which test, level (unit/integration/contract/e2e), which fixtures or test inputs.
+Per acceptance criterion — which test, level (unit/integration/contract/e2e), which fixtures or test inputs. For the application chain, propose `red`, `targeted` and `final` commands with working directories and expected outcomes. Coordinator confirms the exact verification plan.
 
 ### Risks
 - ...

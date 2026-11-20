@@ -1,0 +1,17 @@
+diff --git a/cli.py b/cli.py
+--- a/cli.py
++++ b/cli.py
+@@ -6,4 +6,5 @@
+ def main(argv):
+     parser = argparse.ArgumentParser()
++    parser.add_argument("--include-deleted", action="store_true")
+     parser.parse_args(argv)
+     print(list_tasks(RECORDS))
+diff --git a/tasks.py b/tasks.py
+--- a/tasks.py
++++ b/tasks.py
+@@ -1,2 +1,2 @@
+-def list_tasks(records):
+-    return [r for r in records if r["status"] != "deleted"]
++def list_tasks(records, include_deleted=False):
++    return [r for r in records if include_deleted or r["status"] != "deleted"]

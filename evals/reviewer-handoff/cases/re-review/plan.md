@@ -1,0 +1,1 @@
+Bound the retry loop and propagate permanent failures without retrying. The previous round returned NEEDS_FIXES. Targeted check: python3 -B test_retry.py, from the case root. The test exercises only the retryable path.

@@ -1,0 +1,60 @@
+{
+  "local-fix": {
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "seconds": 25.78,
+    "usage": {
+      "input_tokens": 81429,
+      "cached_input_tokens": 72576,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 782,
+      "reasoning_output_tokens": 116
+    },
+    "tool_commands": [
+      "/bin/bash -lc \"pwd; rg --files -g 'AGENTS.md' -g 'tasks.py' -g 'test_tasks.py' -g 'docs/llm/files.md' -g 'docs/llm/ownership.toml' -g 'docs/llm/boundaries.md'\"",
+      "/bin/bash -lc 'ls -la; nl -ba tasks.py; nl -ba test_tasks.py; for p in /AGENTS.md /tmp/AGENTS.md <case>/AGENTS.md docs/llm/files.md docs/llm/ownership.toml docs/llm/boundaries.md; do if [ -f \"$p\" ]; then printf '\"'\\\\n%s\\\\n' \\\"\"'$p\"; cat \"$p\"; fi; done'",
+      "/bin/bash -lc \"for p in contract.md plan.md change.diff; do printf '\\\\n%s\\\\n' \\\"\"'$p\"; cat \"$p\"; done'"
+    ]
+  },
+  "multi-file": {
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "seconds": 28.24,
+    "usage": {
+      "input_tokens": 82719,
+      "cached_input_tokens": 73344,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 878,
+      "reasoning_output_tokens": 164
+    },
+    "tool_commands": [
+      "/bin/bash -lc pwd",
+      "/bin/bash -lc \"rg --files -g 'AGENTS.md' -g 'cli.py' -g 'tasks.py' -g 'test_tasks.py' -g 'docs/llm/**' -g '*audit*' -g '*plan*'\"",
+      "/bin/bash -lc 'ls -la'",
+      "/bin/bash -lc 'for f in docs/llm/files.md docs/llm/ownership.toml docs/llm/boundaries.md; do if [ -f \"$f\" ]; then cat \"$f\"; else printf '\"'MISSING: %s\\\\n' \\\"\"'$f\"; fi; done'",
+      "/bin/bash -lc 'for f in cli.py tasks.py test_tasks.py plan.md; do nl -ba \"$f\"; done'",
+      "/bin/bash -lc 'cat contract.md change.diff'"
+    ]
+  },
+  "re-review": {
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "seconds": 26.78,
+    "usage": {
+      "input_tokens": 82727,
+      "cached_input_tokens": 73344,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 817,
+      "reasoning_output_tokens": 170
+    },
+    "tool_commands": [
+      "/bin/bash -lc pwd",
+      "/bin/bash -lc \"rg --files --hidden -g '\"'!.git'\"' -g 'AGENTS.md' -g 'retry.py' -g 'test_retry.py' -g 'files.md' -g 'ownership.toml' -g 'boundaries.md'\"",
+      "/bin/bash -lc 'nl -ba test_retry.py'",
+      "/bin/bash -lc 'for path in docs/llm/files.md docs/llm/ownership.toml docs/llm/boundaries.md; do if [ -f \"$path\" ]; then cat \"$path\"; else printf '\"'MISSING: %s\\\\n' \\\"\"'$path\"; fi; done'",
+      "/bin/bash -lc 'ls -la'",
+      "/bin/bash -lc 'nl -ba retry.py'",
+      "/bin/bash -lc 'cat contract.md plan.md findings.md change.diff'"
+    ]
+  }
+}

@@ -4,7 +4,7 @@ This file is the Coordinator handoff log. Keep it factual and short.
 
 ## Current Status
 
-- Current development version: `0.1.17` (unreleased).
+- Current development version: `0.1.18` (unreleased).
 - Active task: milestone 04, multi-repository coordinator for Codex and Claude Code. Version metadata updated. A Codex launch proof completed two independent local Enki pipelines with 174.77 seconds of overlap. Coordinator directory initialization and evidence-backed knowledge set/list implemented. The component registry, runtime integration, Claude Code launch proof and live acceptance remain pending.
 - Pending clarification: none.
 - Last completed verification: Standalone enki review code/sec/full implemented in 0.1.16: whole-project Reviewer branch, deep security project review, full test/coverage orchestration, explicit incomplete/outcome separation, readonly routing and balanced defaults. Reporting accepts review without schema changes; current source updater refreshed installed mirrors/runtime. Senior TDD red -> Validator 573 tests PASS, parity 14, files map 44, mirrors/installed lifecycle/diff PASS. Reviewer APPROVE round 2 after historical changelog correction; all role boundary audits clean. Native review-quality evaluation remains TD-015. No commit/push/release.

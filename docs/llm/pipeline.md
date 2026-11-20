@@ -72,7 +72,7 @@ Validator, and does not create a milestone file.
    Reviewer-loop limit: up to three reviews with at most two correction passes;
    round 3 findings requiring changes escalate to the user without another fix.
    Junior escalation does not consume a round.
-6. Coordinator runs the planned relevant tests/lint/type checks or direct checks,
+6. Coordinator completes the `final` verification plan with relevant tests/lint/type checks or direct checks,
    as appropriate to the change, and reports actual results. Approval alone does
    not complete the fix. Resolve failed checks with the owning role and re-review
    changed code; do not report success while required checks fail. Complete state
@@ -121,7 +121,7 @@ status and current parent constraints, and use only this task's acceptance scope
    return to their authorized author, then re-review under Reviewer-loop
    (up to three reviews, at most two correction passes; round 3 required changes escalate).
    No separate Fixer is invoked. APPROVE returns to Coordinator.
-6. Coordinator runs the planned relevant tests/lint/type checks and resolves failed
+6. Coordinator completes the `final` verification plan with relevant tests/lint/type checks and resolves failed
    checks with the owning author, with re-review for changed implementation. Only
    reviewed implementation with passing required checks becomes done with actual
    verification summaries and matching flow/run reference. Clarification/failure
@@ -180,6 +180,35 @@ code/full choice. Authoring application migration files does not authorize runni
 migrations. A materially new concern may need a new warning, but the accepted
 architectural reason alone is not new. Never switch workflows automatically.
 
+### Application verification plan
+
+For `fix`, `code` and the application `code-only` chain, Coordinator
+records one plan before test writing or implementation. List exact commands,
+working directories and expected outcomes in three stages. Update the plan if authorized scope or test setup changes.
+
+| Stage | Purpose |
+|---|---|
+| `red` | Coordinator runs new or changed regression tests before implementation and confirms they fail for the expected reason. For `fix` and `code`, record the reason if existing coverage or a direct check suffices. |
+| `targeted` | Developer runs checks for the changed contract. Run related tests together when they share setup or behavior. Coordinator checks the resulting evidence and runs missing targeted checks or checks with unconfirmed results before review. |
+| `final` | After approval, Coordinator (`fix`/`code`) or Validator (`code-only`) accounts for every mandatory check on the reviewed state. Include the project's applicable test, lint and type-check commands. Run the full required suite here. |
+
+Record the command, working directory, exact exit code, short result and
+verified source state for each check. For a repeatable local `final` check,
+Coordinator may accept a prior observed successful execution only when the
+command, working directory, expected-result assertion, source state, and
+relevant environment and inputs are confirmed identical. A commit SHA identifies source only when the tree is
+clean and the command has no unaccounted worktree inputs. If edited, staged,
+untracked or generated inputs could differ, or the environment is uncertain,
+run the check. After changes made during review, reverify the final state;
+evidence tied to an earlier source identity cannot cover it. Keep runtime,
+health, deployment and IaC checks fresh under their existing rules.
+
+Pass Validator the complete `final` list, marking entries with accepted
+evidence and supplying that evidence. Validator executes the remaining commands
+and reports which results were reused. If every final check has verified
+evidence, Validator still accounts for the complete list. A skip, missing
+result or failed check cannot complete the flow.
+
 ### Test-dependency preparation
 
 Before verifying red tests in `code-only`, `mixed`, `fix`, `code` or `iac`,
@@ -234,7 +263,7 @@ Coordinator: запускает тесты — все новые FAIL по пр�
    ↓
 Developer (senior, sonnet) или Developer-Junior (haiku) — реализация. Уровень берётся из поля `### Developer level` в плане Planner'а. По умолчанию — senior.
    ↓
-Coordinator: запускает тесты и boundary_guard audit по baseline этой invocation; Developer не менял tests/test_support независимо от размещения. Нарушение → stop, сохранить delta и передать владельцу; без автоматического reset.
+Coordinator: выполняет boundary_guard audit по baseline этой invocation, проверяет результаты targeted и запускает недостающие целевые проверки. Полный обязательный набор выполняется на final. Developer не менял tests/test_support независимо от размещения. Нарушение → stop, сохранить delta и передать владельцу; без автоматического reset.
 Если Developer-Junior вернул блок `ESCALATE TO SENIOR DEVELOPER` — Coordinator поднимает задачу на senior Developer'а без участия пользователя. Эскалация юниора не тратит раунд (см. Reviewer-loop ниже).
 Senior Developer может запросить EXTENDED SCOPE в том же модуле; Coordinator проверяет classification и обновляет exact-path plan до записи. Нельзя переклассифицировать путь или выйти за category/domain ceiling; cross-module → CLARIFICATION REQUIRED. Junior-уровень EXTENDED SCOPE не использует, эскалирует на senior.
    ↓
@@ -242,7 +271,7 @@ Reviewer (opus) — approve или список фиксов
    ↓
 [Fixer (sonnet)] — применяет фиксы из списка Reviewer'а. Не больше двух проходов исправлений с обязательным ревью после каждого; findings третьего ревью требуют эскалации. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на Test-writer'а, а не на Fixer'а.
    ↓
-Validator (haiku) — финальный прогон переданных Coordinator'ом команд (tests + lint + typecheck, опц. runtime/health)
+Validator (haiku) — проверяет весь список final и запускает команды без подтверждённого результата (tests + lint + typecheck, опц. runtime/health).
    ↓
 Coordinator: итог пользователю
 ```

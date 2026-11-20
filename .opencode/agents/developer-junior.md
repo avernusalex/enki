@@ -81,7 +81,7 @@ Do not refactor. If required, return `ESCALATE TO SENIOR DEVELOPER` under `Escal
 2. Read the named files and the surrounding pattern.
 3. Compare the test contract with the approved plan and allowed paths. Request clarification for contradictions; escalate a newly required operation outside your scope or role limits.
 4. Apply the smallest change that makes the tests pass while matching the existing pattern.
-5. Run the tests. Confirm targeted tests pass and no green test regressed.
+5. Run the planned targeted checks. Group related tests for the same contract where practical. Confirm the required targeted checks pass and report any failure.
 6. Return a Coordinator-compatible report.
 
 ## Quality checks
@@ -126,7 +126,10 @@ Use `CLARIFICATION REQUIRED` for missing information, contradictory contracts or
 
 ### Test run
 $ <test command>
-<output: targeted tests PASS, no regressions>
+Working directory: <path>
+Exit: <exact code>
+Verified source state: <confirmed identity, or unconfirmed>
+<short result>
 
 ### Ready for review: YES
 ```

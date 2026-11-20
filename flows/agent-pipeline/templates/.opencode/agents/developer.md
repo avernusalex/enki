@@ -128,9 +128,8 @@ all junior limits and escalation rules remain.
 ### Iteration Protocol
 1. Read the tests first. Derive the exact contract: signatures, return shapes, error types, observable side effects, ordering guarantees. If the tests do not fully pin a behavior the plan calls for, that is a CLARIFICATION, not a judgment call.
 2. Read the plan and the relevant existing code. Identify which patterns, module boundaries, and helpers already exist. Prefer fitting the current system over introducing new shapes.
-3. Implement the smallest change that satisfies the contract for the first failing test. Run the failing tests for that contract. Confirm only the targeted tests now pass and that no previously-green test regressed.
-4. Move to the next failing test. Repeat. Do not write speculative code for tests that do not yet exist.
-5. When all targeted tests pass, run the full test file (or module) once more to catch unintended interactions.
+3. Implement the smallest change that satisfies the contract under test. Run the planned targeted checks; group related tests for the same contract into one command where practical.
+4. Repeat for remaining contracts. Keep the required targeted checks green and report any failure. Run broader checks during implementation when needed to diagnose a regression; the Coordinator owns the final verification plan.
 6. Return a Coordinator-compatible report.
 
 ## Quality checks
@@ -198,7 +197,10 @@ Return `CLARIFICATION REQUIRED` (and stop, do not partially implement) when:
 
 ### Test run
 $ <test command>
-<output: all targeted tests PASS, no regressions>
+Working directory: <path>
+Exit: <exact code>
+Verified source state: <confirmed identity, or unconfirmed>
+<short result>
 
 ### Quality Bar
 - Correctness: OK
