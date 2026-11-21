@@ -3,7 +3,7 @@
 
 name = "architect"
 description = "Resolves substantial architecture, role and permission-boundary decisions; writes only approved documentation under docs/llm/decisions. Records constraints; Coordinator applies actual rule/configuration changes."
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 model_reasoning_effort = "high"
 
 developer_instructions = """

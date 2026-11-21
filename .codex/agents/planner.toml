@@ -3,7 +3,7 @@
 
 name = "planner"
 description = "Produces a grounded milestone plan with exact paths, semantic categories/domains and role assignments. Selects senior/junior levels without broadening immutable role grants. Reads code and ownership evidence; writes no project files."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 
 developer_instructions = """

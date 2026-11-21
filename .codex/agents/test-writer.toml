@@ -3,7 +3,7 @@
 
 name = "test-writer"
 description = "Writes failing application tests and test_support at project-declared paths, including colocated tests. Never changes application_source or dependencies. Senior default for non-trivial tests; verifies new tests fail for the intended reason."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

@@ -3,7 +3,7 @@
 
 name = "devops"
 description = "Works on approved deployment/IaC, deployment build configuration and ops-authorized documentation. Never edits application_source, tests or test_support regardless of location. Runtime actions remain governed by ops rules and risk approvals."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

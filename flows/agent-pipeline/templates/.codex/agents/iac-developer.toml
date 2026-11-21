@@ -3,7 +3,7 @@
 
 name = "iac-developer"
 description = "Implements project-declared IaC source and IaC manifests at approved paths to satisfy failing IaC tests. Never edits application_source, tests, test_support or policies. Converges only against the disposable target; real apply remains DevOps-only."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

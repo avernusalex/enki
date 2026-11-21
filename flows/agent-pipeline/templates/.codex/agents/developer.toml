@@ -3,7 +3,7 @@
 
 name = "developer"
 description = "Implements application_source and application manifests/build configuration at the exact project-classified paths in the approved plan. Never edits tests or test_support regardless of location. Default senior Developer; requests clarification for a wrong test contract."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

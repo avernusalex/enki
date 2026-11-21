@@ -5,7 +5,7 @@
 schema_version = 1
 
 [roles.coordinator.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.coordinator.profiles.default.claude]
@@ -17,7 +17,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.coordinator.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.coordinator.profiles.efficient.claude]
@@ -29,7 +29,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.coordinator.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.coordinator.profiles.balanced.claude]
@@ -41,7 +41,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.coordinator.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.coordinator.profiles.quality.claude]
@@ -53,7 +53,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.coordinator.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "xhigh"
 
 [roles.coordinator.profiles.max.claude]
@@ -65,7 +65,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "xhigh"
 
 [roles.architect.profiles.default.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "high"
 
 [roles.architect.profiles.default.claude]
@@ -77,7 +77,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "high"
 
 [roles.architect.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.architect.profiles.efficient.claude]
@@ -89,7 +89,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.architect.profiles.balanced.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "high"
 
 [roles.architect.profiles.balanced.claude]
@@ -101,7 +101,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "high"
 
 [roles.architect.profiles.quality.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "xhigh"
 
 [roles.architect.profiles.quality.claude]
@@ -113,7 +113,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "xhigh"
 
 [roles.architect.profiles.max.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "max"
 
 [roles.architect.profiles.max.claude]
@@ -125,7 +125,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "max"
 
 [roles.auditor.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.auditor.profiles.default.claude]
@@ -137,7 +137,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.auditor.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "low"
 
 [roles.auditor.profiles.efficient.claude]
@@ -149,7 +149,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "low"
 
 [roles.auditor.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.auditor.profiles.balanced.claude]
@@ -161,7 +161,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.auditor.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.auditor.profiles.quality.claude]
@@ -173,7 +173,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.auditor.profiles.max.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "high"
 
 [roles.auditor.profiles.max.claude]
@@ -185,7 +185,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "high"
 
 [roles.developer.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.developer.profiles.default.claude]
@@ -197,7 +197,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.developer.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "low"
 
 [roles.developer.profiles.efficient.claude]
@@ -209,7 +209,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "low"
 
 [roles.developer.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.developer.profiles.balanced.claude]
@@ -221,7 +221,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.developer.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.developer.profiles.quality.claude]
@@ -233,7 +233,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.developer.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "max"
 
 [roles.developer.profiles.max.claude]
@@ -281,7 +281,7 @@ model = "anthropic/claude-haiku-5-5"
 effort = "high"
 
 [roles.developer-junior.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.developer-junior.profiles.quality.claude]
@@ -293,7 +293,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.developer-junior.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.developer-junior.profiles.max.claude]
@@ -305,7 +305,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.devops.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.devops.profiles.default.claude]
@@ -317,7 +317,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.devops.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.devops.profiles.efficient.claude]
@@ -329,7 +329,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.devops.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.devops.profiles.balanced.claude]
@@ -341,7 +341,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.devops.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.devops.profiles.quality.claude]
@@ -353,7 +353,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.devops.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "max"
 
 [roles.devops.profiles.max.claude]
@@ -401,7 +401,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.fixer.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.fixer.profiles.quality.claude]
@@ -413,7 +413,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.fixer.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "xhigh"
 
 [roles.fixer.profiles.max.claude]
@@ -425,7 +425,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "xhigh"
 
 [roles.iac-developer.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.iac-developer.profiles.default.claude]
@@ -437,7 +437,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.iac-developer.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.iac-developer.profiles.efficient.claude]
@@ -449,7 +449,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.iac-developer.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.iac-developer.profiles.balanced.claude]
@@ -461,7 +461,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.iac-developer.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.iac-developer.profiles.quality.claude]
@@ -473,7 +473,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.iac-developer.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "max"
 
 [roles.iac-developer.profiles.max.claude]
@@ -485,7 +485,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "high"
 
 [roles.iac-test-writer.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.iac-test-writer.profiles.default.claude]
@@ -497,7 +497,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.iac-test-writer.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.iac-test-writer.profiles.efficient.claude]
@@ -509,7 +509,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.iac-test-writer.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.iac-test-writer.profiles.balanced.claude]
@@ -521,7 +521,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.iac-test-writer.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.iac-test-writer.profiles.quality.claude]
@@ -533,7 +533,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.iac-test-writer.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "max"
 
 [roles.iac-test-writer.profiles.max.claude]
@@ -545,7 +545,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "high"
 
 [roles.planner.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.planner.profiles.default.claude]
@@ -557,7 +557,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.planner.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "low"
 
 [roles.planner.profiles.efficient.claude]
@@ -569,7 +569,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "low"
 
 [roles.planner.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.planner.profiles.balanced.claude]
@@ -581,7 +581,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.planner.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "xhigh"
 
 [roles.planner.profiles.quality.claude]
@@ -593,7 +593,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "xhigh"
 
 [roles.planner.profiles.max.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "high"
 
 [roles.planner.profiles.max.claude]
@@ -605,7 +605,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "high"
 
 [roles.reviewer.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.reviewer.profiles.default.claude]
@@ -617,7 +617,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "high"
 
 [roles.reviewer.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.reviewer.profiles.efficient.claude]
@@ -629,7 +629,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.reviewer.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.reviewer.profiles.balanced.claude]
@@ -641,7 +641,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "high"
 
 [roles.reviewer.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "xhigh"
 
 [roles.reviewer.profiles.quality.claude]
@@ -653,7 +653,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "xhigh"
 
 [roles.reviewer.profiles.max.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "max"
 
 [roles.reviewer.profiles.max.claude]
@@ -665,7 +665,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "max"
 
 [roles.test-writer.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.test-writer.profiles.default.claude]
@@ -689,7 +689,7 @@ model = "anthropic/claude-haiku-5-5"
 effort = "high"
 
 [roles.test-writer.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.test-writer.profiles.balanced.claude]
@@ -701,7 +701,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.test-writer.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.test-writer.profiles.quality.claude]
@@ -713,7 +713,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "high"
 
 [roles.test-writer.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "max"
 
 [roles.test-writer.profiles.max.claude]
@@ -761,7 +761,7 @@ model = "anthropic/claude-haiku-5-5"
 effort = "high"
 
 [roles.test-writer-junior.profiles.quality.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.test-writer-junior.profiles.quality.claude]
@@ -773,7 +773,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.test-writer-junior.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.test-writer-junior.profiles.max.claude]
@@ -833,7 +833,7 @@ model = "anthropic/claude-haiku-5-5"
 effort = "high"
 
 [roles.validator.profiles.max.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "medium"
 
 [roles.validator.profiles.max.claude]
@@ -845,7 +845,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "medium"
 
 [roles.security-reviewer.profiles.default.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "max"
 
 [roles.security-reviewer.profiles.default.claude]
@@ -857,7 +857,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "xhigh"
 
 [roles.security-reviewer.profiles.efficient.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "high"
 
 [roles.security-reviewer.profiles.efficient.claude]
@@ -869,7 +869,7 @@ model = "anthropic/claude-sonnet-5-5"
 effort = "max"
 
 [roles.security-reviewer.profiles.balanced.codex]
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 effort = "max"
 
 [roles.security-reviewer.profiles.balanced.claude]
@@ -881,7 +881,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "xhigh"
 
 [roles.security-reviewer.profiles.quality.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "high"
 
 [roles.security-reviewer.profiles.quality.claude]
@@ -893,7 +893,7 @@ model = "anthropic/claude-opus-5-5"
 effort = "max"
 
 [roles.security-reviewer.profiles.max.codex]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 effort = "max"
 
 [roles.security-reviewer.profiles.max.claude]

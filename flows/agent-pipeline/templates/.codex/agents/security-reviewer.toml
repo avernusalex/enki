@@ -3,7 +3,7 @@
 
 name = "security-reviewer"
 description = "Performs evidence-backed security reviews of projects, changes and remediations. Read-only in the repository; reports confirmed findings, hypotheses and coverage without modifying project files or approving releases."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "max"
 
 developer_instructions = """

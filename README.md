@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current development version: **0.1.18**.
+Current development version: **0.1.19**.
 
 This version pins role models and reasoning effort for Codex, Claude Code,
 and OpenCode. See the model table in

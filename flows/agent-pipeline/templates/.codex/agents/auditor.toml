@@ -3,7 +3,7 @@
 
 name = "auditor"
 description = "Maintains evidence-backed documentation only in docs/llm/audit, docs/llm/ops and tech-debt.md. Records project layout evidence but cannot reclassify ownership or change application_source, tests, test_support, runtime or agent configuration."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

@@ -3,7 +3,7 @@
 
 name = "iac-test-writer"
 description = "Writes failing project-declared IaC tests, test_support and policy-as-code contracts at approved paths. Never edits application_source or IaC implementation/manifests. Uses only the disposable target and documented IaC test commands."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

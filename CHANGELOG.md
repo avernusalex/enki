@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.19 - unreleased
+
+### Changed
+- Updated Astra assignments to GPT-6.2 Astra and its verified Standard report
+  rates; retained GPT-6 Luna and GPT-6.1 Terra.
+- Replaced GPT-6.1 Sol with GPT-6.2 Sol across Codex role profiles, native
+  defaults, documentation and report estimates. Historical evaluation evidence
+  and release notes retain the model actually used.
+
 ## 0.1.18 - unreleased
 
 ### Changed

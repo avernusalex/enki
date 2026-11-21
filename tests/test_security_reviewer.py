@@ -44,7 +44,7 @@ def test_security_reviewer_native_adapter_uses_approved_read_only_configuration(
     assert isinstance(metadata["description"], str) and metadata["description"].strip()
     if runtime == "codex":
         assert metadata["name"] == ROLE
-        assert metadata["model"] == "gpt-6.1-sol"
+        assert metadata["model"] == "gpt-6.2-sol"
         assert metadata["model_reasoning_effort"] == "max"
         assert isinstance(metadata["developer_instructions"], str) and metadata["developer_instructions"].strip()
     else:
@@ -80,7 +80,7 @@ def test_security_reviewer_compute_profiles_match_approved_quality_matrix(runtim
     assert set(profiles) == PROFILE_NAMES
     for name, bindings in profiles.items():
         if runtime == "codex":
-            expected = {"model": "gpt-6-astra" if name in {"quality", "max"} else "gpt-6.1-sol",
+            expected = {"model": "gpt-6.2-astra" if name in {"quality", "max"} else "gpt-6.2-sol",
                         "effort": "high" if name in {"efficient", "quality"} else "max"}
         else:
             model = "claude-sonnet-5-5" if name == "efficient" else "claude-opus-5-5"

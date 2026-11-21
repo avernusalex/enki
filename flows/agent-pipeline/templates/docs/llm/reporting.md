@@ -145,7 +145,7 @@ become zero: a known monetary subtotal must be explicitly partial, including
 the number of covered invocations. Even complete token/rate coverage produces
 an estimate, not proof of an actual debit or subscription-limit consumption.
 
-The current catalog covers GPT-6 Astra, GPT-6.1 Sol, GPT-6.1 Terra and GPT-6 Luna,
+The current catalog covers GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna,
 verified on **2026-10-27** against the official
 [Codex credit rates](https://learn.chatgpt.com/docs/pricing) and
 [API prices](https://developers.openai.com/api/docs/pricing). Rates, source URLs,

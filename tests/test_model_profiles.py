@@ -54,7 +54,7 @@ def registered_roles():
 def adapter_profile(role, runtime):
     if role == "coordinator":
         models = {
-            "codex": "gpt-6.1-sol",
+            "codex": "gpt-6.2-sol",
             "claude": "claude-sonnet-5-5",
             "opencode": "anthropic/claude-sonnet-5-5",
         }

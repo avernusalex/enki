@@ -3,7 +3,7 @@
 
 name = "reviewer"
 description = "Reviews attributed implementation changes against their contract, or the whole project for standalone development review. Returns evidence-backed findings and coverage; never writes project files."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 
 developer_instructions = """

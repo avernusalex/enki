@@ -76,7 +76,7 @@ def test_current_version_matches_package_metadata():
 
     metadata = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
 
-    assert __version__ == metadata["project"]["version"] == "0.1.18"
+    assert __version__ == metadata["project"]["version"] == "0.1.19"
 
 
 @pytest.mark.parametrize("command,status", [
@@ -185,7 +185,7 @@ def test_paused_run_resume_seals_new_epoch_and_preserves_prior_snapshot(report_c
     original = Path(first["snapshot_path"]).read_bytes()
     event(report_cli, run, invoke(), expected=2)
     append_records(source,
-        record("turn_context", {"turn_id": "next-turn", "root_turn_id": "next-turn", "model": "gpt-6.1-sol", "effort": "high"}, 10),
+        record("turn_context", {"turn_id": "next-turn", "root_turn_id": "next-turn", "model": "gpt-6.2-sol", "effort": "high"}, 10),
         record("event_msg", {"type": "task_started", "turn_id": "next-turn", "started_at": 1793008810}, 10),
         usage_record("during-pause", turn="next-turn", input_tokens=1000, second=11))
     event(report_cli, run, {"event_id": "resume", "type": "resume", "thread_id": "root-thread", "turn_id": "next-turn"})
@@ -334,7 +334,7 @@ def session_records(thread="root-thread", turn="root-turn", *, parent=None, agen
                                      "agent_path": agent_path, "agent_role": "developer"}}}
     return [
         record("session_meta", {"id": thread, "source": source, "thread_source": "user" if parent is None else "subagent"}),
-        record("turn_context", {"turn_id": turn, "root_turn_id": "root-turn", "model": "gpt-6.1-sol", "effort": "high"}, second),
+        record("turn_context", {"turn_id": turn, "root_turn_id": "root-turn", "model": "gpt-6.2-sol", "effort": "high"}, second),
         record("event_msg", {"type": "task_started", "turn_id": turn, "root_turn_id": "root-turn", "started_at": 1793008800 + second}, second),
     ]
 
@@ -412,7 +412,7 @@ def test_codex_registered_agent_path_resolves_lineage_and_excludes_other_childre
     developer = row(snapshot, "dev-1")
     assert developer["tokens"]["total_tokens"] == 14
     assert developer["coverage"]["state"] == "measured"
-    assert developer["model"] == "gpt-6.1-sol" and developer["effort"] == "high"
+    assert developer["model"] == "gpt-6.2-sol" and developer["effort"] == "high"
     assert developer["duration_ms"] is not None and developer["duration_ms"] >= 0
     for key in ("snapshot_path", "report_path", "fragment_path"):
         contents = Path(result[key]).read_text()
@@ -431,7 +431,7 @@ def test_codex_followup_attempts_on_same_agent_path_use_distinct_turns(report_cl
                             "status": "completed", "timestamp": "2026-10-26T10:00:06Z"})
     event(report_cli, run, invoke("attempt-2", agent_path="/root/developer", timestamp="2026-10-26T10:00:09Z"))
     append_records(child,
-        record("turn_context", {"turn_id": "turn-2", "root_turn_id": "root-turn", "model": "gpt-6.1-sol", "effort": "high"}, 10),
+        record("turn_context", {"turn_id": "turn-2", "root_turn_id": "root-turn", "model": "gpt-6.2-sol", "effort": "high"}, 10),
         record("event_msg", {"type": "task_started", "turn_id": "turn-2", "root_turn_id": "root-turn", "started_at": 1793008810}, 10),
         usage_record("two", thread="child", turn="turn-2", input_tokens=20, second=11), task_complete("turn-2", 13))
     event(report_cli, run, {"event_id": "done-2", "type": "complete", "invocation_id": "attempt-2",
@@ -673,7 +673,7 @@ def overview_snapshot(report_cli, run_args):
     _, snapshot = finish(report_cli, run)
     coordinator = row(snapshot, "coordinator")
     coordinator.update(started_at="2026-10-27T10:00:00Z", ended_at="2026-10-27T10:03:00Z",
-                       duration_ms=120000, model="gpt-6.1-sol")
+                       duration_ms=120000, model="gpt-6.2-sol")
     coordinator["tokens"] = {"input_tokens": 1000000, "cached_input_tokens": 200000,
                              "output_tokens": 100000, "reasoning_output_tokens": 25000,
                              "total_tokens": 1100000}
@@ -716,8 +716,8 @@ def rendered_overview(snapshot, destination):
 
 
 @pytest.mark.parametrize("model,credits,dollars", [
-    ("gpt-6-astra", 330, 13.2),
-    ("gpt-6.1-sol", 65.5, 2.62),
+    ("gpt-6.2-astra", 262, 10.48),
+    ("gpt-6.2-sol", 65.5, 2.62),
     ("gpt-6.1-terra", 32.75, 1.31),
     ("gpt-6-luna", 3.3, 0.132),
 ])
@@ -733,12 +733,12 @@ def test_overview_measured_usage_prices_cache_and_reasoning_subsets_once(overvie
         assert view["estimates"][key]["coverage"] == "measured"
         assert view["estimates"][key]["reason"]
         assert view["invocations"][0]["estimates"][key]["value"] == pytest.approx(expected)
-    assert view["pricing"]["verified_at"] == "2026-10-27"
+    assert view["pricing"]["verified_at"] == "2026-11-21"
     assert {"https://learn.chatgpt.com/docs/pricing", "https://developers.openai.com/api/docs/pricing"} <= set(view["pricing"]["sources"])
     assert view["pricing"]["assumptions"] and all(view["pricing"]["assumptions"])
 
 
-@pytest.mark.parametrize("model", [None, "gpt-6.1-sol-preview", "vendor/gpt-6.1-sol"])
+@pytest.mark.parametrize("model", [None, "gpt-6.2-sol-preview", "vendor/gpt-6.2-sol"])
 def test_overview_unknown_model_keeps_estimates_unavailable(overview_snapshot, tmp_path, model):
     row(overview_snapshot, "coordinator")["model"] = model
 
