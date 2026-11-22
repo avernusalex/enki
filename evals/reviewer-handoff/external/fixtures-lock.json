@@ -1,0 +1,402 @@
+{
+  "cross-booking-java-T11": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/booking-java/booking-java-T11",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "17a4918b3620031a14cc5c26118c481733bf2dddb6f7948b26edf706dd4d972c",
+    "diff_bytes": 28863,
+    "changed_paths": 14,
+    "available_changed_paths": 14,
+    "fixture_sha256": "21f702f1129e44c055bb355ae47fd06c32ac73802439ec2b6c1008d6b2b5e4ee"
+  },
+  "cross-etl-py-T04": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/etl-py/etl-py-T04",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "7c990e06b6a3db1e7126d5c5ad5e4bb64c237bb909ba5abf967f648929eb96c4",
+    "diff_bytes": 28374,
+    "changed_paths": 14,
+    "available_changed_paths": 14,
+    "fixture_sha256": "21df2ec6ed582de7c8d234166d55f0186f4ee9adebd13c0bb6992c8606023dc8"
+  },
+  "cross-etl-py-T11": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/etl-py/etl-py-T11",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "67fa0103b13624cb294dc29a4e83616b8b16139de34b8a1979b6a68c2bbe888b",
+    "diff_bytes": 15660,
+    "changed_paths": 8,
+    "available_changed_paths": 8,
+    "fixture_sha256": "8f1903d5149ea30ab7af8afbd45b45748218ab3ddeddd3105131b4b83abddad7"
+  },
+  "cross-etl-py-T13": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/etl-py/etl-py-T13",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "e285b6ae753f409471cfb2c92f649f01ef6b01afbeba545c50b1214a604b6c88",
+    "diff_bytes": 16738,
+    "changed_paths": 9,
+    "available_changed_paths": 9,
+    "fixture_sha256": "717c32ca7b54ca3be1b93e06a4bcca97a4a3776fefa6421d22ba3856f6a1c807"
+  },
+  "cross-gateway-go-T06": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/gateway-go/gateway-go-T06",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "01ff9bc1f0158653b4e3d6993f49d4d0bfed03ff2d9525f1b11467776b6b425c",
+    "diff_bytes": 18228,
+    "changed_paths": 9,
+    "available_changed_paths": 9,
+    "fixture_sha256": "704d66c1273f18fa0f8654418ee51d3e7d37461779a7d51f7c724b9bee9b2f0a"
+  },
+  "cross-jobqueue-go-T05": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/jobqueue-go/jobqueue-go-T05",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "d4ca46657c36b212b4b8e5a32d0c2a4bc63623139b5a3f790046a2a603a67ca1",
+    "diff_bytes": 12524,
+    "changed_paths": 6,
+    "available_changed_paths": 6,
+    "fixture_sha256": "5fa6011a31c6ad8a60f5b05a76247fc9f31d2f8fdfbf9150b8249513ed674924"
+  },
+  "cross-jobqueue-go-T16": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/jobqueue-go/jobqueue-go-T16",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "7e67b7f767f2e5c54c9567897ff50146f44f799a77a0d851c4cb25ce62f0d92a",
+    "diff_bytes": 13131,
+    "changed_paths": 6,
+    "available_changed_paths": 6,
+    "fixture_sha256": "39510f211ce9222910feba5743ac98fbbe08fc18ff6a43fc4ce4e0e2ce9e7123"
+  },
+  "cross-ledger-ts-T04": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/ledger-ts/ledger-ts-T04",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "a645d4a67b6e23127f6e1be2bc26300b4069ece82193cc7694d61ad73cf191dd",
+    "diff_bytes": 19971,
+    "changed_paths": 10,
+    "available_changed_paths": 10,
+    "fixture_sha256": "d1afbb187f0a232a6056f4f8ab18725122904f56ac68627b4e6f1975a96296e7"
+  },
+  "cross-ledger-ts-T16": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/ledger-ts/ledger-ts-T16",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "c81d9511269935f4e928d5b3ffe3d097f991b78caddd68e9e22dffa684bd69c9",
+    "diff_bytes": 9812,
+    "changed_paths": 7,
+    "available_changed_paths": 7,
+    "fixture_sha256": "a610a5582ac2a14124f7675f94a491254270a8bb6c2a584803914a5e3c8a3662"
+  },
+  "cross-uploads-ts-T14": {
+    "dataset": "cross",
+    "source": "https://github.com/lploc94/cross-review-bench/tree/4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c/corpus/tasks/uploads-ts/uploads-ts-T14",
+    "pin": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "patch_sha256": "b2230cba2db040274cdae941f50f16520921753e19ab46accf829a4164867e31",
+    "diff_bytes": 29077,
+    "changed_paths": 11,
+    "available_changed_paths": 11,
+    "fixture_sha256": "f1f5ffb5e0f3482b7edf39c93e5024445744de3bf5600a707406ad1cdac30ebb"
+  },
+  "github-AA-Factory_aafactory-prototype_17-a1978cb7": {
+    "dataset": "github",
+    "source": "https://github.com/AA-Factory/aafactory-prototype/pull/17",
+    "pin": "a1978cb75950a879df8805e4a5f373eb6678f6f9",
+    "patch_sha256": "536044f32a3720b70e20720ca88ff0b6320e04baf3dd1f0d6f16420c0a3c50ab",
+    "diff_bytes": 1976,
+    "changed_paths": 1,
+    "available_changed_paths": 1,
+    "fixture_sha256": "f0b9dc09e74368227a99d241deee9fe4ce7384d5be20b2ead633d6d58d587d07"
+  },
+  "github-AntManThePro_TwistedsCommandCenter_13-78f6157e": {
+    "dataset": "github",
+    "source": "https://github.com/AntManThePro/TwistedsCommandCenter/pull/13",
+    "pin": "78f6157eaec39a413d216616a44734ac53df3d6e",
+    "patch_sha256": "bbcc309f61abd05bf800b77ecb1eb63e312300f0c88442cb54509b7b07ecd826",
+    "diff_bytes": 8563,
+    "changed_paths": 5,
+    "available_changed_paths": 5,
+    "fixture_sha256": "8577548a5f468ff04c22eb784ba2887d3c7236b4240e7a1490634023d5337dc8"
+  },
+  "github-MatthewPeterKelly_fractal-renderer_163-0d3f5f18": {
+    "dataset": "github",
+    "source": "https://github.com/MatthewPeterKelly/fractal-renderer/pull/163",
+    "pin": "0d3f5f18c93f50543946c1db1cb13868b0080861",
+    "patch_sha256": "291a192bdc6ee6b12605af1b91719fd21ebe82a98b741fc416cb13258436f081",
+    "diff_bytes": 17814,
+    "changed_paths": 8,
+    "available_changed_paths": 8,
+    "fixture_sha256": "b3d919ac1040f3a72c59c76449a1c0d897e7e1789b989f98a0b6226aca1ee216"
+  },
+  "github-ROCm_TransferBench_256-1cfd8bd9": {
+    "dataset": "github",
+    "source": "https://github.com/ROCm/TransferBench/pull/256",
+    "pin": "1cfd8bd9bfb9cb1b93d8a134c62e03dd42e519a5",
+    "patch_sha256": "4a419bc408833f2ccde3f8f4f75ccf7e65bb342c4e17ef6ec19e38bcc351befa",
+    "diff_bytes": 13993,
+    "changed_paths": 2,
+    "available_changed_paths": 1,
+    "fixture_sha256": "feabff521107b2e3221b0c6ce0c13a033d198a2f7e9e52dfc19c00c36650a3ce"
+  },
+  "github-T-K-233_Actuator-Control_7-87a346b7": {
+    "dataset": "github",
+    "source": "https://github.com/T-K-233/Actuator-Control/pull/7",
+    "pin": "87a346b7d0ed0d3b7ebcdce8a23453d8670e1964",
+    "patch_sha256": "b7cfdd577d7f2a177e97f6dccc4b17714fdda31fa56f4cef531db2f1fc9fbcee",
+    "diff_bytes": 8000,
+    "changed_paths": 1,
+    "available_changed_paths": 1,
+    "fixture_sha256": "6edd6e0a204b873fbf8f07b5d5f08522d10a2c571b024c07b50cf46ef0aeba8f"
+  },
+  "github-ZhuoZhuoCrayon_throttled-py_135-94c7df60": {
+    "dataset": "github",
+    "source": "https://github.com/ZhuoZhuoCrayon/throttled-py/pull/135",
+    "pin": "94c7df6076f93b2466807357ac3a4959a4b26aef",
+    "patch_sha256": "a59dc493eddcf335e8da134bc9ab6107cd4ef4137e077bc37b673f2794d10a28",
+    "diff_bytes": 16875,
+    "changed_paths": 7,
+    "available_changed_paths": 7,
+    "fixture_sha256": "980684dba6d831197c7063afa5d2c1b17d99ead3723e6e244e347a8eb2b3f4b9"
+  },
+  "github-alexbol99_flatten-js_244-2f55807e": {
+    "dataset": "github",
+    "source": "https://github.com/alexbol99/flatten-js/pull/244",
+    "pin": "2f55807e28b99d80f1fba512beccc4cc08b502ad",
+    "patch_sha256": "83d5f1feec0b49adf5e7d312c90c632e1c71cb8e22aea42d28191b6cd4eb2eb2",
+    "diff_bytes": 7851,
+    "changed_paths": 6,
+    "available_changed_paths": 5,
+    "fixture_sha256": "ffea3df8bd3b93a30bc8f272be86491ad7966cb9e21cd0a41dc16ece48e21982"
+  },
+  "github-allan-mobley-jr_gimmes_468-e1477f8b": {
+    "dataset": "github",
+    "source": "https://github.com/allan-mobley-jr/gimmes/pull/468",
+    "pin": "e1477f8b3f18c1de6ff87dbca9465a7b106dc193",
+    "patch_sha256": "000b9866f9f7bda45da3637bf0ed86c4a6ba647ff5d0d492919014254b992087",
+    "diff_bytes": 12712,
+    "changed_paths": 4,
+    "available_changed_paths": 4,
+    "fixture_sha256": "a54cd1116218019a2f7cec1f703aba0d847de882a9cb666c02ff04bf16ae1ab7"
+  },
+  "github-everruns_bashkit_1314-9afc1db1": {
+    "dataset": "github",
+    "source": "https://github.com/everruns/bashkit/pull/1314",
+    "pin": "9afc1db1dfa755747eea72b33d004ae95c4cced9",
+    "patch_sha256": "c6806099212fb1cbbb8aece5f6f4c8a7543a9d888e1b60e663ffc0e0cda6ef94",
+    "diff_bytes": 10727,
+    "changed_paths": 5,
+    "available_changed_paths": 5,
+    "fixture_sha256": "1f935b4638a339bf71e6a7c5503381a126e00191c572f39ab95858766e1b4884"
+  },
+  "github-psalm_psalm-plugin-laravel_668-b5bbf831": {
+    "dataset": "github",
+    "source": "https://github.com/psalm/psalm-plugin-laravel/pull/668",
+    "pin": "b5bbf831815009e4906eb69960364dc26102306c",
+    "patch_sha256": "bbeec4ae9bb0da2a02d7f27fda30290d6f174a4bd2ead0ce7c77b9548cfbfc07",
+    "diff_bytes": 10637,
+    "changed_paths": 6,
+    "available_changed_paths": 6,
+    "fixture_sha256": "34eac828cb90e6cdd54f2d391538475cc50824732757f4841a84c3e2c3fabc12"
+  },
+  "qodo-dify-1": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/dify/pull/1",
+    "pin": "a6584b62705d7c724ec626243875405a8468c254",
+    "patch_sha256": "fe81daa040e6d1e05ee610a3486dfe2eda350c5aee6bc7665e9e07a2eab566d1",
+    "diff_bytes": 7810,
+    "changed_paths": 3,
+    "available_changed_paths": 3,
+    "fixture_sha256": "65e9b8e6af19a3f9a301d9eb77028b60be8cbbeb8d420630a30a6be24bb48590"
+  },
+  "qodo-dify-11": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/dify/pull/11",
+    "pin": "52096912714ff82a551ae147eec85534fdb94cde",
+    "patch_sha256": "e6c995752f8b7f829d1b85f00f6ece3ec650f23b66d31abd9652f7e4b6384971",
+    "diff_bytes": 14377,
+    "changed_paths": 3,
+    "available_changed_paths": 3,
+    "fixture_sha256": "cd4f69ae2db0a5ae9b99378da08f7035aa7bc2bae37ed46e63192279faafc3d4"
+  },
+  "qodo-dify-3": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/dify/pull/3",
+    "pin": "24297d2668d91516cbd6d506ff7d55409cd85e6b",
+    "patch_sha256": "28278f38d516a6dbf0edde10fc5d1a171d7c69722fce348b1118bc2c9bc85702",
+    "diff_bytes": 47153,
+    "changed_paths": 4,
+    "available_changed_paths": 4,
+    "fixture_sha256": "da35b0796b103f239eed4334667b63713179f349eb020d13ef55277e056da501"
+  },
+  "qodo-dify-9": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/dify/pull/9",
+    "pin": "0492e66ef71a2bba36dc032ff5956c8a8ad72603",
+    "patch_sha256": "dd071529ee9b52e741e922dc478294a0d8dfa7bb9a6ab9ba8aa6e721af199af8",
+    "diff_bytes": 5562,
+    "changed_paths": 4,
+    "available_changed_paths": 3,
+    "fixture_sha256": "3656507a7777e5e1d526342c986a33ac8cb65d1c2d30f72d06c5dbc173ac53c9"
+  },
+  "qodo-prefect-1": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/prefect/pull/1",
+    "pin": "37e272dd3bc5e6a79acc597754871cde96e42474",
+    "patch_sha256": "7e05a4bfeec3946f36c8486859a5a1235eed791f300340b81f65e56cadbf809e",
+    "diff_bytes": 9867,
+    "changed_paths": 4,
+    "available_changed_paths": 4,
+    "fixture_sha256": "351d025c5a6088d24bf7bd417213152f2812688c8dd48a71ff766dcb3f52932c"
+  },
+  "qodo-prefect-3": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/prefect/pull/3",
+    "pin": "b51b02c25575b508e203b297c2cd32b8331310dc",
+    "patch_sha256": "dae19596cf0e3e86d0ca0e343237f18f72159d0b73f83bf9933f73023fb25451",
+    "diff_bytes": 57519,
+    "changed_paths": 6,
+    "available_changed_paths": 5,
+    "fixture_sha256": "4b80a98bbfe66139c2e501c24b76ad24e53f50892e089ab2808ecfa45fdabacf"
+  },
+  "qodo-prefect-4": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/prefect/pull/4",
+    "pin": "18b14dce7a06d6650e47b3aad56c201416b3f8cf",
+    "patch_sha256": "876d495305646eadc40911c21ea9525eb5bd7bd9595218d200ed3f6c8eb2a17f",
+    "diff_bytes": 30801,
+    "changed_paths": 12,
+    "available_changed_paths": 12,
+    "fixture_sha256": "c994791053c67da8164ae5028436d81c64601cb6772909585c25c70b4087ad5d"
+  },
+  "qodo-prefect-6": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/prefect/pull/6",
+    "pin": "1ff84aa2efd0669b5d35d4f6c0ac47bf6f7991f4",
+    "patch_sha256": "30fdf46627df98d41e072c692077e0c1d078a90d623dfa8f4baa2b8012600a40",
+    "diff_bytes": 17420,
+    "changed_paths": 3,
+    "available_changed_paths": 3,
+    "fixture_sha256": "d363a89c5729763528cc982076a1b1f1cd9ef00b8d1294e1debce664ac1362f4"
+  },
+  "qodo-tauri-1": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/tauri/pull/1",
+    "pin": "9e67cf3e6976ed16f7908ac29deaebd34f5bedc1",
+    "patch_sha256": "e04e7e29856eec78dfb66dd0a4dfdbaad83f130f8912c49ce3c0591c263ec037",
+    "diff_bytes": 14090,
+    "changed_paths": 9,
+    "available_changed_paths": 9,
+    "fixture_sha256": "0b17683800c64a787fffc1eaf5a68d0a42feb356b698b95e7ccec5a8ac4bc2a0"
+  },
+  "qodo-tauri-3": {
+    "dataset": "qodo",
+    "source": "https://github.com/agentic-review-benchmarks/tauri/pull/3",
+    "pin": "5e98b884c2635a6b6f6e1be358c739d2adad675d",
+    "patch_sha256": "40ac24712d0458adc7b137bec14878142ac297b05d3901c11bb0c75925459756",
+    "diff_bytes": 11224,
+    "changed_paths": 7,
+    "available_changed_paths": 6,
+    "fixture_sha256": "8667c81874999f1ff137c9f419f2c7a10fa5d60e8d1ac27178d3fa6fca810abd"
+  },
+  "swe-Detox__4793": {
+    "dataset": "swe",
+    "source": "https://github.com/wix/Detox/pull/4793",
+    "pin": "8188a5899053aa00460790658e4cda25b5cc57d9",
+    "patch_sha256": "d140a82d1679d286d9da47b1c99b3d68e590ba6468040ab2d5b9d0f3ec628413",
+    "diff_bytes": 30995,
+    "changed_paths": 12,
+    "available_changed_paths": 12,
+    "fixture_sha256": "c974853acb236a28e06ca5b565ac6b00ae73df460aedcba9c700040683f8ded0"
+  },
+  "swe-chia-blockchain__20282": {
+    "dataset": "swe",
+    "source": "https://github.com/Chia-Network/chia-blockchain/pull/20282",
+    "pin": "299dd2dc791b2a0102501880c01965fc398e1643",
+    "patch_sha256": "b0ae6182b12bd9228c929327b02efc89486ab044e5b4b2d5016a22778428c815",
+    "diff_bytes": 9847,
+    "changed_paths": 2,
+    "available_changed_paths": 2,
+    "fixture_sha256": "21a32881cd33cbc8ac9839c777e6c697f5c43ec2a5a156dc7f236832e2b68639"
+  },
+  "swe-operator__3078": {
+    "dataset": "swe",
+    "source": "https://github.com/tektoncd/operator/pull/3078",
+    "pin": "76848f6fbc7d59f7ed6282a14b6a57d9372b9080",
+    "patch_sha256": "51045f69ff2d5aa31b4c7821d5f7b458f0fd080778563a885700652ca144c156",
+    "diff_bytes": 6285,
+    "changed_paths": 7,
+    "available_changed_paths": 7,
+    "fixture_sha256": "7b540672383b9f7b0dd227a395cbdc5e85162159de5a3c16d3aa315ecd938434"
+  },
+  "swe-optuna__6428": {
+    "dataset": "swe",
+    "source": "https://github.com/optuna/optuna/pull/6428",
+    "pin": "3f2829a88ac04ec969fc7147e7adfdf5f168b9b6",
+    "patch_sha256": "506bd1b605dae82403f6092137e8e1dd21d8d10a40db5e81ab3464eeb2bbab93",
+    "diff_bytes": 4209,
+    "changed_paths": 2,
+    "available_changed_paths": 2,
+    "fixture_sha256": "5725d4bb5aa2f05cf4eb0f69edc7d7d0f5b2d284020fdc0024c3590df93b3c76"
+  },
+  "swe-protocompile__569": {
+    "dataset": "swe",
+    "source": "https://github.com/bufbuild/protocompile/pull/569",
+    "pin": "7a1e6718ebcbfd55da94b97aa087ea387b6b20f8",
+    "patch_sha256": "c165e97a0aa7678f709724230140ba3c544bda6d30cd6813e6132b1223117723",
+    "diff_bytes": 2112,
+    "changed_paths": 1,
+    "available_changed_paths": 1,
+    "fixture_sha256": "555802a7363855f71926cbbf8558188caff3b59164cba7fa3998f2ced072b970"
+  },
+  "swe-ratelimit__1017": {
+    "dataset": "swe",
+    "source": "https://github.com/envoyproxy/ratelimit/pull/1017",
+    "pin": "e06479eeb2bdc3d3c00e2cfed491b4012089bb4c",
+    "patch_sha256": "ef1cd2c3d174e970de20ace2950e85bab203c1ea22e2b47da0d7d7e9f4142ad4",
+    "diff_bytes": 20852,
+    "changed_paths": 2,
+    "available_changed_paths": 2,
+    "fixture_sha256": "ed0a2a49ae276389d05a6d599dda92413a6b2c5b11cd4858587fdf28979e1b6e"
+  },
+  "swe-sqlfluff__7294": {
+    "dataset": "swe",
+    "source": "https://github.com/sqlfluff/sqlfluff/pull/7294",
+    "pin": "f483a2a1c6fc41b93be0141315eae0f74ad072f0",
+    "patch_sha256": "daaa8d15e3148cc938c4ae4db8e40ab14c74547fae2d0e9149adf479e747df04",
+    "diff_bytes": 22356,
+    "changed_paths": 6,
+    "available_changed_paths": 6,
+    "fixture_sha256": "ccd96372f72bc6f19d96f7b9a0f0ca921af427f35e52af155227371b4cc68a0c"
+  },
+  "swe-stylelint__9022": {
+    "dataset": "swe",
+    "source": "https://github.com/stylelint/stylelint/pull/9022",
+    "pin": "48a6791882e3716c005658b0fd758da40d6ebe07",
+    "patch_sha256": "5b61bedb8dbd9ff1b5ae9d55a5f13ea85f6ce4039874806eb0465a3a5668f7a1",
+    "diff_bytes": 25558,
+    "changed_paths": 3,
+    "available_changed_paths": 3,
+    "fixture_sha256": "ad751e8dbaec684fdc2c1622551f72dc452e2730195e742ddc1309e7b8ba8632"
+  },
+  "swe-vitest__9231": {
+    "dataset": "swe",
+    "source": "https://github.com/vitest-dev/vitest/pull/9231",
+    "pin": "658a1a1811ccc35ad20ae8a45170d6828db81010",
+    "patch_sha256": "99382214534636144e18afc78fa1b940cf805b4102059907a4fcbc933b7432b4",
+    "diff_bytes": 26054,
+    "changed_paths": 12,
+    "available_changed_paths": 11,
+    "fixture_sha256": "110ce2eae4f6c2f9a3bef15b66fc83ab024d55c879000561c3bd3e26ce2795bc"
+  },
+  "swe-zod__5589": {
+    "dataset": "swe",
+    "source": "https://github.com/colinhacks/zod/pull/5589",
+    "pin": "3dbc9138de308e87e1c55c8a56bd8565bbefdc7c",
+    "patch_sha256": "56d8d6af82136bfcf7f60656e7254ce2674f60d24e36d6bc4d45bac62efaa537",
+    "diff_bytes": 17139,
+    "changed_paths": 7,
+    "available_changed_paths": 7,
+    "fixture_sha256": "12e5bc84e6f27b102d7e388b1379fd362c78be079b82bb2d3dcebc95289e369b"
+  }
+}

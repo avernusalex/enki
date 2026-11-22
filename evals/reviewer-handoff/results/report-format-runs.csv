@@ -1,0 +1,85 @@
+experiment,repeat,order,variant,case,model,effort,prompt_bytes,seconds,rubric_expected_verdict,rubric_match,shell_calls,input_tokens,cached_input_tokens,cache_write_input_tokens,output_tokens,reasoning_output_tokens,uncached_input_tokens,visible_output_tokens,api_standard_usd,codex_standard_credits
+summary-draft,1,1,concise-high,clean-change,gpt-6.2-sol,high,10615,20.39,APPROVE,yes,4,56294,50816,0,630,99,5478,531,0.0223376,0.55844
+summary-draft,1,2,concise-high,contract-conflict,gpt-6.2-sol,high,10613,13.68,CLARIFICATION REQUIRED,yes,3,58420,52352,0,361,37,6068,324,0.0209812,0.52453
+summary-draft,1,3,concise-high,deploy-artifact,gpt-6.2-sol,high,11039,17.74,NEEDS_FIXES,yes,3,39177,33280,0,682,233,5897,449,0.021942,0.54855
+summary-draft,1,2,concise-high,incomplete-project,gpt-6.2-sol,high,5031,24.2,INCOMPLETE,yes,5,55616,48512,0,883,174,7104,709,0.0278892,0.69723
+summary-draft,1,2,concise-high,local-fix,gpt-6.2-sol,high,10685,21.36,NEEDS_FIXES,yes,6,39415,35328,0,802,315,4087,487,0.0197268,0.49317
+summary-draft,1,1,concise-high,multi-file,gpt-6.2-sol,high,11022,26.29,NEEDS_FIXES,yes,4,59479,52096,0,952,342,7383,610,0.0294956,0.73739
+summary-draft,1,3,concise-high,re-review,gpt-6.2-sol,high,11140,24.18,NEEDS_FIXES,yes,4,59522,41856,0,914,128,17666,786,0.0486576,1.21644
+summary-draft,1,2,concise-medium,clean-change,gpt-6.2-sol,medium,10615,14.4,APPROVE,yes,2,58846,46976,0,401,62,11870,339,0.0324476,0.81119
+summary-draft,1,3,concise-medium,contract-conflict,gpt-6.2-sol,medium,10613,16.55,CLARIFICATION REQUIRED,yes,3,56023,46208,0,537,16,9815,521,0.0296208,0.74052
+summary-draft,1,1,concise-medium,deploy-artifact,gpt-6.2-sol,medium,11039,15.54,NEEDS_FIXES,yes,2,39039,33280,0,513,99,5759,414,0.019976,0.4994
+summary-draft,1,3,concise-medium,incomplete-project,gpt-6.2-sol,medium,5031,18.28,INCOMPLETE,yes,4,55245,45696,0,606,20,9549,586,0.0297276,0.74319
+summary-draft,1,3,concise-medium,local-fix,gpt-6.2-sol,medium,10685,20.48,NEEDS_FIXES,yes,3,39063,33024,0,754,273,6039,481,0.0229204,0.57301
+summary-draft,1,2,concise-medium,multi-file,gpt-6.2-sol,medium,11022,20.56,NEEDS_FIXES,yes,5,100045,86656,0,657,73,13389,584,0.0420136,1.05034
+summary-draft,1,1,concise-medium,re-review,gpt-6.2-sol,medium,11140,17.76,NEEDS_FIXES,yes,3,59188,52608,0,565,35,6580,530,0.0240708,0.60177
+summary-draft,1,3,full-high,clean-change,gpt-6.2-sol,high,10845,20.26,APPROVE,yes,4,59744,53120,0,704,120,6624,584,0.0256,0.64
+summary-draft,1,1,full-high,contract-conflict,gpt-6.2-sol,high,10843,16.75,CLARIFICATION REQUIRED,yes,5,56643,46208,0,542,202,10435,340,0.0309108,0.77277
+summary-draft,1,2,full-high,deploy-artifact,gpt-6.2-sol,high,11269,16.16,NEEDS_FIXES,yes,3,39475,30208,0,521,85,9267,436,0.0267648,0.66912
+summary-draft,1,1,full-high,incomplete-project,gpt-6.2-sol,high,5031,23.21,INCOMPLETE,yes,5,52429,44928,0,885,114,7501,771,0.0283448,0.70862
+summary-draft,1,1,full-high,local-fix,gpt-6.2-sol,high,10915,21.55,NEEDS_FIXES,yes,4,56758,51072,0,769,209,5686,560,0.0241692,0.60423
+summary-draft,1,3,full-high,multi-file,gpt-6.2-sol,high,11252,22.02,NEEDS_FIXES,yes,3,59463,51840,0,812,244,7623,568,0.02855,0.71375
+summary-draft,1,2,full-high,re-review,gpt-6.2-sol,high,11370,23.65,NEEDS_FIXES,yes,4,59860,55424,0,899,257,4436,642,0.0234044,0.58511
+summary-draft,2,3,concise-high,clean-change,gpt-6.2-sol,high,10615,15.41,APPROVE,yes,3,59167,52608,0,462,42,6559,420,0.0229988,0.57497
+summary-draft,2,1,concise-high,contract-conflict,gpt-6.2-sol,high,10613,14.95,CLARIFICATION REQUIRED,yes,2,38911,35328,0,482,93,3583,389,0.0155188,0.38797
+summary-draft,2,2,concise-high,deploy-artifact,gpt-6.2-sol,high,11039,21.7,NEEDS_FIXES,yes,4,56849,51072,0,728,157,5777,571,0.0239412,0.59853
+summary-draft,2,1,concise-high,incomplete-project,gpt-6.2-sol,high,5031,24.13,INCOMPLETE,yes,5,55603,44160,0,861,108,11443,753,0.035912,0.8978
+summary-draft,2,1,concise-high,local-fix,gpt-6.2-sol,high,10685,22.83,NEEDS_FIXES,yes,3,39079,32512,0,906,451,6567,455,0.0254452,0.63613
+summary-draft,2,3,concise-high,multi-file,gpt-6.2-sol,high,11022,25.51,NEEDS_FIXES,yes,2,39392,30208,0,1020,455,9184,565,0.0315888,0.78972
+summary-draft,2,2,concise-high,re-review,gpt-6.2-sol,high,11140,20.76,NEEDS_FIXES,yes,5,60364,55424,0,733,159,4940,574,0.0227524,0.56881
+summary-draft,2,1,concise-medium,clean-change,gpt-6.2-sol,medium,10615,15.38,APPROVE,yes,4,58961,46976,0,489,49,11985,440,0.0335576,0.83894
+summary-draft,2,2,concise-medium,contract-conflict,gpt-6.2-sol,medium,10613,12.18,CLARIFICATION REQUIRED,yes,2,38884,33024,0,361,0,5860,361,0.0186324,0.46581
+summary-draft,2,3,concise-medium,deploy-artifact,gpt-6.2-sol,medium,11039,15.56,NEEDS_FIXES,yes,5,59298,54912,0,437,22,4386,415,0.0186332,0.46583
+summary-draft,2,2,concise-medium,incomplete-project,gpt-6.2-sol,medium,5031,17.9,INCOMPLETE,yes,4,55227,48000,0,576,0,7227,576,0.025014,0.62535
+summary-draft,2,2,concise-medium,local-fix,gpt-6.2-sol,medium,10685,17.08,NEEDS_FIXES,yes,4,59054,52608,0,573,102,6446,471,0.0238828,0.59707
+summary-draft,2,1,concise-medium,multi-file,gpt-6.2-sol,medium,11022,17.01,NEEDS_FIXES,yes,3,58956,52608,0,587,87,6348,500,0.0238268,0.59567
+summary-draft,2,3,concise-medium,re-review,gpt-6.2-sol,medium,11140,19.75,NEEDS_FIXES,yes,4,79663,69120,0,641,0,10543,641,0.034408,0.8602
+summary-draft,2,2,full-high,clean-change,gpt-6.2-sol,high,10845,18.88,APPROVE,yes,3,59558,49536,0,663,173,10022,490,0.0316276,0.79069
+summary-draft,2,3,full-high,contract-conflict,gpt-6.2-sol,high,10843,20.52,CLARIFICATION REQUIRED,yes,3,56559,46208,0,666,151,10351,515,0.0319828,0.79957
+summary-draft,2,1,full-high,deploy-artifact,gpt-6.2-sol,high,11269,17.62,NEEDS_FIXES,yes,5,59801,55424,0,600,61,4377,539,0.0202964,0.50741
+summary-draft,2,3,full-high,incomplete-project,gpt-6.2-sol,high,5031,23.89,INCOMPLETE,yes,6,55739,48512,0,890,137,7227,753,0.0282052,0.70513
+summary-draft,2,3,full-high,local-fix,gpt-6.2-sol,high,10915,26.68,NEEDS_FIXES,yes,4,59597,51840,0,1007,409,7757,598,0.030768,0.7692
+summary-draft,2,2,full-high,multi-file,gpt-6.2-sol,high,11252,20.55,NEEDS_FIXES,yes,3,59794,47488,0,735,165,12306,570,0.0367108,0.91777
+summary-draft,2,1,full-high,re-review,gpt-6.2-sol,high,11370,23.49,NEEDS_FIXES,yes,3,59421,49792,0,694,109,9629,585,0.0311772,0.77943
+concise-final,1,1,concise-high,clean-change,gpt-6.2-sol,high,10680,14.6,APPROVE,yes,3,58941,51584,0,456,169,7357,287,0.0244324,0.61081
+concise-final,1,2,concise-high,contract-conflict,gpt-6.2-sol,high,10678,13.6,CLARIFICATION REQUIRED,yes,4,58552,54656,0,363,69,3896,294,0.0168876,0.42219
+concise-final,1,3,concise-high,deploy-artifact,gpt-6.2-sol,high,11104,14.12,NEEDS_FIXES,yes,3,39097,35584,0,478,191,3513,287,0.0153644,0.38411
+concise-final,1,2,concise-high,incomplete-project,gpt-6.2-sol,high,5031,19.56,INCOMPLETE,yes,4,55281,50304,0,678,72,4977,606,0.0217644,0.54411
+concise-final,1,2,concise-high,local-fix,gpt-6.2-sol,high,10750,15.83,NEEDS_FIXES,yes,5,58895,49536,0,511,129,9359,382,0.0287816,0.71954
+concise-final,1,1,concise-high,multi-file,gpt-6.2-sol,high,11087,20.06,NEEDS_FIXES,yes,4,59688,51840,0,728,348,7848,380,0.02816,0.704
+concise-final,1,3,concise-high,re-review,gpt-6.2-sol,high,11205,14.76,NEEDS_FIXES,yes,3,56465,50816,0,453,98,5649,355,0.0209096,0.52274
+concise-final,1,2,concise-medium,clean-change,gpt-6.2-sol,medium,10680,9.36,APPROVE,yes,2,38956,33024,0,252,22,5932,230,0.0176864,0.44216
+concise-final,1,3,concise-medium,contract-conflict,gpt-6.2-sol,medium,10678,13.37,CLARIFICATION REQUIRED,yes,3,55984,50816,0,269,0,5168,269,0.0181076,0.45269
+concise-final,1,1,concise-medium,deploy-artifact,gpt-6.2-sol,medium,11104,10.77,NEEDS_FIXES,yes,3,39044,35584,0,296,45,3460,251,0.0134384,0.33596
+concise-final,1,3,concise-medium,incomplete-project,gpt-6.2-sol,medium,5031,18.93,INCOMPLETE,yes,5,52744,48512,0,655,29,4232,626,0.0198652,0.49663
+concise-final,1,3,concise-medium,local-fix,gpt-6.2-sol,medium,10750,14.88,NEEDS_FIXES,yes,2,58533,49536,0,393,89,8997,304,0.0268776,0.67194
+concise-final,1,2,concise-medium,multi-file,gpt-6.2-sol,medium,11087,15.66,NEEDS_FIXES,yes,3,59015,52608,0,444,115,6407,329,0.0225148,0.56287
+concise-final,1,1,concise-medium,re-review,gpt-6.2-sol,medium,11205,11.55,NEEDS_FIXES,yes,2,58921,54912,0,288,39,4009,249,0.0163892,0.40973
+concise-final,1,3,full-high,clean-change,gpt-6.2-sol,high,10845,14.62,APPROVE,yes,4,59630,49536,0,459,31,10094,428,0.0297316,0.74329
+concise-final,1,1,full-high,contract-conflict,gpt-6.2-sol,high,10843,16.37,CLARIFICATION REQUIRED,yes,2,39263,27904,0,479,114,11359,365,0.0302984,0.75746
+concise-final,1,2,full-high,deploy-artifact,gpt-6.2-sol,high,11269,23.7,NEEDS_FIXES,yes,4,59731,55424,0,881,307,4307,574,0.0229664,0.57416
+concise-final,1,1,full-high,incomplete-project,gpt-6.2-sol,high,5031,21.08,INCOMPLETE,yes,5,55614,52352,0,788,63,3262,725,0.0196392,0.49098
+concise-final,1,1,full-high,local-fix,gpt-6.2-sol,high,10915,24.67,NEEDS_FIXES,yes,4,59567,51840,0,839,275,7727,564,0.029028,0.7257
+concise-final,1,3,full-high,multi-file,gpt-6.2-sol,high,11252,23.17,NEEDS_FIXES,yes,4,59928,55168,0,826,211,4760,615,0.0232968,0.58242
+concise-final,1,2,full-high,re-review,gpt-6.2-sol,high,11370,26.03,NEEDS_FIXES,yes,3,39670,35584,0,921,327,4086,594,0.0209404,0.52351
+concise-final,2,3,concise-high,clean-change,gpt-6.2-sol,high,10680,12.92,APPROVE,yes,3,58962,54912,0,353,51,4050,302,0.0171212,0.42803
+concise-final,2,1,concise-high,contract-conflict,gpt-6.2-sol,high,10678,12.54,CLARIFICATION REQUIRED,yes,3,58650,52352,0,334,40,6298,294,0.0211712,0.52928
+concise-final,2,2,concise-high,deploy-artifact,gpt-6.2-sol,high,11104,18.35,NEEDS_FIXES,yes,5,59032,55168,0,628,273,3864,355,0.0195248,0.48812
+concise-final,2,1,concise-high,incomplete-project,gpt-6.2-sol,high,5031,22.63,INCOMPLETE,yes,4,55302,48512,0,808,152,6790,656,0.0265112,0.66278
+concise-final,2,1,concise-high,local-fix,gpt-6.2-sol,high,10750,19.45,NEEDS_FIXES,yes,4,58848,52608,0,650,336,6240,314,0.0242408,0.60602
+concise-final,2,3,concise-high,multi-file,gpt-6.2-sol,high,11087,22.64,NEEDS_FIXES,yes,3,78938,71424,0,753,367,7514,386,0.0297004,0.74251
+concise-final,2,2,concise-high,re-review,gpt-6.2-sol,high,11205,12.21,NEEDS_FIXES,yes,2,37538,32256,0,394,157,5282,237,0.0177296,0.44324
+concise-final,2,1,concise-medium,clean-change,gpt-6.2-sol,medium,10680,9.76,APPROVE,yes,3,39010,33024,0,230,0,5986,230,0.0175744,0.43936
+concise-final,2,2,concise-medium,contract-conflict,gpt-6.2-sol,medium,10678,9.68,CLARIFICATION REQUIRED,yes,2,38941,33024,0,225,24,5917,201,0.0173864,0.43466
+concise-final,2,3,concise-medium,deploy-artifact,gpt-6.2-sol,medium,11104,18.75,NEEDS_FIXES,yes,5,79362,75008,0,492,23,4354,469,0.0211288,0.52822
+concise-final,2,2,concise-medium,incomplete-project,gpt-6.2-sol,medium,5031,17.36,INCOMPLETE,yes,4,55017,45952,0,608,6,9065,602,0.0288052,0.72013
+concise-final,2,2,concise-medium,local-fix,gpt-6.2-sol,medium,10750,15.39,NEEDS_FIXES,yes,2,58599,52608,0,455,136,5991,319,0.0217928,0.54482
+concise-final,2,1,concise-medium,multi-file,gpt-6.2-sol,medium,11087,16.41,NEEDS_FIXES,yes,3,59126,55168,0,487,126,3958,361,0.0183028,0.45757
+concise-final,2,3,concise-medium,re-review,gpt-6.2-sol,medium,11205,12.1,NEEDS_FIXES,yes,2,39387,27904,0,368,39,11483,329,0.0294364,0.73591
+concise-final,2,2,full-high,clean-change,gpt-6.2-sol,high,10845,24.15,APPROVE,yes,4,59788,51840,0,928,297,7948,631,0.03036,0.759
+concise-final,2,3,full-high,contract-conflict,gpt-6.2-sol,high,10843,14.41,CLARIFICATION REQUIRED,yes,4,59372,49536,0,445,37,9836,408,0.0290756,0.72689
+concise-final,2,1,full-high,deploy-artifact,gpt-6.2-sol,high,11269,22.02,NEEDS_FIXES,yes,4,59570,55168,0,789,201,4402,588,0.0222108,0.55527
+concise-final,2,3,full-high,incomplete-project,gpt-6.2-sol,high,5031,20.51,INCOMPLETE,yes,4,55232,52352,0,757,123,2880,634,0.0185652,0.46413
+concise-final,2,3,full-high,local-fix,gpt-6.2-sol,high,10915,23.04,NEEDS_FIXES,yes,4,59575,51840,0,848,305,7735,543,0.029134,0.72835
+concise-final,2,2,full-high,multi-file,gpt-6.2-sol,high,11252,23.13,NEEDS_FIXES,yes,4,60044,55424,0,865,284,4620,581,0.0234324,0.58581
+concise-final,2,1,full-high,re-review,gpt-6.2-sol,high,11370,24.06,NEEDS_FIXES,yes,8,60053,55168,0,862,262,4885,600,0.0239068,0.59767

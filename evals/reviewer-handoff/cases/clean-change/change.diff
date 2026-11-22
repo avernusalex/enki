@@ -1,0 +1,7 @@
+diff --git a/quantity.py b/quantity.py
+--- a/quantity.py
++++ b/quantity.py
+@@ -1,2 +1,2 @@
+ def display_quantity(quantity: int) -> int:
+-    return quantity
++    return min(quantity, 99)

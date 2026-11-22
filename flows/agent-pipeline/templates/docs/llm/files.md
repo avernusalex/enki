@@ -44,6 +44,8 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/pipeline.md` | Enki-managed | Milestone pipeline and role choreography. | Authoritative for pipeline execution and role sequencing. |
 | `docs/llm/boundaries.md` | Enki-managed | Per-agent write/read scopes and enforcement protocol. | Authoritative for write permissions. |
 | `docs/llm/agents.md` | Enki-managed | Canonical registry of pipeline roles, their level, and the structured response contracts (`CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`, `ESCALATE TO ARCHITECT`, `EXTENDED SCOPE`, Architect formats, IaC terminal escalation) each role may emit. | Authoritative for role inventory and response contracts. |
+| `docs/llm/reviewer/implementation.md` | Enki-managed | Reviewer procedure, quality bar and verdict for attributed changes. | Coordinator includes in implementation review invocations under pipeline.md. |
+| `docs/llm/reviewer/project.md` | Enki-managed | Reviewer procedure, coverage and completeness for standalone development review. | Coordinator includes in standalone development review invocations under pipeline.md. |
 | `docs/llm/commands.md` | Enki-managed | Chat command grammar for Enki flows. | Authoritative for `enki <flow>` commands. |
 | `docs/llm/tasks.md` | Enki-managed | Task CRUD, records, lifecycle and flow-selected execution. | Authoritative task contract; ADR 0003. |
 | `docs/llm/decisions/0003-task-records.md` | Enki-managed | ADR for persistent tasks and Coordinator-owned lifecycle. | `docs/llm/tasks.md`. |

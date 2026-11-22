@@ -2,12 +2,12 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current development version: **0.1.19**.
+Current development version: **0.1.20**.
 
-This version pins role models and reasoning effort for Codex, Claude Code,
-and OpenCode. See the model table in
-[`pipeline.md`](flows/agent-pipeline/templates/docs/llm/pipeline.md#модели).
-Dynamic reasoning selection is deferred to the next release.
+Reviewer receives the protocol for its assigned review, and implementation and
+test authors receive the resolved contract from Coordinator. Model and reasoning
+profiles for Codex, Claude Code and OpenCode are defined in
+[`model-selection.md`](flows/agent-pipeline/templates/docs/llm/model-selection.md).
 
 The first bundled flow is `agent-pipeline`: a multi-agent milestone workflow
 with synchronized role definitions for Claude Code, OpenCode, and Codex CLI.

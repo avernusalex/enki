@@ -1,0 +1,4 @@
+service:
+  name: ledger
+  image: registry.example.invalid/ledger:latest
+  port: 8080

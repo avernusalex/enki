@@ -1,0 +1,22 @@
+{
+  "cross": {
+    "name": "Cross-Review Bench by Thorn Le, TLE Labs",
+    "url": "https://github.com/lploc94/cross-review-bench",
+    "benchmark_license": "CC-BY-4.0"
+  },
+  "qodo": {
+    "name": "Qodo PR-Review-Bench",
+    "url": "https://huggingface.co/datasets/Qodo/PR-Review-Bench",
+    "benchmark_license": "MIT"
+  },
+  "swe": {
+    "name": "Foundry AI SWE-PRBench",
+    "url": "https://huggingface.co/datasets/foundry-ai/swe-prbench",
+    "benchmark_license": "CC-BY-4.0"
+  },
+  "github": {
+    "name": "GitHub ReviewBench",
+    "url": "https://github.com/review-bench/ReviewBench",
+    "benchmark_license": "MIT"
+  }
+}

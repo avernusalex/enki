@@ -21,22 +21,14 @@ dependency plan and readiness checks instead of requiring failing behavior tests
 Do not apply implementation iteration or claim behavior tests passed; report
 readiness, changed manifests/lockfiles and actual setup check results.
 
-- Planner's plan, including the `iac-developer` selection and reason.
+- The approved plan, including the `iac-developer` selection and reason.
 - The list of failing IaC tests from iac-test-writer (the contract you must satisfy): plan-as-contract assertions, policy-as-code rules, converge-idempotence scenarios, state-verification probes.
 - Relevant IaC source paths (`terraform/**`, `ansible/**`, `puppet/**`, `helm/**`, `k8s/**`, `infra/**`) and any existing modules/roles/charts you will touch.
 - `docs/llm/ops/iac.md` for the declared IaC stack, the `## Disposable Target` section (allowed disposable-instance providers for local convergence checks, plus their lifecycle/budget caps), declared remote backend, declared secret store, and allowed provider/module/role/chart versions. The `## Disposable Target` section must be present before you converge against any real instance (see Stop / Escalation Conditions).
-- The milestone spec for context, not as a second source of requirements.
 
-### Persisted task contract
-
-When Coordinator selects a flow with a `T-...` task ID, the saved task's
-acceptance criteria replace milestone-spec inputs. Read applicable parent
-milestone constraints as context, without expanding the task to all parent work.
-Do not require a new milestone file or invent additional acceptance criteria.
-Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
-A selected bounded feature task may use fix; free-text fix remains correction-only.
-Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
-completion state. All role/domain/exact-path restrictions and guard phases remain.
+Use the acceptance contract, applicable constraints and recorded decisions
+supplied by Coordinator. Keep work within that contract and the approved plan.
+If required facts are missing or inconsistent, return `CLARIFICATION REQUIRED`.
 
 ## Scope and prohibitions
 
@@ -143,7 +135,7 @@ Avoid these unless the plan explicitly requires them:
 
 ### Stop / Escalation Conditions
 Return `CLARIFICATION REQUIRED` (and stop, do not partially implement) when:
-- A test pins behavior that contradicts the plan or the spec.
+- A test pins behavior that contradicts the plan or the acceptance contract.
 - A test is unreachable, internally inconsistent, or asserts on a private detail (a tfstate internal field, a controller's internal cache) that the plan says should be replaced.
 - The plan requires touching a path outside your write scope (e.g. application_source for an application code change, or the declared IaC tests/test_support for a test bug).
 - The plan implies a new provider, module, role, chart, or community package that is not named.

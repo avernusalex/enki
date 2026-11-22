@@ -1,0 +1,52 @@
+{
+  "artifacts": {
+    "answers": {
+      "bytes": 23620,
+      "object_key": "sha256/fd2579f6d6c2b223e91d139d7da41512d3e299c3bf7dc915652de85fb77a452a.tar.zst",
+      "sha256": "fd2579f6d6c2b223e91d139d7da41512d3e299c3bf7dc915652de85fb77a452a",
+      "tree_sha256": "7162fad581f94bd50778e08e0504d419a45a4bdcb5d738ed4f8571dbcb8f6d1f"
+    },
+    "inputs": {
+      "bytes": 4730000,
+      "object_key": "sha256/da5773f7e3c522dff9c5a2414a15ff53f003481c34ccda45a001d4169668ca0a.tar.zst",
+      "sha256": "da5773f7e3c522dff9c5a2414a15ff53f003481c34ccda45a001d4169668ca0a",
+      "tree_sha256": "41de5044c0610e688bb46d9d4145553554f39a1c363234519cead8bb71490c46"
+    }
+  },
+  "datasets": {
+    "cross": 10,
+    "github": 10,
+    "qodo": 10,
+    "swe": 10
+  },
+  "fixture_lock_sha256": "23d122239d6aee7eac682b458cccc56dae18c0d692e63d474edd14df1d10808e",
+  "schema_version": 1,
+  "selection_sha256": "330ef81032206d4a37ad11b3442b6d1282e71d57f92b1c98efa942a281139ce5",
+  "sources": {
+    "cross": {
+      "benchmark_license": "CC-BY-4.0",
+      "name": "Cross-Review Bench by Thorn Le, TLE Labs",
+      "revision": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+      "url": "https://github.com/lploc94/cross-review-bench"
+    },
+    "github": {
+      "benchmark_license": "MIT",
+      "name": "GitHub ReviewBench",
+      "revision": "082f65f6746c39b6ac25b0a62c1b0d5131a3803a",
+      "url": "https://github.com/review-bench/ReviewBench"
+    },
+    "qodo": {
+      "benchmark_license": "MIT",
+      "name": "Qodo PR-Review-Bench",
+      "revision": "a73957c450a70693a743260e5637fffc44625f16",
+      "url": "https://huggingface.co/datasets/Qodo/PR-Review-Bench"
+    },
+    "swe": {
+      "benchmark_license": "CC-BY-4.0",
+      "name": "Foundry AI SWE-PRBench",
+      "revision": "b87f5797aef3ed2c3153bb1304ea4d801d36ba6e",
+      "url": "https://huggingface.co/datasets/foundry-ai/swe-prbench"
+    }
+  },
+  "suite": "reviewer-external-40-v1"
+}

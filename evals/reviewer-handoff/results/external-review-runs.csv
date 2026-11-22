@@ -1,0 +1,121 @@
+dataset,case,variant,order,model,effort,seconds,attempts,timed_out_seconds,prompt_bytes,shell_calls,input_tokens,cached_input_tokens,uncached_input_tokens,output_tokens,reasoning_output_tokens,cache_write_input_tokens,api_standard_usd,verdict,gold_found,gold_total,matched_gold_indices
+cross,cross-booking-java-T11,current-high,2,gpt-6.2-sol,high,89.32,1,0,11035,18,225652,148608,77044,3553,1872,0,0.2044788,NEEDS_FIXES,1,1,0
+cross,cross-booking-java-T11,current-medium,3,gpt-6.2-sol,medium,39.94,1,0,11035,7,171437,136960,34477,1527,537,0,0.09792,NEEDS_FIXES,1,1,0
+cross,cross-booking-java-T11,original,1,gpt-6.2-sol,high,117.78,1,0,21800,12,371604,303232,68372,5165,1709,0,0.2187172,NEEDS_FIXES,1,1,0
+cross,cross-etl-py-T04,current-high,1,gpt-6.2-sol,high,102.06,1,0,10527,19,338764,279296,59468,4171,2196,0,0.1885756,NEEDS_FIXES,1,1,0
+cross,cross-etl-py-T04,current-medium,2,gpt-6.2-sol,medium,47.74,1,0,10527,12,190143,140160,49983,1860,538,0,0.132582,NEEDS_FIXES,1,1,0
+cross,cross-etl-py-T04,original,3,gpt-6.2-sol,high,124.05,1,0,21292,19,288497,226432,62065,4976,2290,0,0.1965332,NEEDS_FIXES,1,1,0
+cross,cross-etl-py-T11,current-high,3,gpt-6.2-sol,high,92.98,1,0,10363,23,285686,245760,39926,3671,1833,0,0.141138,NEEDS_FIXES,3,3,0 1 2
+cross,cross-etl-py-T11,current-medium,1,gpt-6.2-sol,medium,61.35,1,0,10363,13,234125,194176,39949,2353,852,0,0.1228456,NEEDS_FIXES,3,3,0 1 2
+cross,cross-etl-py-T11,original,2,gpt-6.2-sol,high,116.73,1,0,21128,17,301755,246400,55355,4849,2030,0,0.18384,NEEDS_FIXES,3,3,0 1 2
+cross,cross-etl-py-T13,current-high,2,gpt-6.2-sol,high,83.53,1,0,10407,16,250001,202624,47377,3469,1800,0,0.1497064,NEEDS_FIXES,0,0,
+cross,cross-etl-py-T13,current-medium,3,gpt-6.2-sol,medium,55.85,1,0,10407,22,325247,275200,50047,2090,704,0,0.148514,NEEDS_FIXES,0,0,
+cross,cross-etl-py-T13,original,1,gpt-6.2-sol,high,105.47,1,0,21172,16,309428,244096,65332,4472,2094,0,0.1997936,NEEDS_FIXES,0,0,
+cross,cross-gateway-go-T06,current-high,1,gpt-6.2-sol,high,93.79,1,0,10411,20,357032,291328,65704,3792,1912,0,0.1984608,NEEDS_FIXES,1,1,0
+cross,cross-gateway-go-T06,current-medium,2,gpt-6.2-sol,medium,44.44,1,0,10411,11,273958,225664,48294,1582,318,0,0.1349744,NEEDS_FIXES,1,1,0
+cross,cross-gateway-go-T06,original,3,gpt-6.2-sol,high,115.44,1,0,21176,18,465199,391296,73903,4690,2251,0,0.2338356,NEEDS_FIXES,1,1,0
+cross,cross-jobqueue-go-T05,current-high,3,gpt-6.2-sol,high,121.58,1,0,10326,23,317187,272640,44547,4077,2189,0,0.157128,NEEDS_FIXES,1,1,0
+cross,cross-jobqueue-go-T05,current-medium,1,gpt-6.2-sol,medium,57.41,1,0,10326,12,247209,205952,41257,2055,780,0,0.1236592,NEEDS_FIXES,1,1,0
+cross,cross-jobqueue-go-T05,original,2,gpt-6.2-sol,high,122.07,1,0,21091,19,356484,288128,68356,5111,2222,0,0.2166348,NEEDS_FIXES,1,1,0
+cross,cross-jobqueue-go-T16,current-high,2,gpt-6.2-sol,high,92.78,1,0,10320,17,277314,204544,72770,3816,2210,0,0.2041544,NEEDS_FIXES,0,0,
+cross,cross-jobqueue-go-T16,current-medium,3,gpt-6.2-sol,medium,39.56,1,0,10320,9,172055,125568,46487,1346,425,0,0.1189908,NEEDS_FIXES,0,0,
+cross,cross-jobqueue-go-T16,original,1,gpt-6.2-sol,high,137.76,1,0,21085,22,551804,455424,96380,5456,2360,0,0.2928624,NEEDS_FIXES,0,0,
+cross,cross-ledger-ts-T04,current-high,1,gpt-6.2-sol,high,103.56,1,0,10425,12,322192,262016,60176,4065,1874,0,0.1872036,NEEDS_FIXES,2,2,0 1
+cross,cross-ledger-ts-T04,current-medium,2,gpt-6.2-sol,medium,55.2,1,0,10425,10,233306,198272,35034,2086,518,0,0.1107552,NEEDS_FIXES,2,2,0 1
+cross,cross-ledger-ts-T04,original,3,gpt-6.2-sol,high,97.1,1,0,21190,12,311447,269056,42391,4067,1226,0,0.1523576,NEEDS_FIXES,2,2,0 1
+cross,cross-ledger-ts-T16,current-high,3,gpt-6.2-sol,high,118.71,1,0,10379,17,399787,354304,45483,4977,1990,0,0.1761664,APPROVE,0,0,
+cross,cross-ledger-ts-T16,current-medium,1,gpt-6.2-sol,medium,36.8,1,0,10379,10,168424,131072,37352,1237,275,0,0.1001812,NEEDS_FIXES,0,0,
+cross,cross-ledger-ts-T16,original,2,gpt-6.2-sol,high,125.16,1,0,21144,17,388753,335232,53521,5202,1858,0,0.1925852,NEEDS_FIXES,0,0,
+cross,cross-uploads-ts-T14,current-high,2,gpt-6.2-sol,high,142.0,1,0,10458,19,411059,312320,98739,5692,3623,0,0.28563,NEEDS_FIXES,0,0,
+cross,cross-uploads-ts-T14,current-medium,3,gpt-6.2-sol,medium,73.17,1,0,10458,18,344193,274560,69633,2866,1268,0,0.195382,NEEDS_FIXES,0,0,
+cross,cross-uploads-ts-T14,original,1,gpt-6.2-sol,high,149.47,1,0,21223,21,512053,447744,64309,6528,3226,0,0.2386724,NEEDS_FIXES,0,0,
+github,github-AA-Factory_aafactory-prototype_17-a1978cb7,current-high,2,gpt-6.2-sol,high,39.49,1,0,13445,4,51731,42880,8851,1080,490,0,0.03279,NEEDS_FIXES,0,1,
+github,github-AA-Factory_aafactory-prototype_17-a1978cb7,current-medium,3,gpt-6.2-sol,medium,18.24,1,0,13445,5,51548,46208,5340,561,80,0,0.0209108,NEEDS_FIXES,0,1,
+github,github-AA-Factory_aafactory-prototype_17-a1978cb7,original,1,gpt-6.2-sol,high,58.05,1,0,20993,7,79727,57472,22255,1996,708,0,0.0702172,NEEDS_FIXES,0,1,
+github,github-AntManThePro_TwistedsCommandCenter_13-78f6157e,current-high,1,gpt-6.2-sol,high,40.95,1,0,10360,11,83018,63744,19274,1258,592,0,0.0575024,NEEDS_FIXES,0,1,
+github,github-AntManThePro_TwistedsCommandCenter_13-78f6157e,current-medium,2,gpt-6.2-sol,medium,20.17,1,0,10360,6,82715,26880,55835,573,93,0,0.120088,NEEDS_FIXES,0,1,
+github,github-AntManThePro_TwistedsCommandCenter_13-78f6157e,original,3,gpt-6.2-sol,high,68.45,1,0,21125,16,127747,100736,27011,2766,1039,0,0.0917556,NEEDS_FIXES,0,1,
+github,github-MatthewPeterKelly_fractal-renderer_163-0d3f5f18,current-high,3,gpt-6.2-sol,high,59.2,1,0,10375,12,128933,103552,25381,2289,1300,0,0.0840072,NEEDS_FIXES,1,5,3
+github,github-MatthewPeterKelly_fractal-renderer_163-0d3f5f18,current-medium,1,gpt-6.2-sol,medium,51.43,1,0,10375,9,160587,135168,25419,1770,880,0,0.0820548,NEEDS_FIXES,1,5,3
+github,github-MatthewPeterKelly_fractal-renderer_163-0d3f5f18,original,2,gpt-6.2-sol,high,127.03,1,0,21140,17,177412,148480,28932,4710,2398,0,0.119812,NEEDS_FIXES,1,5,3
+github,github-ROCm_TransferBench_256-1cfd8bd9,current-high,2,gpt-6.2-sol,high,41.82,1,0,10242,7,80493,54016,26477,1731,1021,0,0.0756656,NEEDS_FIXES,2,4,0 1
+github,github-ROCm_TransferBench_256-1cfd8bd9,current-medium,3,gpt-6.2-sol,medium,25.09,1,0,10242,7,77741,61440,16301,753,166,0,0.046276,NEEDS_FIXES,2,4,0 1
+github,github-ROCm_TransferBench_256-1cfd8bd9,original,1,gpt-6.2-sol,high,83.67,1,0,21007,11,114870,96384,18486,3216,1497,0,0.0787704,NEEDS_FIXES,2,4,0 1
+github,github-T-K-233_Actuator-Control_7-87a346b7,current-high,1,gpt-6.2-sol,high,44.2,1,0,10210,8,87581,71680,15901,1600,921,0,0.05497,NEEDS_FIXES,2,6,2 4
+github,github-T-K-233_Actuator-Control_7-87a346b7,current-medium,2,gpt-6.2-sol,medium,24.4,1,0,10210,7,80978,65536,15442,815,264,0,0.0455876,NEEDS_FIXES,1,6,2
+github,github-T-K-233_Actuator-Control_7-87a346b7,original,3,gpt-6.2-sol,high,71.48,1,0,20975,6,88698,58496,30202,3083,1629,0,0.0970836,NEEDS_FIXES,3,6,2 4 5
+github,github-ZhuoZhuoCrayon_throttled-py_135-94c7df60,current-high,3,gpt-6.2-sol,high,71.23,1,0,10370,13,123446,93824,29622,2538,1561,0,0.0940064,NEEDS_FIXES,2,2,0 1
+github,github-ZhuoZhuoCrayon_throttled-py_135-94c7df60,current-medium,1,gpt-6.2-sol,medium,39.49,1,0,10370,8,120238,96128,24110,1182,499,0,0.0696528,NEEDS_FIXES,2,2,0 1
+github,github-ZhuoZhuoCrayon_throttled-py_135-94c7df60,original,2,gpt-6.2-sol,high,78.39,1,0,21135,10,139825,90368,49457,3378,1616,0,0.1417308,NEEDS_FIXES,2,2,0 1
+github,github-alexbol99_flatten-js_244-2f55807e,current-high,2,gpt-6.2-sol,high,179.9,1,0,10330,17,448831,401792,47039,7790,4710,0,0.2121572,NEEDS_FIXES,1,3,1
+github,github-alexbol99_flatten-js_244-2f55807e,current-medium,3,gpt-6.2-sol,medium,88.08,1,0,10330,15,331717,232704,99013,3480,1729,0,0.2560964,NEEDS_FIXES,1,3,1
+github,github-alexbol99_flatten-js_244-2f55807e,original,1,gpt-6.2-sol,high,242.55,1,0,21095,21,659373,595840,63533,9412,4414,0,0.28077,NEEDS_FIXES,1,3,1
+github,github-allan-mobley-jr_gimmes_468-e1477f8b,current-high,1,gpt-6.2-sol,high,46.47,1,0,10284,9,119370,76800,42570,1733,823,0,0.11015,NEEDS_FIXES,0,1,
+github,github-allan-mobley-jr_gimmes_468-e1477f8b,current-medium,2,gpt-6.2-sol,medium,36.64,1,0,10284,9,144131,122624,21507,1192,317,0,0.0671964,NEEDS_FIXES,0,1,
+github,github-allan-mobley-jr_gimmes_468-e1477f8b,original,3,gpt-6.2-sol,high,80.7,1,0,21049,13,129866,78848,51018,3137,1589,0,0.1412908,NEEDS_FIXES,0,1,
+github,github-everruns_bashkit_1314-9afc1db1,current-high,3,gpt-6.2-sol,high,48.67,1,0,10385,15,213845,157696,56149,1799,523,0,0.1460576,NEEDS_FIXES,0,1,
+github,github-everruns_bashkit_1314-9afc1db1,current-medium,1,gpt-6.2-sol,medium,32.98,1,0,10385,10,121396,80640,40756,1113,174,0,0.100706,NEEDS_FIXES,0,1,
+github,github-everruns_bashkit_1314-9afc1db1,original,2,gpt-6.2-sol,high,70.27,1,0,21150,22,268642,211456,57186,2735,944,0,0.1628676,NEEDS_FIXES,0,1,
+github,github-psalm_psalm-plugin-laravel_668-b5bbf831,current-high,2,gpt-6.2-sol,high,76.69,1,0,10423,19,202581,174208,28373,3110,1838,0,0.1052668,NEEDS_FIXES,4,5,0 1 3 4
+github,github-psalm_psalm-plugin-laravel_668-b5bbf831,current-medium,3,gpt-6.2-sol,medium,36.36,2,360,10423,7,155115,128768,26347,1131,388,0,0.0768808,NEEDS_FIXES,4,5,0 1 3 4
+github,github-psalm_psalm-plugin-laravel_668-b5bbf831,original,1,gpt-6.2-sol,high,102.41,1,0,21188,14,271368,215168,56200,4361,1881,0,0.1775268,NEEDS_FIXES,4,5,0 1 3 4
+qodo,qodo-dify-1,current-high,2,gpt-6.2-sol,high,48.48,1,0,10407,8,77806,65536,12270,1615,1034,0,0.0472436,NEEDS_FIXES,1,3,1
+qodo,qodo-dify-1,current-medium,3,gpt-6.2-sol,medium,33.53,1,0,10407,8,76717,59648,17069,1033,471,0,0.0504328,NEEDS_FIXES,1,3,1
+qodo,qodo-dify-1,original,1,gpt-6.2-sol,high,61.4,1,0,21172,6,88225,45440,42785,2512,1447,0,0.115234,NEEDS_FIXES,1,3,1
+qodo,qodo-dify-11,current-high,1,gpt-6.2-sol,high,84.78,1,0,10313,15,319802,281728,38074,3377,1671,0,0.1380908,NEEDS_FIXES,2,3,1 2
+qodo,qodo-dify-11,current-medium,2,gpt-6.2-sol,medium,47.07,1,0,10313,10,143953,121344,22609,1576,586,0,0.0731124,NEEDS_FIXES,2,3,1 2
+qodo,qodo-dify-11,original,3,gpt-6.2-sol,high,99.44,1,0,21078,13,179153,131584,47569,4006,2057,0,0.1483564,NEEDS_FIXES,2,3,1 2
+qodo,qodo-dify-3,current-high,3,gpt-6.2-sol,high,62.01,1,0,10449,17,205914,172160,33754,2451,1001,0,0.109234,NEEDS_FIXES,1,3,0
+qodo,qodo-dify-3,current-medium,1,gpt-6.2-sol,medium,54.9,1,0,10449,10,211692,178816,32876,1587,490,0,0.0995036,NEEDS_FIXES,1,3,0
+qodo,qodo-dify-3,original,2,gpt-6.2-sol,high,87.81,1,0,21214,17,221187,180608,40579,3585,1129,0,0.1350688,NEEDS_FIXES,1,3,0
+qodo,qodo-dify-9,current-high,2,gpt-6.2-sol,high,29.25,1,0,18327,5,60162,33664,26498,1063,508,0,0.0669924,NEEDS_FIXES,1,3,1
+qodo,qodo-dify-9,current-medium,3,gpt-6.2-sol,medium,19.27,1,0,18327,3,57232,30976,26256,517,25,0,0.0607796,NEEDS_FIXES,1,3,1
+qodo,qodo-dify-9,original,1,gpt-6.2-sol,high,43.54,1,0,21156,8,83815,57728,26087,1699,557,0,0.0749368,NEEDS_FIXES,1,3,1
+qodo,qodo-prefect-1,current-high,1,gpt-6.2-sol,high,55.77,1,0,10295,7,83138,47360,35778,1979,1204,0,0.096082,NEEDS_FIXES,2,3,0 1
+qodo,qodo-prefect-1,current-medium,2,gpt-6.2-sol,medium,37.04,1,0,10295,9,114349,97920,16429,1186,344,0,0.05451,NEEDS_FIXES,2,3,0 1
+qodo,qodo-prefect-1,original,3,gpt-6.2-sol,high,63.95,1,0,21060,9,124219,103808,20411,2712,980,0,0.0783228,NEEDS_FIXES,2,3,0 1
+qodo,qodo-prefect-3,current-high,3,gpt-6.2-sol,high,70.74,1,0,10489,14,223350,190080,33270,2993,982,0,0.115478,NEEDS_FIXES,2,2,0 1
+qodo,qodo-prefect-3,current-medium,1,gpt-6.2-sol,medium,56.13,1,0,10489,16,187772,150272,37500,1968,714,0,0.1097072,NEEDS_FIXES,2,2,0 1
+qodo,qodo-prefect-3,original,2,gpt-6.2-sol,high,98.35,1,0,21254,13,179444,138752,40692,4049,2206,0,0.1357492,NEEDS_FIXES,2,2,0 1
+qodo,qodo-prefect-4,current-high,2,gpt-6.2-sol,high,85.06,1,0,11102,12,143111,100096,43015,3748,2436,0,0.1335196,NEEDS_FIXES,1,3,0
+qodo,qodo-prefect-4,current-medium,3,gpt-6.2-sol,medium,46.0,1,0,11102,5,180899,148480,32419,1431,603,0,0.093996,NEEDS_FIXES,1,3,0
+qodo,qodo-prefect-4,original,1,gpt-6.2-sol,high,101.56,1,0,21867,11,171532,141056,30476,3997,1951,0,0.1150276,NEEDS_FIXES,1,3,0
+qodo,qodo-prefect-6,current-high,1,gpt-6.2-sol,high,67.78,1,0,10290,10,161584,108032,53552,2512,1374,0,0.1430272,NEEDS_FIXES,3,4,0 1 2
+qodo,qodo-prefect-6,current-medium,2,gpt-6.2-sol,medium,33.18,1,0,10290,8,110386,80512,29874,1200,357,0,0.0797992,NEEDS_FIXES,3,4,0 1 2
+qodo,qodo-prefect-6,original,3,gpt-6.2-sol,high,63.37,1,0,21055,10,140645,113024,27621,2482,853,0,0.0913644,NEEDS_FIXES,3,4,0 1 2
+qodo,qodo-tauri-1,current-high,3,gpt-6.2-sol,high,79.88,1,0,10556,18,273993,216576,57417,3226,1415,0,0.1687516,NEEDS_FIXES,2,4,1 3
+qodo,qodo-tauri-1,current-medium,1,gpt-6.2-sol,medium,45.29,1,0,10556,10,185320,161152,24168,1545,219,0,0.0799012,NEEDS_FIXES,2,4,1 3
+qodo,qodo-tauri-1,original,2,gpt-6.2-sol,high,92.03,1,0,21321,14,244444,188160,56284,3738,1079,0,0.168764,NEEDS_FIXES,2,4,1 3
+qodo,qodo-tauri-3,current-high,2,gpt-6.2-sol,high,51.61,1,0,10388,12,133592,98688,34904,1856,1131,0,0.0982368,NEEDS_FIXES,1,2,0
+qodo,qodo-tauri-3,current-medium,3,gpt-6.2-sol,medium,59.09,1,0,10388,12,216971,181504,35467,1545,620,0,0.1045344,NEEDS_FIXES,2,2,0 1
+qodo,qodo-tauri-3,original,1,gpt-6.2-sol,high,110.26,1,0,21153,19,337302,280320,56982,4500,1758,0,0.186996,NEEDS_FIXES,2,2,0 1
+swe,swe-Detox__4793,current-high,2,gpt-6.2-sol,high,102.04,1,0,10607,24,357238,307840,49398,4165,2297,0,0.17123,NEEDS_FIXES,0,2,
+swe,swe-Detox__4793,current-medium,3,gpt-6.2-sol,medium,62.47,1,0,10607,12,215783,182912,32871,2333,885,0,0.1073632,NEEDS_FIXES,0,2,
+swe,swe-Detox__4793,original,1,gpt-6.2-sol,high,127.08,1,0,21372,17,379426,324480,54946,5462,2286,0,0.19696,NEEDS_FIXES,0,2,
+swe,swe-chia-blockchain__20282,current-high,1,gpt-6.2-sol,high,65.9,1,0,10274,6,85926,57984,27942,2199,1557,0,0.0836724,NEEDS_FIXES,0,6,
+swe,swe-chia-blockchain__20282,current-medium,2,gpt-6.2-sol,medium,28.27,1,0,10274,6,56081,42880,13201,889,390,0,0.03958,NEEDS_FIXES,0,6,
+swe,swe-chia-blockchain__20282,original,3,gpt-6.2-sol,high,63.54,1,0,21039,9,89238,47488,41750,2385,1258,0,0.1120988,NEEDS_FIXES,0,6,
+swe,swe-operator__3078,current-high,3,gpt-6.2-sol,high,44.05,1,0,10533,11,154463,113408,41055,1645,653,0,0.1099008,NEEDS_FIXES,1,2,1
+swe,swe-operator__3078,current-medium,1,gpt-6.2-sol,medium,37.79,1,0,10533,8,93585,61312,32273,861,184,0,0.0792872,NEEDS_FIXES,1,2,1
+swe,swe-operator__3078,original,2,gpt-6.2-sol,high,101.54,1,0,21298,15,186006,151552,34454,3607,1651,0,0.1201332,NEEDS_FIXES,1,2,1
+swe,swe-optuna__6428,current-high,2,gpt-6.2-sol,high,48.97,1,0,16181,9,90120,47744,42376,1866,1320,0,0.1081864,APPROVE,0,1,
+swe,swe-optuna__6428,current-medium,3,gpt-6.2-sol,medium,21.12,1,0,16181,7,81887,53632,28255,668,201,0,0.0685532,NEEDS_FIXES,0,1,
+swe,swe-optuna__6428,original,1,gpt-6.2-sol,high,83.95,1,0,21021,11,125316,90752,34564,3316,2214,0,0.1113632,NEEDS_FIXES,0,1,
+swe,swe-protocompile__569,current-high,1,gpt-6.2-sol,high,21.48,1,0,12942,6,53758,38784,14974,525,158,0,0.0390764,NEEDS_FIXES,0,1,
+swe,swe-protocompile__569,current-medium,2,gpt-6.2-sol,medium,18.79,1,0,12942,5,71986,46208,25778,466,127,0,0.0608368,NEEDS_FIXES,0,1,
+swe,swe-protocompile__569,original,3,gpt-6.2-sol,high,35.54,1,0,20975,7,81583,62720,18863,1340,475,0,0.057398,NEEDS_FIXES,0,1,
+swe,swe-ratelimit__1017,current-high,3,gpt-6.2-sol,high,69.25,1,0,10234,13,201854,151808,50046,2436,1523,0,0.1396328,NEEDS_FIXES,0,2,
+swe,swe-ratelimit__1017,current-medium,1,gpt-6.2-sol,medium,44.34,1,0,10234,13,178675,139520,39155,1423,774,0,0.106492,NEEDS_FIXES,0,2,
+swe,swe-ratelimit__1017,original,2,gpt-6.2-sol,high,90.84,1,0,20999,13,216423,162048,54375,3614,2033,0,0.1610948,NEEDS_FIXES,0,2,
+swe,swe-sqlfluff__7294,current-high,2,gpt-6.2-sol,high,57.24,1,0,10432,11,134446,81792,52654,2205,1298,0,0.1355372,NEEDS_FIXES,0,1,
+swe,swe-sqlfluff__7294,current-medium,3,gpt-6.2-sol,medium,27.2,1,0,10432,10,118443,79872,38571,824,161,0,0.0933692,NEEDS_FIXES,0,1,
+swe,swe-sqlfluff__7294,original,1,gpt-6.2-sol,high,98.79,1,0,21197,13,196046,119680,76366,4323,2505,0,0.20793,NEEDS_FIXES,0,1,
+swe,swe-stylelint__9022,current-high,1,gpt-6.2-sol,high,44.25,1,0,10261,12,125505,90624,34881,1611,677,0,0.0949344,NEEDS_FIXES,0,2,
+swe,swe-stylelint__9022,current-medium,2,gpt-6.2-sol,medium,41.5,1,0,10261,7,109882,77696,32186,1326,639,0,0.0854016,NEEDS_FIXES,0,2,
+swe,swe-stylelint__9022,original,3,gpt-6.2-sol,high,109.6,1,0,21026,17,254518,221440,33078,4421,2184,0,0.13251,NEEDS_FIXES,0,2,
+swe,swe-vitest__9231,current-high,3,gpt-6.2-sol,high,108.35,1,0,10654,13,174164,119424,54740,4270,3070,0,0.1641224,NEEDS_FIXES,0,1,
+swe,swe-vitest__9231,current-medium,1,gpt-6.2-sol,medium,44.79,1,0,10654,9,132229,104832,27397,1499,584,0,0.0802672,NEEDS_FIXES,0,1,
+swe,swe-vitest__9231,original,2,gpt-6.2-sol,high,78.08,1,0,21419,14,193317,145664,47653,3197,1283,0,0.1418424,NEEDS_FIXES,0,1,
+swe,swe-zod__5589,current-high,2,gpt-6.2-sol,high,88.69,1,0,10428,22,327689,255360,72329,3786,1966,0,0.208054,NEEDS_FIXES,0,1,
+swe,swe-zod__5589,current-medium,3,gpt-6.2-sol,medium,59.21,1,0,10428,9,219834,148096,71738,2097,970,0,0.1792556,NEEDS_FIXES,0,1,
+swe,swe-zod__5589,original,1,gpt-6.2-sol,high,139.62,1,0,21193,16,335925,281600,54325,6087,3682,0,0.19768,NEEDS_FIXES,0,1,

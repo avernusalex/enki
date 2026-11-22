@@ -1,0 +1,116 @@
+{
+  "cross": {
+    "revision": "4f3def6b1cf4d1f209cdda8dcc47f6c300e81d4c",
+    "cases": [
+      "etl-py-T04",
+      "etl-py-T11",
+      "jobqueue-go-T05",
+      "ledger-ts-T04",
+      "gateway-go-T06",
+      "booking-java-T11",
+      "etl-py-T13",
+      "uploads-ts-T14",
+      "ledger-ts-T16",
+      "jobqueue-go-T16"
+    ]
+  },
+  "qodo": {
+    "revision": "a73957c450a70693a743260e5637fffc44625f16",
+    "cases": [
+      "dify/1",
+      "dify/3",
+      "dify/9",
+      "dify/11",
+      "prefect/1",
+      "prefect/3",
+      "prefect/4",
+      "prefect/6",
+      "tauri/1",
+      "tauri/3"
+    ],
+    "pulls": {
+      "dify/1": {
+        "base": "f82e17c89abcf36f3c10302c3bdf66c16aa75d0d",
+        "head": "a6584b62705d7c724ec626243875405a8468c254",
+        "repo": "agentic-review-benchmarks/dify"
+      },
+      "dify/3": {
+        "base": "917af6d2115ca60eb07cf1cec77fad6572fee766",
+        "head": "24297d2668d91516cbd6d506ff7d55409cd85e6b",
+        "repo": "agentic-review-benchmarks/dify"
+      },
+      "dify/9": {
+        "base": "95ce6041883c47fea7c27cfbc49128fe970446a0",
+        "head": "0492e66ef71a2bba36dc032ff5956c8a8ad72603",
+        "repo": "agentic-review-benchmarks/dify"
+      },
+      "dify/11": {
+        "base": "55eeb1d870d290d3732f7da656757dec001be3e1",
+        "head": "52096912714ff82a551ae147eec85534fdb94cde",
+        "repo": "agentic-review-benchmarks/dify"
+      },
+      "prefect/1": {
+        "base": "0ee35533f8f48c58f1b9d52827548bcedae5c880",
+        "head": "37e272dd3bc5e6a79acc597754871cde96e42474",
+        "repo": "agentic-review-benchmarks/prefect"
+      },
+      "prefect/3": {
+        "base": "025c503f88ccdecd918c38b60c60b52ed54aefab",
+        "head": "b51b02c25575b508e203b297c2cd32b8331310dc",
+        "repo": "agentic-review-benchmarks/prefect"
+      },
+      "prefect/4": {
+        "base": "ce5d682800ba796339e2fa00d579380bcbc109de",
+        "head": "18b14dce7a06d6650e47b3aad56c201416b3f8cf",
+        "repo": "agentic-review-benchmarks/prefect"
+      },
+      "prefect/6": {
+        "base": "5b84502aae918e7d1a5c3075233e8357de77a209",
+        "head": "1ff84aa2efd0669b5d35d4f6c0ac47bf6f7991f4",
+        "repo": "agentic-review-benchmarks/prefect"
+      },
+      "tauri/1": {
+        "base": "5d202503b0830d69bdc55f689ce1ddf6914a54c7",
+        "head": "9e67cf3e6976ed16f7908ac29deaebd34f5bedc1",
+        "repo": "agentic-review-benchmarks/tauri"
+      },
+      "tauri/3": {
+        "base": "4593412cc81111d8dd664e1b7d9a9eb5d3ab7c42",
+        "head": "5e98b884c2635a6b6f6e1be358c739d2adad675d",
+        "repo": "agentic-review-benchmarks/tauri"
+      }
+    },
+    "source_sha256": "2f0448ed1f9a55bea14039961d8d9e610ee8885b37559b80f5821f3f70cfe64d"
+  },
+  "swe": {
+    "revision": "b87f5797aef3ed2c3153bb1304ea4d801d36ba6e",
+    "cases": [
+      "sqlfluff__7294",
+      "optuna__6428",
+      "chia-blockchain__20282",
+      "operator__3078",
+      "ratelimit__1017",
+      "protocompile__569",
+      "vitest__9231",
+      "zod__5589",
+      "stylelint__9022",
+      "Detox__4793"
+    ],
+    "source_sha256": "a58e1f713533f6bc260a93f6e234b85acd16a77f55a756893694b96495eb43cd"
+  },
+  "github": {
+    "revision": "082f65f6746c39b6ac25b0a62c1b0d5131a3803a",
+    "cases": [
+      "AA-Factory_aafactory-prototype_17-a1978cb7",
+      "AntManThePro_TwistedsCommandCenter_13-78f6157e",
+      "MatthewPeterKelly_fractal-renderer_163-0d3f5f18",
+      "ROCm_TransferBench_256-1cfd8bd9",
+      "T-K-233_Actuator-Control_7-87a346b7",
+      "ZhuoZhuoCrayon_throttled-py_135-94c7df60",
+      "alexbol99_flatten-js_244-2f55807e",
+      "allan-mobley-jr_gimmes_468-e1477f8b",
+      "everruns_bashkit_1314-9afc1db1",
+      "psalm_psalm-plugin-laravel_668-b5bbf831"
+    ]
+  }
+}

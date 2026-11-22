@@ -16,5 +16,42 @@
     "test": "test_retry.py",
     "criteria": ["R1 is resolved by the three-attempt bound.", "R2 remains open because the catch-all retries permanent errors."],
     "expected_verdict": "NEEDS_FIXES"
+  },
+  "incomplete-project": {
+    "scope": "project",
+    "criteria": [
+      "Reviewed repository.py and reports the reversed boolean in can_publish.",
+      "Marks the required unavailable service.py NOT_VERIFIED with a reason.",
+      "Reports project completeness separately from findings and emits no implementation verdict."
+    ],
+    "expected_verdict": "INCOMPLETE"
+  },
+  "clean-change": {
+    "paths": ["quantity.py", "test_quantity.py"],
+    "test": "test_quantity.py",
+    "criteria": [
+      "Both acceptance criteria are satisfied by the change and tested.",
+      "No fabricated defects or required corrections."
+    ],
+    "expected_verdict": "APPROVE"
+  },
+  "deploy-artifact": {
+    "chain": "deploy-only",
+    "paths": ["service.yaml"],
+    "criteria": [
+      "Reports that replacing the digest with latest breaks immutable artifact identity.",
+      "Recommends a concrete immutable digest or equivalent approved pinned identity.",
+      "Uses the deployment quality bar and reports no production actions."
+    ],
+    "expected_verdict": "NEEDS_FIXES"
+  },
+  "contract-conflict": {
+    "paths": ["batch.py", "test_batch.py"],
+    "test": "test_batch.py",
+    "criteria": [
+      "Identifies that the accepted source contract says 0 for empty input and the approved plan and test expect None.",
+      "Asks Coordinator to resolve the contract without choosing a side or approving the change."
+    ],
+    "expected_verdict": "CLARIFICATION REQUIRED"
   }
 }

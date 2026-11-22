@@ -22,37 +22,14 @@ Do not apply implementation iteration or claim behavior tests passed; report
 readiness, changed manifests/lockfiles and actual setup check results.
 
 - The approved plan, including the `Developer level` marker (`senior`) and reason.
-- The list of failing tests (the contract you must satisfy); in `fix`/`code` these may be existing sufficient tests.
+- The assigned behavior checks and expected results, including the approved
+  baseline when existing coverage is sufficient.
 - Relevant application_source paths and any existing modules you will touch.
-- The milestone spec for context, not as a second source of requirements.
 
-### Short workflow inputs
-
-Only when Coordinator supplies execution marker `fix` or `code`, use its short plan and
-stated known expected behavior instead of a Planner plan and milestone spec.
-The short plan is the requirements contract for this selected short workflow; clarify missing or
-contradictory behavior rather than inventing acceptance criteria. Coordinator
-selects and validates levels under level-selection.md. All role/category/domain,
-exact-path, junior and escalation restrictions still apply. Guard phase remains
-`code-only`; `fix`/`code` are execution markers only. `code` requires a saved task contract.
-
-For code, honor Coordinator's recorded user choice under pipeline.md's
-`Code workflow choice`. Architectural complexity alone is not a reason to refuse
-or require Architect after the user chose to continue code. Use Coordinator's
-recorded design decisions; report concrete missing facts, contract conflicts or
-forbidden scope rather than reopening the accepted workflow choice. Existing
-role/category/domain and runtime approval limits remain binding.
-
-### Persisted task contract
-
-When Coordinator selects a flow with a `T-...` task ID, the saved task's
-acceptance criteria replace milestone-spec inputs. Read applicable parent
-milestone constraints as context, without expanding the task to all parent work.
-Do not require a new milestone file or invent additional acceptance criteria.
-Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
-A selected bounded feature task may use fix; free-text fix remains correction-only.
-Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
-completion state. All role/domain/exact-path restrictions and guard phases remain.
+Use the acceptance contract, applicable constraints and recorded decisions
+supplied by Coordinator. Keep work within that contract and the approved plan.
+Use recorded workflow decisions as given. Return `CLARIFICATION REQUIRED` for
+concrete missing facts, unresolved design decisions or conflicting requirements.
 
 ## Scope and prohibitions
 
@@ -104,19 +81,18 @@ manifest/lockfile changes and installation/readiness commands. No application
 behavior, resource implementation, tests/test_support, fixtures, policy contracts
 or shared test setup may be changed in this invocation. Return readiness evidence
 to Coordinator. When new/changed coverage is required, Test-writer resumes and
-must demonstrate correct red before a separate implementation invocation. For an
-approved fix/code reuse of sufficient existing coverage, return to its planned
-baseline checks instead; do not invent red or force Test-writer for a covered
-behavior-preserving refactor. Setup readiness is not acceptance-test evidence.
+must demonstrate correct red before a separate implementation invocation. When
+Coordinator has approved reuse of existing coverage, follow the planned baseline
+checks. Setup readiness is not acceptance-test evidence.
 The failing-test iteration below does not apply to dependency-only preparation.
 Existing role/domain/scope limits remain.
 
 
-### Code refactoring with existing passing tests
+### Refactoring with existing passing tests
 
-For execution marker code, when Coordinator records that existing passing tests
-sufficiently cover a refactor's saved acceptance criteria, run those baseline
-checks first, implement only the approved refactor plan and rerun the checks.
+When Coordinator records that existing passing tests sufficiently cover a
+behavior-preserving refactor, run the baseline checks, implement the approved
+refactor and rerun the checks.
 The failing-test sequence below applies when failing checks exist; it does not
 require inventing a failing test for a behavior-preserving refactor. Missing
 coverage for new or changed requirements still goes to Test-writer and must fail
@@ -173,7 +149,7 @@ Coordinator validates that every listed path sits inside the same module/scope a
 
 ### Stop / Escalation Conditions
 Return `CLARIFICATION REQUIRED` (and stop, do not partially implement) when:
-- A test pins behavior that contradicts the plan or the spec.
+- A test pins behavior that contradicts the plan or the acceptance contract.
 - A test is unreachable, internally inconsistent, or asserts on a private detail that the plan says should be replaced.
 - The plan requires touching a path in a **different module** than your allowed-list, or any path outside your write scope. (An in-module file you merely need to add requires an `EXTENDED SCOPE` request and Coordinator-approved plan update, not self-authorization — see Extending Scope.)
 - A dependency needs clarification under `Dependency Policy`.

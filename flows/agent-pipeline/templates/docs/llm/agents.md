@@ -291,7 +291,8 @@ pipeline.md's Optional security review for integration and review-loop handling.
 ## Standalone review dispatch
 
 review is an analysis execution marker, not an implementation-review chain.
-Reviewer uses project scope for code/full and returns evidence/coverage with
+Coordinator supplies the selected Reviewer protocol with each invocation under
+pipeline.md's Agent handoffs. Reviewer uses project scope for code/full and returns evidence/coverage with
 COMPLETE or INCOMPLETE, without APPROVE/NEEDS_FIXES or correction-round routing.
 Security Reviewer uses its existing project scope for sec/full and preserves its
 own findings/evidence statuses. Validator executes supplied tests/coverage only

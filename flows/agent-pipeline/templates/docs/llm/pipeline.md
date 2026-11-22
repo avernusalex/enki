@@ -404,7 +404,8 @@ their existing inputs, verdicts, routing and three-review/two-correction limit.
 
 ### Execution and coverage
 
-Reviewer uses its project-review branch for code/full: development correctness,
+Reviewer receives the project protocol for code/full under Agent handoffs below:
+development correctness,
 language-specific idioms and documented practices, abstractions, maintainability,
 error/resource/concurrency handling and meaningful test design. Security Reviewer
 uses its existing deep project scope for sec/full: threat model, source/sink
@@ -540,26 +541,57 @@ Coordinator:
 
 ---
 
-## Передача контекста между агентами
+## Agent handoffs
 
-Каждый агент получает СВОЮ слепленную Coordinator'ом prompt-нагрузку — **не всю историю чата**.
+Coordinator passes only the technical context needed for the invocation.
+Before assigning a Developer or Test-writer (including junior and IaC roles)
+or an implementation Reviewer, resolve one acceptance contract. Supply the
+selected milestone criteria, saved task criteria with applicable parent
+constraints, or expected behavior from a free-text fix. Include the relevant
+approved plan, recorded design/workflow decisions, exact permitted paths and
+classifications where applicable, role-specific evidence, and expected checks.
+Capture approved test reuse or direct verification in the handoff when used.
+Coordinator owns flow selection, task history, level selection and the
+continuation decision for `code`. Executors apply the supplied decisions,
+check their actual scope and stop for concrete missing facts or conflicts.
+
+Before every Reviewer invocation, include the full text of exactly one
+Enki-managed protocol from the installed flow. For an implementation diff,
+use `docs/llm/reviewer/implementation.md` with the active review marker and
+round. Use `code-only` for the application phase of `mixed`. For standalone
+`review code` or `review full`, use `docs/llm/reviewer/project.md` with
+execution marker `review` and the subtype. If the selected protocol is
+unavailable, resolve the installation issue before dispatch. Freeze the
+read-only guard context as usual. The Reviewer returns the selected protocol's
+report, and Coordinator handles verdict routing and round accounting.
+
+For implementation review, put stable role instructions and the selected
+protocol before case-specific data. For an attributed diff of at most 6,000
+UTF-8 bytes, include the full diff, resolved acceptance contract, relevant
+approved plan, audit summary and actual verification results in one handoff.
+Include prior finding IDs and author responses on re-review. Keep paths to
+applicable tests and surrounding source available for targeted reads. Give
+each piece of evidence once and identify any missing evidence explicitly.
+Pass the verified source identity with the audit summary so Reviewer can
+focus on the review. Recheck identity if evidence conflicts.
+For larger diffs, give exact references to the complete attributed delta and
+supporting evidence. Use the ordinary project handoff for standalone review.
 
 | Агент | Получает |
 |-------|----------|
 | Planner | spec майлстоуна + relevant code paths (через Glob) |
 | Architect | план + конкретный пункт эскалации |
-| Test-writer (senior) | spec + plan + exact paths + category/domain тестов и test_support + `Test-writer level: senior` маркер |
-| Test-writer-Junior | spec + plan + явный список разрешённых тестовых файлов от Planner'а + `Test-writer level: junior` маркер |
-| Developer (senior) | план + tests (как контракт) + relevant project-declared application paths + `Developer level: senior` маркер |
-| Developer-Junior | план + tests (как контракт) + явный список разрешённых файлов от Planner'а + `Developer level: junior` маркер |
-| iac-test-writer | spec + plan + `docs/llm/ops/iac.md` + `docs/llm/audit/iac.md` + exact paths + category/domain IaC tests/test_support и policies + disposable-target spec |
-| iac-developer | план + IaC tests (как контракт) + `docs/llm/ops/iac.md` + relevant IaC paths + disposable-target spec |
-| Reviewer | план + полный diff + spec |
+| Test-writer (senior) | Resolved contract and approved plan, classified test/test_support paths, relevant source and existing test setup, `Test-writer level: senior` and reason. |
+| Test-writer-Junior | Resolved contract and approved plan, exact permitted test paths and neighboring tests, `Test-writer level: junior` and reason. |
+| Developer (senior) | Resolved contract and approved plan, applicable tests and verification plan, classified application/build paths, `Developer level: senior` and reason. For dependency preparation, pass the approved dependency plan and readiness checks. |
+| Developer-Junior | Resolved contract and approved plan, applicable tests and verification plan, exact permitted application paths, `Developer level: junior` and reason. |
+| iac-test-writer | Resolved contract and approved plan, classified IaC test/test_support and policy paths, `docs/llm/ops/iac.md`, `docs/llm/audit/iac.md` and disposable-target details as applicable. |
+| iac-developer | Resolved contract and approved plan, IaC tests, classified IaC implementation paths, `docs/llm/ops/iac.md` and disposable-target details as applicable. |
+| Reviewer (implementation) | Implementation protocol, chain/execution marker, review round, resolved contract and plan, reviewable source identity, attributed delta and audit evidence, applicable tests/check results and coverage rationale. For re-review, include the correction delta, prior finding IDs and author responses. |
+| Reviewer (project) | Project protocol, execution marker and subtype, source identity, first-party inventory, justified exclusions and conventions. |
 | Fixer | список фиксов от Reviewer + diff |
 | DevOps | план + `docs/llm/ops/**` (rules) + `docs/llm/audit/**` (если аудит проведён, фактическое состояние сервисов/инфры) + paths манифестов и deploy-артефактов; для `iac` apply — approved-artifact + `docs/llm/ops/iac.md` + risk-level approval. Никакой жёсткой привязки к `kubectl` — runtime-фактология читается из ops/audit-файлов проекта. |
 | Validator | expected result + assertion-команды (exit 0 iff условие выполнено); нормализация специальных exit codes задаётся Coordinator; для iac — stage каждой команды, готовый candidate-artifact path/hash/git ref/target, disposable lifecycle и внешние scratch paths |
-
-История диалога с пользователем НЕ пробрасывается в subagent'ов — только релевантный технический контекст.
 
 ---
 
@@ -614,7 +646,7 @@ opus/sonnet/haiku в схемах выше — семейства для default
 | Developer-Junior | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
 | iac-test-writer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |
 | iac-developer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |
-| Reviewer | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.2-sol` + `high` |
+| Reviewer | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.2-sol` + `medium` |
 | Security Reviewer | `claude-opus-5-5` + `xhigh` | `anthropic/claude-opus-5-5` + `xhigh` | `gpt-6.2-sol` + `max` |
 | Fixer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6-luna` + `high` |
 | DevOps | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |

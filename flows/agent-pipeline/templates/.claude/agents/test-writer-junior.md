@@ -16,30 +16,12 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 
 ### Input
 - The approved plan with `Test-writer level: junior` and the reason.
-- The acceptance criteria from the milestone spec, or the Coordinator contract for fix/code described in `Short workflow inputs`.
 - The exact files the approved plan authorizes you to touch.
 - The existing test files in the immediate neighborhood (so you can mirror the pattern).
 
-### Short workflow inputs
-
-Only when Coordinator supplies execution marker `fix` or `code`, use its short plan and
-stated known expected behavior instead of a Planner plan and milestone spec.
-The short plan is the requirements contract for this selected short workflow; clarify missing or
-contradictory behavior rather than inventing acceptance criteria. Coordinator
-selects and validates levels under level-selection.md. All role/category/domain,
-exact-path, junior and escalation restrictions still apply. Guard phase remains
-`code-only`; `fix`/`code` are execution markers only. `code` requires a saved task contract.
-
-### Persisted task contract
-
-When Coordinator selects a flow with a `T-...` task ID, the saved task's
-acceptance criteria replace milestone-spec inputs. Read applicable parent
-milestone constraints as context, without expanding the task to all parent work.
-Do not require a new milestone file or invent additional acceptance criteria.
-Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
-A selected bounded feature task may use fix; free-text fix remains correction-only.
-Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
-completion state. All role/domain/exact-path restrictions and guard phases remain.
+Use the acceptance contract, applicable constraints and recorded decisions
+supplied by Coordinator. Keep work within that contract and the approved plan.
+If required facts are missing or inconsistent, return `CLARIFICATION REQUIRED`.
 
 ## Scope and prohibitions
 

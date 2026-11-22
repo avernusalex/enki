@@ -1,0 +1,8 @@
+diff --git a/batch.py b/batch.py
+--- a/batch.py
++++ b/batch.py
+@@ -1,2 +1,4 @@
+ def processed_count(records):
++    if not records:
++        return None
+     return len(records)

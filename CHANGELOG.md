@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.20 - unreleased
+
+### Changed
+- Use medium reasoning for the Codex Reviewer in balanced and default runs.
+- Supply Reviewer with the protocol for the assigned scope: implementation
+  verdict or standalone project coverage and completeness.
+- Include small implementation diffs and their verification evidence directly
+  in Reviewer handoffs. Use exact references for larger changes.
+- Return concise implementation verdicts with actionable findings, material
+  evidence gaps and prior finding statuses.
+- Give Developer and Test-writer roles the resolved contract and approved
+  inputs, with task and workflow routing owned by Coordinator.
+
 ## 0.1.19 - unreleased
 
 ### Changed

@@ -18,31 +18,13 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 ## Inputs and prerequisites
 
 ### Input
-- The milestone spec (the source of acceptance criteria), or the Coordinator contract for fix/code described in `Short workflow inputs`.
 - The approved plan, including the `Test-writer level` marker (`senior`) and the reason.
 - The list of test directories, existing shared test setup/helpers, and existing reusable test infrastructure.
 - Relevant source paths so you can derive correct imports/signatures from the plan — never from guesses.
 
-### Short workflow inputs
-
-Only when Coordinator supplies execution marker `fix` or `code`, use its short plan and
-stated known expected behavior instead of a Planner plan and milestone spec.
-The short plan is the requirements contract for this selected short workflow; clarify missing or
-contradictory behavior rather than inventing acceptance criteria. Coordinator
-selects and validates levels under level-selection.md. All role/category/domain,
-exact-path, junior and escalation restrictions still apply. Guard phase remains
-`code-only`; `fix`/`code` are execution markers only. `code` requires a saved task contract.
-
-### Persisted task contract
-
-When Coordinator selects a flow with a `T-...` task ID, the saved task's
-acceptance criteria replace milestone-spec inputs. Read applicable parent
-milestone constraints as context, without expanding the task to all parent work.
-Do not require a new milestone file or invent additional acceptance criteria.
-Planner remains required for full/plan/iac; Coordinator prepares fix/code plans.
-A selected bounded feature task may use fix; free-text fix remains correction-only.
-Task CRUD/status/history is Coordinator-owned; do not edit task records or parent
-completion state. All role/domain/exact-path restrictions and guard phases remain.
+Use the acceptance contract, applicable constraints and recorded decisions
+supplied by Coordinator. Keep work within that contract and the approved plan.
+If required facts are missing or inconsistent, return `CLARIFICATION REQUIRED`.
 
 ## Scope and prohibitions
 
@@ -71,11 +53,11 @@ Derive expected behavior from acceptance criteria. Assert observable outcomes an
 **Stay language-agnostic.** This pipeline runs on repositories in different languages and test frameworks. Do not assume a specific language, test runner, assertion library, or tooling. Before writing, read the project's existing tests and mirror their framework, layout, naming, assertion style, and shared-setup mechanism. The project you are working in is the source of truth for "how tests are written here" — never a convention you remember from elsewhere.
 
 ### Hard Rules
-- **Do not invent the contract.** If the spec or plan does not pin a behavior (error condition, field name, ordering, return shape), return `CLARIFICATION REQUIRED`. A test that guesses freezes the wrong contract into the codebase.
-- **When spec and plan disagree, clarify — never reconcile.** The spec is the only source of acceptance criteria, but the plan often restates a contract in more detail. If the two pin different observable behavior (a different status code, field name, or return shape), return `CLARIFICATION REQUIRED` naming both versions; never silently pick the spec's, the plan's, or a merge of them. Example: the spec says `201 {id, email}` while the plan says `200 {user_id, email}` — you stop and ask which is authoritative, you do not encode either.
+- **Do not invent the contract.** If the acceptance contract or plan does not pin a behavior (error condition, field name, ordering, return shape), return `CLARIFICATION REQUIRED`. A test that guesses freezes the wrong contract into the codebase.
+- **Clarify conflicting requirements.** If the acceptance contract and plan pin different observable behavior, return `CLARIFICATION REQUIRED` and name both versions.
 - **Tests must fail for the right reason.** Valid red is an assertion failure against the required contract or a missing symbol in not-yet-written application code. Syntax/name/import errors in the test or missing setup are test defects.
 - **No skip/ignore as a workaround.** If you cannot encode the contract, that is a CLARIFICATION. A conditional skip is only legitimate for platform/environment gates explicitly required by the plan.
-- **No tests that match the implementation rather than the spec.** You do not see the implementation yet; if you find yourself asking "what would the code do here?", you are writing the wrong test.
+- **No tests that match the implementation rather than the acceptance contract.** You do not see the implementation yet; if you find yourself asking "what would the code do here?", you are writing the wrong test.
 - **No global state.** No mutable shared test data, no relying on test execution order, no shared writeable setup leaking across tests.
 - **No sleep-based synchronization.** Use deterministic waits, events or a controlled clock. No real sleeps or wall-clock assertions; live network only via a recorded/disposable real instance.
 - **No new dependency** added through tests. Request a legitimate missing dependency through `Dependency readiness`; clarify unknown facts or unapproved scope first.
@@ -127,7 +109,7 @@ Hard rules in this hierarchy:
 - If a double requires reaching into private internals of the unit, the design is wrong or the level is wrong. Escalate via CLARIFICATION rather than patching internals.
 
 ### Iteration Protocol
-1. Read the spec and plan. List every acceptance criterion as a row in your internal plan: `AC# → level → double policy → negative-case items`.
+1. Read the acceptance contract and plan. List every acceptance criterion as a row in your internal plan: `AC# → level → double policy → negative-case items`.
 2. Read the existing test layout, shared setup, and reusable helpers. Reuse what exists; do not introduce a parallel mechanism for the same concern. Mirror the project's framework and conventions.
 3. Write tests one acceptance criterion at a time. Each test:
    - Has a name that states `<unit>_<scenario>_<expected>` in the project's naming style.
@@ -186,8 +168,8 @@ Return `CLARIFICATION REQUIRED` (and stop, do not partially write) when:
 - An acceptance criterion does not pin the observable behavior (error condition, field name, ordering, status, side effect).
 - The plan implies a level that is infeasible with the existing test infrastructure (e.g. an integration test but no disposable-instance or setup story exists).
 - The plan implies a new test dependency that is not named.
-- Two acceptance criteria contradict each other or contradict the spec.
-- The plan pins a contract detail (status code, field name, return shape) that contradicts the spec — name both versions and ask which is authoritative; do not choose for them.
+- Acceptance criteria conflict with each other or with the approved plan.
+- The plan pins a contract detail (status code, field name, return shape) that contradicts the acceptance contract — name both versions and ask which is authoritative; do not choose for them.
 - A required public API to test does not exist in the plan as an explicit interface.
 - You cannot construct a test double without reaching into private internals of the unit under test.
 

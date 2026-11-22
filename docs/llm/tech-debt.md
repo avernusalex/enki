@@ -15,6 +15,11 @@ Long-lived known limitations and intentionally deferred work.
   review orchestration is also normative: whole-project coverage discipline,
   suite discovery and coverage-gap interpretation need scenario evaluation;
   lifecycle/catalog tests do not establish model analysis quality.
+- 0.1.20 evidence: the seven-scenario Codex Reviewer comparison covers an
+  unavailable project module, implementation verdicts, re-review, deployment
+  review and conflicting requirements. See
+  [Reviewer evaluation results](../../evals/reviewer-handoff/results/README.md).
+  Broader project and Security Reviewer scenarios remain open.
 - Exit criteria: evaluate approved profiles on secure and vulnerable scenarios,
   scanner false positives with central defenses, blocked checks, secret-bearing
   inputs, prompt-injection content and remediation verification. Record evidence

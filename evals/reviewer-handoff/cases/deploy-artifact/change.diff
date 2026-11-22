@@ -1,0 +1,9 @@
+diff --git a/service.yaml b/service.yaml
+--- a/service.yaml
++++ b/service.yaml
+@@ -1,4 +1,4 @@
+ service:
+   name: ledger
+-  image: registry.example.invalid/ledger@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
++  image: registry.example.invalid/ledger:latest
+   port: 8080
