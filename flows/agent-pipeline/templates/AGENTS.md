@@ -325,6 +325,9 @@ At the beginning of a new Coordinator session, read:
 If state docs contain pending clarification, surface it before starting new
 work.
 
+For long-running checks and agent waits, follow the waiting rules in
+`docs/llm/pipeline.md`.
+
 ## Automatic command reports
 
 Every accepted chat flow (`full`, `fix`, `code`, `plan`, `iac`, `audit`, `sync`, `task`, `review`) uses the shared

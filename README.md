@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current development version: **0.1.20**.
+Current development version: **0.1.21**.
 
 Reviewer receives the protocol for its assigned review, and implementation and
 test authors receive the resolved contract from Coordinator. Model and reasoning

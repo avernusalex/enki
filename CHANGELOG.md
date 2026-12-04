@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.21 - unreleased
+
+### Changed
+- Coordinator waits for agent completion through native notifications or the
+  original handle. Long-running checks keep their full output in a log and
+  return the exit code, result and log path.
+
 ## 0.1.20 - unreleased
 
 ### Changed
