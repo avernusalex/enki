@@ -8,6 +8,7 @@ import filecmp
 import hashlib
 import json
 import re
+import runpy
 import subprocess
 import shutil
 import sys
@@ -335,7 +336,7 @@ def local_exclude_patterns(template_root: Path) -> list[str]:
 
 
 def update_local_git_exclude(target: Path, patterns: list[str], *, dry_run: bool) -> None:
-    exclude_path = target / ".git" / "info" / "exclude"
+    exclude_path = target / run_git(["rev-parse", "--git-path", "info/exclude"], cwd=target)
     block = "\n".join([LOCAL_EXCLUDE_BEGIN, *patterns, LOCAL_EXCLUDE_END])
 
     if exclude_path.exists():
@@ -573,16 +574,16 @@ def install_run_report(source_root: Path, target: Path, *, dry_run: bool) -> str
     return "updated" if existed else "created"
 
 
-def install_tasks(source_root: Path, target: Path, *, dry_run: bool) -> str:
-    source = source_root / "src" / "enki" / "tasks.py"
-    destination = target / ".enki" / "tasks.py"
+def install_runtime_helper(source_root: Path, target: Path, filename: str, *, dry_run: bool) -> str:
+    source = source_root / "src" / "enki" / filename
+    destination = target / ".enki" / filename
     if not source.exists():
         return "same"
     if destination.exists() and filecmp.cmp(source, destination, shallow=False):
-        print("same    .enki/tasks.py")
+        print(f"same    .enki/{filename}")
         return "same"
     existed = destination.exists()
-    print(("update  " if existed else "create  ") + ".enki/tasks.py")
+    print(("update  " if existed else "create  ") + f".enki/{filename}")
     if not dry_run:
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
@@ -639,7 +640,8 @@ def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) 
     counts[install_updater(source_root, target, dry_run=args.dry_run)] += 1
     counts[install_boundary_guard(source_root, target, dry_run=args.dry_run)] += 1
     counts[install_run_report(source_root, target, dry_run=args.dry_run)] += 1
-    counts[install_tasks(source_root, target, dry_run=args.dry_run)] += 1
+    for helper in ("tasks.py", "memory.py", "outbox.py"):
+        counts[install_runtime_helper(source_root, target, helper, dry_run=args.dry_run)] += 1
     counts[
         write_lock_file(
             target,
@@ -677,6 +679,18 @@ def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) 
     return 0
 
 
+def install_from_source(args: argparse.Namespace, source_root: Path, target: Path) -> int:
+    result = sync_from_source(args, source_root, target)
+    snapshot_helper = source_root / "src" / "enki" / "worktree_source.py"
+    if result == 0 and not args.dry_run and snapshot_helper.is_file():
+        try:
+            cache = runpy.run_path(str(snapshot_helper))["cache_primary_installation"]
+            cache(source_root, target)
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"Unable to save Enki worktree source: {error}") from None
+    return result
+
+
 def main() -> int:
     args = parse_args()
     target = args.target.expanduser().resolve()
@@ -694,11 +708,11 @@ def main() -> int:
 
     if args.source_dir:
         source_root = args.source_dir.expanduser().resolve()
-        return sync_from_source(args, source_root, target)
+        return install_from_source(args, source_root, target)
 
     with tempfile.TemporaryDirectory(prefix="enki-sync-") as tmp:
         source_root = clone_enki(args.repo_url, args.ref, Path(tmp))
-        return sync_from_source(args, source_root, target)
+        return install_from_source(args, source_root, target)
 
 
 if __name__ == "__main__":

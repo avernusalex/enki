@@ -3,16 +3,27 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import filecmp
 import hashlib
 import json
+import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
+
+if __package__:
+    from . import worktree_source
+    from .tasks import git_task_paths, safe_path
+else:
+    import worktree_source
+    from tasks import git_task_paths, safe_path
 
 
 ENKI_REPO_URL = "https://github.com/avernusalex/enki.git"
@@ -27,6 +38,13 @@ SEED_TEMPLATE_FILES = frozenset(
 TEMPLATE_VERSION_RE = re.compile(r"^Template-Version:\s*(.+?)\s*$", re.MULTILINE)
 REFERENCE_MANIFEST = ".manifest.json"
 REFERENCE_ACKNOWLEDGED_STATUSES = {"acknowledged", "resolved"}
+WORKTREE_CONTEXT = (
+    "docs/llm/ownership.toml", "docs/llm/tech-debt.md", "docs/llm/audit",
+    "docs/llm/ops", "docs/llm/decisions", "docs/llm/milestones",
+)
+RUNTIME_HELPERS = ("tasks.py", "memory.py", "outbox.py")
+WORKTREE_RUNTIME = ("sync_agent_flow.py", "boundary_guard.py", "run_report.py", *RUNTIME_HELPERS, "flow.lock")
+WORKTREE_FILES_MARKER = "enki-worktree-files.json"
 
 
 def run_git(args: list[str], *, cwd: Path | None = None) -> str:
@@ -285,7 +303,7 @@ def local_exclude_patterns(template_root: Path) -> list[str]:
 
 
 def update_local_git_exclude(target: Path, patterns: list[str], *, dry_run: bool) -> None:
-    exclude_path = target / ".git" / "info" / "exclude"
+    exclude_path = target / run_git(["rev-parse", "--git-path", "info/exclude"], cwd=target)
     block = "\n".join([LOCAL_EXCLUDE_BEGIN, *patterns, LOCAL_EXCLUDE_END])
 
     if exclude_path.exists():
@@ -449,7 +467,7 @@ def write_lock_file(
             current = json.loads(lock_path.read_text())
         except json.JSONDecodeError:
             current = {}
-        if all(current.get(key) == value for key, value in identity.items()):
+        if isinstance(current, dict) and all(current.get(key) == value for key, value in identity.items()):
             print("same    .enki/flow.lock")
             return "same"
 
@@ -516,16 +534,16 @@ def install_run_report(source_root: Path, target: Path, *, dry_run: bool) -> str
     return "updated" if existed else "created"
 
 
-def install_tasks(source_root: Path, target: Path, *, dry_run: bool) -> str:
-    source = source_root / "src" / "enki" / "tasks.py"
-    destination = target / ".enki" / "tasks.py"
+def install_runtime_helper(source_root: Path, target: Path, filename: str, *, dry_run: bool) -> str:
+    source = source_root / "src" / "enki" / filename
+    destination = target / ".enki" / filename
     if not source.exists():
         return "same"
     if destination.exists() and filecmp.cmp(source, destination, shallow=False):
-        print("same    .enki/tasks.py")
+        print(f"same    .enki/{filename}")
         return "same"
     existed = destination.exists()
-    print(("update  " if existed else "create  ") + ".enki/tasks.py")
+    print(("update  " if existed else "create  ") + f".enki/{filename}")
     if not dry_run:
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
@@ -533,21 +551,29 @@ def install_tasks(source_root: Path, target: Path, *, dry_run: bool) -> str:
     return "updated" if existed else "created"
 
 
-def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) -> int:
-    commit = git_commit(source_root)
+def sync_from_source(
+    args: argparse.Namespace,
+    source_root: Path,
+    target: Path,
+    *,
+    worktree_primary: Path | None = None,
+    source_commit: str | None = None,
+) -> int:
+    commit = source_commit if source_commit is not None else git_commit(source_root)
     template_root = source_root / "flows" / args.flow / "templates"
     if not template_root.exists():
         raise SystemExit(f"Unknown flow or missing templates: {template_root}")
 
-    update_local_git_exclude(
-        target,
-        local_exclude_patterns(template_root),
-        dry_run=args.dry_run,
-    )
-
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     backup_root = target / ".enki" / "backups" / timestamp
     reference_root = target / ".enki" / "reference" / args.flow
+    templates = iter_template_files(template_root)
+    preserve_paths = frozenset()
+    if worktree_primary is not None:
+        validate_worktree_destinations(target, backup_root, reference_root, template_root, templates)
+        preserve_paths = copy_worktree_context(worktree_primary, target, template_root)
+
+    update_local_git_exclude(target, local_exclude_patterns(template_root), dry_run=args.dry_run)
     counts = {
         "created": 0,
         "updated": 0,
@@ -558,13 +584,17 @@ def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) 
         "reference_pending": 0,
     }
 
-    for source in iter_template_files(template_root):
+    for source in templates:
         relative = source.relative_to(template_root)
         if relative.is_relative_to(Path("docs/llm/tasks")):
             print(f"skip    {relative} (project task data)")
             counts["skipped"] += 1
             continue
         destination = target / relative
+        if relative in preserve_paths:
+            print(f"skip    {relative} (tracked in worktree)")
+            counts["skipped"] += 1
+            continue
         status = sync_file(
             source,
             destination,
@@ -581,7 +611,8 @@ def sync_from_source(args: argparse.Namespace, source_root: Path, target: Path) 
     counts[install_updater(source_root, target, dry_run=args.dry_run)] += 1
     counts[install_boundary_guard(source_root, target, dry_run=args.dry_run)] += 1
     counts[install_run_report(source_root, target, dry_run=args.dry_run)] += 1
-    counts[install_tasks(source_root, target, dry_run=args.dry_run)] += 1
+    for helper in RUNTIME_HELPERS:
+        counts[install_runtime_helper(source_root, target, helper, dry_run=args.dry_run)] += 1
     counts[
         write_lock_file(
             target,
@@ -623,13 +654,220 @@ def install_or_update(args: argparse.Namespace) -> int:
     target = args.target.expanduser().resolve()
     ensure_repo(target)
 
+    def install(source_root: Path) -> int:
+        status = sync_from_source(args, source_root, target)
+        if status == 0 and not args.dry_run:
+            try:
+                worktree_source.cache_primary_installation(source_root, target)
+            except (OSError, ValueError) as exc:
+                raise SystemExit(f"Unable to save Enki installation for worktrees: {exc}") from None
+        return status
+
     if args.source_dir:
-        source_root = args.source_dir.expanduser().resolve()
-        return sync_from_source(args, source_root, target)
+        return install(args.source_dir.expanduser().resolve())
 
     with tempfile.TemporaryDirectory(prefix="enki-sync-") as tmp:
         source_root = clone_enki(args.repo_url, args.ref, Path(tmp))
-        return sync_from_source(args, source_root, target)
+        return install(source_root)
+
+
+def copy_worktree_context(primary: Path, target: Path, template_root: Path) -> frozenset[Path]:
+    if __package__:
+        from .memory import git
+    else:
+        from memory import git
+
+    indexed = git(target, "ls-files", "-z", "--", *WORKTREE_CONTEXT)
+    tracked = frozenset(Path(name) for name in indexed.split("\0") if name)
+    ignored = git(
+        primary, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", *WORKTREE_CONTEXT,
+    )
+    for name in filter(None, ignored.split("\0")):
+        relative = Path(name)
+        if relative in tracked or (
+            (template_root / relative).is_file()
+            and not (is_seed_template(relative) or is_project_owned_template(relative))
+        ):
+            continue
+        destination = safe_path(target / relative)
+        if destination.exists():
+            continue
+        source = safe_path(primary / relative)
+        if not source.is_file():
+            raise ValueError(f"Expected a regular project context file: {source}")
+
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        fd, scratch = tempfile.mkstemp(prefix=".enki-context-", dir=destination.parent)
+        os.close(fd)
+        try:
+            shutil.copy2(source, scratch)
+            os.replace(scratch, destination)
+        finally:
+            Path(scratch).unlink(missing_ok=True)
+        print(f"copy    {relative} (project context)")
+    return tracked
+
+
+def validate_worktree_destinations(
+    target: Path,
+    backup_root: Path,
+    reference_root: Path,
+    template_root: Path,
+    templates: list[Path],
+) -> None:
+    if __package__:
+        from .tasks import TASKS
+    else:
+        from tasks import TASKS
+
+    # Orca sharing can create links. Check the actual installer destinations before copying files.
+    destinations = [target / ".enki" / helper for helper in WORKTREE_RUNTIME]
+    destinations.append(reference_manifest_path(reference_root))
+    for source in templates:
+        relative = source.relative_to(template_root)
+        if relative.is_relative_to(TASKS):
+            continue
+        destinations.append(target / relative)
+        if is_project_owned_template(relative):
+            destinations.append(reference_root / relative)
+        elif not is_seed_template(relative):
+            destinations.append(backup_root / relative)
+    for path in destinations:
+        if safe_path(path).exists() and not path.is_file():
+            raise ValueError(f"Expected a regular Enki file: {path}")
+
+
+def primary_worktree(target: Path) -> Path:
+    listing = worktree_source.git_output(target, "worktree", "list", "--porcelain", "-z")
+    first = listing.split("\0", 1)[0].removeprefix("worktree ")
+    primary = Path(first)
+    if not primary.is_absolute():
+        raise ValueError("Unable to identify the primary Git worktree.")
+    return primary.resolve()
+
+
+def installed_worktree_files(target: Path, template_root: Path) -> list[str]:
+    files = []
+    for source in iter_template_files(template_root):
+        relative = source.relative_to(template_root)
+        if relative.is_relative_to(Path("docs/llm/tasks")):
+            continue
+        destination = safe_path(target / relative)
+        if destination.is_file():
+            files.append(relative.as_posix())
+    return files
+
+
+def valid_worktree_file_list(value: object) -> list[str] | None:
+    if not isinstance(value, dict) or set(value) != {"files"} or not isinstance(value["files"], list):
+        return None
+    files = value["files"]
+    if not all(isinstance(name, str) and name for name in files) or len(files) != len(set(files)):
+        return None
+    for name in files:
+        path = Path(name)
+        if path.is_absolute() or "\\" in name or "\0" in name or any(part in {"", ".", ".."} for part in name.split("/")):
+            return None
+    return files
+
+
+def source_supports_worktree_marker(source_root: Path, marker_name: str) -> bool:
+    try:
+        tree = ast.parse((source_root / "src/enki/tasks.py").read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, UnicodeError):
+        return False
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        if any(isinstance(target, ast.Name) and target.id == "WORKTREE_MARKER" for target in node.targets):
+            try:
+                if ast.literal_eval(node.value) == marker_name:
+                    return True
+            except (ValueError, TypeError):
+                continue
+    return False
+
+
+def worktree_ready(target: Path, marker: Path, files_marker: Path, identity: dict[str, str], common_dir: Path) -> bool:
+    if not marker.is_file():
+        return False
+    try:
+        if json.loads(marker.read_text(encoding="utf-8")) != identity:
+            return False
+        for path in (target / "AGENTS.md", target / "CLAUDE.md", *(target / ".enki" / name for name in WORKTREE_RUNTIME)):
+            if not safe_path(path).is_file():
+                return False
+        worktree_source.validated_identity(json.loads((target / ".enki/flow.lock").read_text(encoding="utf-8")))
+        if files_marker.exists():
+            files = valid_worktree_file_list(json.loads(files_marker.read_text(encoding="utf-8")))
+            if files is None:
+                return False
+            if any(not safe_path(target / name).is_file() for name in files):
+                return False
+        elif (common_dir / worktree_source.ARCHIVE_NAME).is_file():
+            return False
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def prepare_worktree(args: argparse.Namespace) -> int:
+    if __package__:
+        from .memory import load_settings
+        from .tasks import WORKTREE_MARKER, atomic_write, require_no_local_task_records
+    else:
+        from memory import load_settings
+        from tasks import WORKTREE_MARKER, atomic_write, require_no_local_task_records
+
+    target = args.target.expanduser().resolve()
+    try:
+        target = Path(worktree_source.git_output(target, "rev-parse", "--show-toplevel")).resolve()
+        primary = args.primary.expanduser().resolve() if args.primary else primary_worktree(target)
+        ensure_repo(primary)
+        git_dir, common_dir = git_task_paths(target)
+        if git_dir == common_dir or git_task_paths(primary) != (common_dir, common_dir):
+            raise ValueError("Target must be a linked worktree of the primary checkout.")
+        if load_settings(target)["mode"] == "local":
+            require_no_local_task_records(target)
+        marker = safe_path(git_dir / WORKTREE_MARKER)
+        files_marker = safe_path(git_dir / WORKTREE_FILES_MARKER)
+        safe_path(common_dir / "info" / "exclude")
+        identity = {"primary": str(primary)}
+
+        def install(source_root: Path, source_commit: str | None = None) -> None:
+            template_prefix = f"flows/{args.flow}/templates/"
+            required = (*worktree_source.RUNTIME_SOURCE_FILES, template_prefix + "AGENTS.md", template_prefix + "CLAUDE.md")
+            missing = [path for path in required if not (source_root / path).is_file()]
+            if missing:
+                raise ValueError(f"Enki source lacks required files ({', '.join(missing)}). "
+                                 "Update the primary checkout from a source with worktree support.")
+            if not source_supports_worktree_marker(source_root, WORKTREE_MARKER):
+                raise ValueError("Enki task helper does not support prepared worktree task records. "
+                                 "Update the primary checkout from a source with worktree support.")
+            lock_path = safe_path(git_dir / "enki-worktree-prepare.sqlite3")
+            with closing(sqlite3.connect(lock_path, timeout=30)) as lock:
+                lock.execute("BEGIN IMMEDIATE")
+                if args.source_dir is None and worktree_ready(target, marker, files_marker, identity, common_dir):
+                    return
+                sync_from_source(args, source_root, target, worktree_primary=primary, source_commit=source_commit)
+                atomic_write(files_marker, {"files": installed_worktree_files(
+                    target, source_root / "flows" / args.flow / "templates"
+                )})
+                atomic_write(marker, identity)
+
+        if args.source_dir:
+            install(args.source_dir.expanduser().resolve())
+        elif not worktree_ready(target, marker, files_marker, identity, common_dir):
+            with tempfile.TemporaryDirectory(prefix="enki-worktree-source-") as temporary:
+                source_root = Path(temporary).resolve()
+                saved = worktree_source.unpack_primary_installation(common_dir, source_root)
+                args.flow, args.repo_url, args.ref = saved["flow"], saved["repo_url"], saved["ref"]
+                install(source_root, saved["commit"])
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        raise SystemExit(f"Unable to prepare Enki worktree: {exc}") from None
+
+    print(f"ready   {target}")
+    return 0
 
 
 def list_reference_command(args: argparse.Namespace) -> int:
@@ -700,6 +938,17 @@ def build_parser() -> argparse.ArgumentParser:
     add_sync_command("install", "Install Enki into a repository.")
     add_sync_command("update", "Update Enki-managed files in a repository.")
 
+    worktree = subparsers.add_parser("worktree", help="Prepare a linked Git worktree for Enki.")
+    worktree_commands = worktree.add_subparsers(dest="worktree_command")
+    prepare = worktree_commands.add_parser("prepare", help="Install Enki and connect a linked worktree to project tasks.")
+    prepare.add_argument("target", nargs="?", type=Path, default=Path("."), help="Linked worktree (default: current checkout).")
+    prepare.add_argument("--from", type=Path, dest="primary", help="Override the detected primary checkout root.")
+    prepare.add_argument("--source-dir", type=Path, help="Override the saved Enki installation with a local source.")
+    prepare.set_defaults(
+        func=prepare_worktree, dry_run=False, no_backup=False, flow=DEFAULT_FLOW,
+        repo_url=ENKI_REPO_URL, ref=DEFAULT_REF,
+    )
+
     references = subparsers.add_parser(
         "references",
         help="Inspect or acknowledge pending project-owned template references.",
@@ -754,18 +1003,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     reference_ack.set_defaults(func=acknowledge_reference_command)
     if __package__:
+        from .memory import add_memory_parser
         from .project import add_project_parser
     else:
+        from memory import add_memory_parser
         from project import add_project_parser
 
     add_project_parser(subparsers)
+    add_memory_parser(subparsers)
     parser.set_defaults(func=None)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in {"install", "update", "references", "project", "-h", "--help"}:
+    if not argv:
+        checkout = worktree_source.git_output(Path.cwd(), "rev-parse", "--show-toplevel", allow_failure=True)
+        if checkout:
+            root = Path(checkout).resolve()
+            git_dir, common_dir = git_task_paths(root)
+            argv = ["worktree", "prepare", str(root)] if git_dir != common_dir else ["install", str(root)]
+    if not argv or argv[0] not in {"install", "update", "references", "project", "memory", "worktree", "-h", "--help"}:
         argv = ["install", *argv]
     parser = build_parser()
     args = parser.parse_args(argv)

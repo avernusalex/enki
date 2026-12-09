@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing, contextmanager
 import hashlib
 import json
 import os
-from pathlib import Path
 import sqlite3
 import subprocess
 import tempfile
-
+from contextlib import closing, contextmanager
+from pathlib import Path
 
 DATABASE = Path(".enki/project.sqlite3")
 APPLICATION_ID = 0x454E4B49
@@ -60,9 +59,13 @@ def add_project_parser(subparsers: argparse._SubParsersAction) -> None:
     init.add_argument("directory", nargs="?", type=Path, default=Path("."))
     init.set_defaults(func=run_command, operation=initialize)
 
-    knowledge = commands.add_parser("knowledge", help="Manage evidence-backed knowledge.")
+    knowledge = commands.add_parser(
+        "knowledge", help="Manage evidence-backed knowledge."
+    )
     operations = knowledge.add_subparsers(dest="knowledge_command", required=True)
-    store = operations.add_parser("set", help="Store or refresh a claim and its source.")
+    store = operations.add_parser(
+        "set", help="Store or refresh a claim and its source."
+    )
     store.add_argument("key")
     store.add_argument("--claim", required=True)
     store.add_argument("--repo", required=True, type=Path)
@@ -70,6 +73,9 @@ def add_project_parser(subparsers: argparse._SubParsersAction) -> None:
     store.set_defaults(func=run_command, operation=set_knowledge)
 
     listing = operations.add_parser("list", help="List claims and their freshness.")
+    listing.add_argument(
+        "--repo", type=Path, help="Read claims for a specific component repository."
+    )
     listing.set_defaults(func=run_command, operation=list_knowledge)
 
     for operation in (store, listing):
@@ -83,7 +89,7 @@ def run_command(args: argparse.Namespace) -> int:
         print(json.dumps({"error": str(error)}, ensure_ascii=False))
         return 2
     print(json.dumps(result, ensure_ascii=False))
-    return 0
+    return 2 if result.get("sync") in {"conflict", "failed"} else 0
 
 
 def coordinator_root(path: Path) -> Path:
@@ -232,30 +238,139 @@ def set_knowledge(args: argparse.Namespace) -> dict:
         "revision": revision,
         "sha256": digest,
     }
+    if __package__:
+        from . import memory
+    else:
+        import memory
+    settings = memory.load_settings(repo)
+    if settings["mode"] == "external":
+        if revision is None:
+            raise ValueError("A shared claim needs a Git commit for its evidence.")
+        with connect(database, "rw") as db, db:
+            verify_schema(db)
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS external_components (repo TEXT PRIMARY KEY)"
+            )
+            db.execute(
+                "INSERT OR IGNORE INTO external_components VALUES (?)", (str(repo),)
+            )
+        outbox = memory.open_outbox(repo, settings)
+        memory.flush_outbox(outbox, settings)
+        previous = next(
+            (
+                row
+                for row in memory.repository_snapshot(outbox, settings)["documents"]
+                if row["kind"] == "claim" and row["key"] == args.key
+            ),
+            None,
+        )
+        data = {
+            field: record[field] for field in ("claim", "source", "revision", "sha256")
+        }
+        if previous is not None and previous["data"] == data:
+            return {
+                "entry": {**record, "stale": False},
+                "sync": previous.get("sync", "applied"),
+            }
+        operation = memory.enqueue_repository(
+            outbox, "claim", args.key, previous["version"] if previous else 0, data
+        )
+        memory.flush_outbox(outbox, settings)
+        memory.start_outbox_worker(repo, outbox)
+        receipt = memory.synced_result(outbox, operation)
+        return {
+            "entry": {**record, "stale": False},
+            "sync": receipt.get("sync", "applied"),
+            **({"error": receipt["error"]} if receipt.get("error") else {}),
+        }
     with connect(database, "rw") as db, db:
         verify_schema(db)
-        db.execute("""
+        db.execute(
+            """
             INSERT INTO knowledge (key, claim, repo, source, revision, sha256)
             VALUES (:key, :claim, :repo, :source, :revision, :sha256)
             ON CONFLICT(key) DO UPDATE SET claim = excluded.claim, repo = excluded.repo,
                 source = excluded.source, revision = excluded.revision, sha256 = excluded.sha256
-        """, record)
+        """,
+            record,
+        )
     return {"entry": {**record, "stale": False}}
 
 
+def shared_claims(memory, repo, settings):
+    outbox = memory.open_outbox(repo, settings)
+    memory.flush_outbox(outbox, settings)
+    return [
+        {
+            "key": row["key"],
+            "repo": str(repo),
+            **row["data"],
+            "sync": row.get("sync", "applied"),
+        }
+        for row in memory.repository_snapshot(outbox, settings)["documents"]
+        if row["kind"] == "claim"
+    ]
+
+
 def list_knowledge(args: argparse.Namespace) -> dict:
+    if __package__:
+        from . import memory
+    else:
+        import memory
+    repo = None
+    if args.repo is not None:
+        repo = Path(memory.git(args.repo, "rev-parse", "--show-toplevel")).resolve()
+        settings = memory.load_settings(repo)
+        if settings["mode"] == "external":
+            return {"entries": check_freshness(shared_claims(memory, repo, settings))}
     database = database_path(coordinator_root(args.root))
     with connect(database, "ro") as db:
         verify_schema(db)
         db.row_factory = sqlite3.Row
-        records = [dict(row) for row in db.execute("SELECT * FROM knowledge ORDER BY key")]
+        records = [
+            dict(row) for row in db.execute("SELECT * FROM knowledge ORDER BY key")
+        ]
+        has_directory = db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE name='external_components'"
+        ).fetchone()
+        components = (
+            {row[0] for row in db.execute("SELECT repo FROM external_components")}
+            if has_directory
+            else set()
+        )
+    if repo is not None:
+        records = [record for record in records if Path(record["repo"]) == repo]
+    else:
+        components.update(record["repo"] for record in records)
+        shared_repos, targets, remote_records = set(), set(), []
+        for component in sorted(components):
+            candidate = Path(component)
+            if not (candidate / ".git").exists():
+                continue
+            settings = memory.load_settings(candidate)
+            if settings["mode"] == "external":
+                shared_repos.add(component)
+                target = settings["url"], settings["project"]
+                if target not in targets:
+                    remote_records.extend(shared_claims(memory, candidate, settings))
+                    targets.add(target)
+        records = [
+            record for record in records if record["repo"] not in shared_repos
+        ] + remote_records
+    return {"entries": check_freshness(records)}
 
+
+def check_freshness(records):
     for record in records:
         try:
-            repo, revision, digest = evidence(Path(record["repo"]), Path(record["source"]))
+            repo, revision, digest = evidence(
+                Path(record["repo"]), Path(record["source"])
+            )
             record["stale"] = (str(repo), revision, digest) != (
-                record["repo"], record["revision"], record["sha256"]
+                record["repo"],
+                record["revision"],
+                record["sha256"],
             )
         except (OSError, ValueError):
             record["stale"] = True
-    return {"entries": records}
+    return records

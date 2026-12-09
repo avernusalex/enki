@@ -200,12 +200,13 @@ unsafe records. Use the existing safe-path/atomic-write pattern; errors preserve
 previous record bytes. Write one complete record atomically, with cleanup of
 helper-owned temporary files. No write should truncate a valid record on failure.
 
-Operations are serialized by Coordinator, including separate chats sharing a
-checkout. This release does not add multi-writer coordination or a transaction
-across task state and reports. Do not claim protection against a hostile concurrent
-filesystem actor. Task history links execution to a run ID; on interrupted control
-work, inspect actual state and report before deciding the next transition. This
-single-writer/local-scan limit must be recorded in technical debt by Coordinator.
+For Git repositories, the task helper serializes local task mutations with a
+lock in the common Git directory. Prepared worktrees share the primary checkout's
+task records. Coordinator still owns lifecycle operations, and each checkout
+retains its own attribution windows and reports. Task history links execution to
+a run ID. After an interrupted operation, inspect the task and its report before
+deciding the next transition. Joint task/report recovery and local scan cost are
+tracked in technical debt.
 
 ### Chat and flow integration
 

@@ -4,6 +4,16 @@ Long-lived known limitations and intentionally deferred work.
 
 ## Active
 
+### TD-016 — External repository memory follow-up
+
+- Structured task histories, milestones, handoffs and claims use the selected
+  backend. Legacy pilot-only tasks still use the original RPCs; those rows
+  lack the structured history required by the task helper.
+- After a host restart, the next Enki invocation or `memory flush --watch`
+  resumes the durable journal. The pilot has no login service for monitoring
+  all inactive checkouts, and the journal retains applied records for replay
+  and reconciliation without automatic compaction.
+
 ### TD-015 — Project/security review behavior needs scenario evaluation
 
 - Introduced: 2026-11-01, read-only security-reviewer registration.
@@ -28,17 +38,23 @@ Long-lived known limitations and intentionally deferred work.
   Do not treat an offline schema test as a review-quality result.
 
 
-### TD-014 — Local task store requires serialized control writes
+### TD-014 — Local task scan cost and interrupted run recovery
 
 - Introduced: 2026-10-28, persistent task management in 0.1.15; ADR 0003.
-- Owner/context: task records use individual atomic JSON files and linear scans;
-  Coordinator serializes writes across chats sharing a checkout. Task state and
-  report artifacts are not updated in one transaction.
-- Impact: concurrent writers are unsupported; interrupted control updates need
-  inspection of actual task/report state. Large-store performance is unmeasured.
-- Exit criteria: if parallel writers or large stores become requirements,
-  benchmark representative data, define coordination/recovery semantics and test
-  them before adding locking, indexing or a database migration.
+- Git-backed mutations now serialize via a lock in the common Git directory.
+  The worktree regression test exercises concurrent ID allocation from three
+  checkouts.
+- Task data and reports are written separately. Inspect both after an interrupted
+  lifecycle operation. Local task operations still scan the JSON store.
+- Prepared worktrees own their local handoff and reports. Retain needed files
+  before removing a worktree.
+- Local task JSON is stored in the primary checkout. A linked worktree's task
+  update can be attributed by a concurrent boundary audit in the primary
+  checkout. Run parallel local execution in separate linked worktrees.
+- Exit criteria: measure representative large stores and validate interrupted-run
+  recovery before choosing indexing or a transactional store. Move shared
+  task writes outside attributed checkouts to support concurrent execution in
+  the primary checkout.
 
 ### TD-001 — Latency-oriented fast mode remains uncalibrated
 
@@ -64,9 +80,11 @@ Long-lived known limitations and intentionally deferred work.
 ### TD-003 — Installer assumes .git is a directory
 
 - Introduced: recorded 2026-10-19, repository audit.
-- Owner/context: [verified] ensure_repo in both updaters accepts .git existence, but update_local_git_exclude writes target/.git/info/exclude directly.
-- Impact: Git worktrees and other .git-file layouts fail when writing excludes. Finding established by source inspection; no mutation reproduction performed by Auditor.
-- Exit criteria: resolve actual Git metadata/exclude location through Git, define shared-worktree semantics, and add integration regression coverage for both entry paths.
+- Closed: both installers resolve the common exclusions with
+  `git rev-parse --git-path info/exclude`. Linked worktree regressions in
+  `tests/test_memory.py` cover install and update through both entry paths.
+- `enki worktree prepare` reuses the updater to initialize ignored runtime files
+  and separately handles the project context and task store.
 
 ### TD-005 — Update-source and backup retention policy unspecified
 

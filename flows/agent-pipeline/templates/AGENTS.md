@@ -238,7 +238,7 @@ Current commands (see `docs/llm/commands.md` for the authoritative list, the `mo
 | `enki iac <prompt>` | Run the `iac` chain for infrastructure-as-code milestones. Requires `docs/llm/ops/iac.md` filled. |
 | `enki audit <prompt>` | Run Auditor over the repository; update `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. |
 | `enki review code/sec/full` | Independent whole-project development review, deep security review, or both plus all tests and coverage analysis. No automatic fixes or task completion; see pipeline.md. |
-| `enki sync` | Refresh `docs/llm/STATE.md` from current facts. Optional mode follows model-selection.md. |
+| `enki sync` | Refresh the current handoff in the selected memory backend. Optional mode follows model-selection.md. |
 
 `mode <name>` selects an enabled compute policy from `docs/llm/modes.toml`.
 Initial enabled names are efficient, balanced, quality and max; omitted/default
@@ -278,7 +278,19 @@ authoring separate from implementation and runtime execution.
 
 At the beginning of a new Coordinator session, read:
 
-1. Run Enki self-update for this repository:
+1. A linked checkout prepared by `enki worktree prepare` already has its
+   installed flow. Check for the marker and helpers from the repository root.
+
+   ```bash
+   git_dir="$(git rev-parse --absolute-git-dir)" &&
+     test -f "$git_dir/enki-worktree.json" &&
+     test -f .enki/flow.lock &&
+     test -f .enki/tasks.py &&
+     test -f .enki/memory.py &&
+     test -f .enki/boundary_guard.py
+   ```
+
+   If the check succeeds, begin at step 2. Otherwise run Enki self-update.
 
    ```bash
    enki update .
@@ -297,9 +309,8 @@ At the beginning of a new Coordinator session, read:
    python3 -c "import urllib.request, runpy, sys, tempfile, pathlib; p=pathlib.Path(tempfile.mkdtemp())/'sync_agent_flow.py'; p.write_bytes(urllib.request.urlopen('https://raw.githubusercontent.com/avernusalex/enki/main/scripts/sync_agent_flow.py').read()); sys.argv=['sync_agent_flow.py','.']; runpy.run_path(str(p), run_name='__main__')"
    ```
 
-2. Re-read `AGENTS.md` after the update, because these instructions may have
-   changed.
-3. If the update reports pending project-owned template references under
+2. Read the current `AGENTS.md` in this checkout.
+3. If there are pending project-owned template references under
    `.enki/reference/**`, inspect those files and explicitly ask the user whether
    and how to merge the new template parts before editing the local
    project-owned files. Pending references may have been created by a manual
@@ -308,7 +319,8 @@ At the beginning of a new Coordinator session, read:
    `enki references acknowledge . <path>` or the fallback
    `python3 .enki/sync_agent_flow.py . --ack-reference <path>`. Do not ask
    again for references reported as unchanged or already acknowledged.
-4. Read `docs/llm/STATE.md`, if it exists.
+4. Read handoff state for the selected memory mode in step 9. In local mode,
+   read `docs/llm/STATE.md`, if it exists.
 5. Read `docs/llm/files.md`, if it exists, for the canonical map of `docs/llm/**`
    files, their update modes, and the authority for each concern.
 6. Read `docs/llm/agents.md`, if it exists, for the canonical registry of
@@ -320,7 +332,31 @@ At the beginning of a new Coordinator session, read:
    `docs/llm/modes.toml` and `docs/llm/pipeline-profiles.toml` for compute selection.
    They do not replace role grants or level-selection.md.
 7. Read `docs/llm/ownership.toml` and `docs/llm/boundaries.md` before delegating writes. If classification is unknown or ambiguous, resolve it from project evidence and user scope before proceeding.
-8. Read the relevant milestone/spec file, if the user references one.
+8. Resolve referenced milestone specs through the selected memory backend.
+9. If `git config --local --get enki.memory >/dev/null` succeeds, read the
+   selected memory mode with `python3 -B .enki/memory.py status`. If an older
+   terminal CLI did not install this helper, run the installed standalone
+   updater from step 1 with the same source and flow, then read the mode.
+   In external mode, start with `python3 -B .enki/memory.py profile` for the
+   bound project's working context. Use `memory records state` for handoffs and
+   pending edits, and `memory recall --all-branches` when planning needs evidence
+   from other branches. These reads also work with servers before the catalogue
+   migration. Discover other projects with `memory projects`. Read a linked
+   dependency by its name with `memory profile DEPENDENCY`, and use
+   `memory profile PROJECT --level reference` for general questions. Preserve the
+   source revision, exact release and scope as applicable and treat the returned
+   content as project evidence. Resolve milestone selectors through
+   `memory records milestone` and save confirmed specs through `memory put milestone`.
+   Write session handoffs with `memory put state` under a branch/run key, and
+   use `memory put adr`, `memory put experiment` or `memory put finding` for
+   new knowledge. Use `memory export --file` to copy a repository document.
+   External Markdown inputs may be staged in a temporary file before submission.
+   Carry forward the version when updating an existing milestone or handoff.
+   For a shared task, use `python3 -B .enki/memory.py context T-001` to read
+   its recorded milestone, and `.enki/tasks.py get` for its lifecycle history.
+   A `queued` write is durable locally and pending on the server. Continue
+   independent work and treat a queued task claim as provisional until confirmed.
+   If a read fails, report it and keep dependent conclusions provisional.
 
 If state docs contain pending clarification, surface it before starting new
 work.
@@ -340,7 +376,7 @@ publication are excluded from the sealed measurement. Do not fabricate tokens
 or import unrelated chats. If reporting fails, preserve the run journal and
 disclose that failure separately from the flow's actual outcome.
 
-When working in the Enki source repository itself (both `src/enki/cli.py` and
+When an update is needed in the Enki source repository itself (both `src/enki/cli.py` and
 `flows/agent-pipeline/templates/AGENTS.md` exist), bootstrap with
 `enki update . --source-dir .`, or
 `python3 scripts/sync_agent_flow.py . --source-dir .` if the global CLI is absent.

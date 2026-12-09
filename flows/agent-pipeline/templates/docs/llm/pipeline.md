@@ -38,7 +38,7 @@ USER: enki full <prompt>
 `<prompt>` — либо селектор существующего майлстоуна (напр. `enki full 01`), либо цель, из которой Coordinator генерирует черновик spec. Грамматика команд и реестр флоу — в `docs/llm/commands.md`.
 
 Coordinator:
-1. Резолвит `<prompt>`: селектор → читает `docs/llm/milestones/NN-*.md`; цель → генерирует черновик майлстоуна и **подтверждает acceptance criteria** у пользователя перед запуском (нельзя выдумывать AC).
+1. Резолвит `<prompt>`: селектор → читает майлстоун из выбранного хранилища; цель → генерирует черновик майлстоуна и **подтверждает acceptance criteria** у пользователя перед запуском (нельзя выдумывать AC). Во внешнем режиме использует `memory records milestone` и `memory put milestone`; в локальном режиме читает `docs/llm/milestones/NN-*.md`.
 2. Если spec неоднозначен → `CLARIFICATION REQUIRED` пользователю, pipeline **не запускается**.
 3. Определяет тип: `code-only` / `deploy-only` / `iac` / `mixed`.
 4. Запускает соответствующую цепочку.
@@ -120,7 +120,7 @@ status and current parent constraints, and use only this task's acceptance scope
    a short plan in chat/run context: task contract, exact classified paths and
    authors, intended changes, verification commands/results, coverage decision
    and Developer/optional Test-writer levels under level-selection.md. Link the
-   plan from STATE.md. No routine acceptance confirmation is needed for the saved
+   plan from the handoff in the selected backend. No routine acceptance confirmation is needed for the saved
    contract; unclear requirements require clarification.
 2. Use the normal task lifecycle: validate before starting; transition todo/blocked
    to in_progress with flow code and the active run ID before delegated work.
@@ -267,7 +267,7 @@ not authorize implementing the behavior under test early.
 ```
 Planner (sonnet)
    ↓ план
-Coordinator: сохраняет ## Plan в файл майлстоуна; для task selector — в chat/run context с указателем в STATE.md
+Coordinator: сохраняет ## Plan в майлстоун выбранного хранилища; для task selector — в chat/run context с указателем в записи передачи работы
    ↓
 [Architect (opus)] — только если Planner вернул эскалацию
    ↓
@@ -318,7 +318,7 @@ Coordinator: итог пользователю
 ```
 Planner (sonnet)
    ↓ план (включает поле `### Pipeline type: iac` и IaC-stack из ops/iac.md)
-Coordinator: сохраняет ## Plan в файл майлстоуна; для task selector — в chat/run context с указателем в STATE.md
+Coordinator: сохраняет ## Plan в майлстоун выбранного хранилища; для task selector — в chat/run context с указателем в записи передачи работы
    ↓
 [Architect (opus)] — только при эскалации (blast-radius ≥ R3, мульти-провайдер, изменение state backend)
    ↓

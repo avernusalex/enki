@@ -1,11 +1,15 @@
 # Changelog
 
-## 0.1.21 - unreleased
+## 0.1.21
 
-### Changed
-- Coordinator waits for agent completion through native notifications or the
-  original handle. Long-running checks keep their full output in a log and
-  return the exit code, result and log path.
+- Automatically prepare linked Git worktrees with Orca or plain Git and restore
+  ignored Enki files from a local snapshot.
+- Share tasks, milestones, handoffs, and repository knowledge through external
+  memory, with local import and offline write replay.
+- Set a default memory server and discover projects with working, integration,
+  and reference profiles.
+- Wait for agents through native completion signals and retain full logs from
+  long-running checks.
 
 ## 0.1.20 - unreleased
 

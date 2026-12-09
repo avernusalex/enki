@@ -12,6 +12,53 @@ profiles for Codex, Claude Code and OpenCode are defined in
 The first bundled flow is `agent-pipeline`: a multi-agent milestone workflow
 with synchronized role definitions for Claude Code, OpenCode, and Codex CLI.
 
+## Enki in linked Git worktrees
+
+Use the current system-level Enki CLI to install Enki in the primary checkout
+or run `enki update` there once for an existing installation. Both save a
+snapshot of the installed Enki templates and runtime in the repository's common
+Git directory. Worktrees can use those files after the original source is
+unavailable.
+
+Run `enki` or `enki worktree prepare` inside a linked checkout. Enki discovers the
+primary checkout through Git, initializes the flow from that snapshot and
+preserves Git exclusions. A prepared checkout can be opened repeatedly.
+Enki restores missing installed instructions and runtime files from the saved
+snapshot. If there is no
+saved source, update the primary checkout before trying again. An explicit
+source can still be selected with `enki worktree prepare TARGET --from PRIMARY
+--source-dir SOURCE`.
+
+Run the same command as a pre-agent setup hook in any worktree manager.
+In Orca's **Settings → Repository**, enable local **Setup** and choose
+**Wait for setup** for agent startup. Use **Run both** if the project already
+uses a shared `orca.yaml` hook. The setup shell needs `enki` on its PATH.
+Enki's runtime requires Python 3.11 or newer in the agent terminal.
+
+```bash
+enki worktree prepare
+```
+
+Preparation initializes missing project context from ignored files in the
+primary checkout, including ownership, audit, ops, decisions, milestones and
+technical debt. Each worktree starts with its own local handoff and stores its
+own reports. Existing project context in the worktree is preserved on repeat
+setup. Save branch-local notes and reports before removing a worktree if they
+are needed later.
+
+Select existing tasks with the normal chat commands, such as `enki code T-001`.
+In local mode, all prepared worktrees use the primary checkout's task records
+and lifecycle. Use separate linked worktrees for parallel local runs. Shared
+task writes can appear in the primary checkout's boundary audit while it runs
+an agent. In external mode, the worktree inherits the project's memory
+binding through the common Git configuration and keeps its own branch
+provenance. Setup works when the configured API is unavailable. The durable
+queue lives in common Git metadata and can flush from any checkout of the
+repository after the server returns. Run the initial local-to-external
+migration from the primary checkout if it contains the records to migrate.
+
+[Orca Setup documentation](https://orca.dev/docs/model/orca-yaml)
+
 ## Install or Update a Repo
 
 Install the system-level CLI with uv:
@@ -174,6 +221,211 @@ record stale. The coordinator rechecks task-relevant claims against the
 component before relying on them. Repeating initialization preserves the
 stored knowledge and generated instructions.
 
+## Select the repository memory mode
+
+Start the local memory pilot with Docker Compose from the Enki repository.
+
+```sh
+docker compose -f evals/shared-state-pilot/compose.yaml up -d --wait
+```
+
+The pilot binds to loopback and runs without authentication. A new database
+applies `schema.sql`, `gateway.sql`, `repository.sql`, and `catalog.sql` in order.
+For an existing pilot database, back it up and apply only the missing scripts
+in the same order.
+
+Set your default PostgREST server from any directory. The address is stored in
+the user-level Git config under `enki.memoryurl`.
+
+```sh
+enki memory server set http://127.0.0.1:17421
+enki memory server show
+```
+
+Then opt in from each Git checkout. Clones connected to the same memory server
+and configured with the same Git remote use the same project ID.
+
+```sh
+enki memory use external
+enki memory status
+enki memory recall --all-branches
+enki memory context T-001
+```
+
+Clones using the default server resolve its current address on each invocation.
+Use `enki memory server unset` to remove the user default. Use `--url` with
+`enki memory use external` to pin this clone to a specific server. Existing
+connections configured with `--url` keep their pinned address. To switch a
+pinned clone to the default server, run `enki memory use external` again and
+include `--project` or `--remote` if you originally used one.
+
+Enki uses the first configured fetch URL of `origin` from local Git config.
+It hashes the remote identity with SHA-256. Git URL rewrite rules, branch
+names and commit SHAs do not enter the calculation. Standard HTTPS and
+`git` user SSH addresses on `github.com` and `gitlab.com` share an ID for
+the same repository path, with or without a terminal `.git` suffix.
+[GitHub remote URLs](https://docs.github.com/en/get-started/git-basics/about-remote-repositories) ·
+[GitLab remote URLs](https://docs.gitlab.com/user/project/repository/mirror/troubleshooting/#invalid-url)
+
+For other servers the identity includes the transport, non-default port,
+SSH login when specified, and case-sensitive path. Use the same configured
+remote across clones or select a shared project ID explicitly when your
+server offers multiple URLs for one repository.
+
+Use `--remote upstream` to choose another remote. Use `--project my-project`
+to connect to an existing ID in the shared store or work without a network
+remote. The two options are alternatives. When a repository moves to another
+host or path, reuse its previous ID with `--project` to connect new clones to
+the same memory.
+
+The mode, project ID and any pinned URL live under `enki.memory` in the clone's
+local Git config. This selection survives a restart, branch switch, remote
+change and `enki update`. Enki resolves the Git remote when running
+`memory use external`. Linked worktrees share the selection. A new clone starts
+in local mode. Use `enki memory use local` to switch back.
+`recall` and `context` make live API requests and report connection failures.
+`recall` includes the current branch and project by default.
+
+Coordinator sessions consult this setting before planning. External mode uses
+shared tasks, milestones, branch/run handoffs and repository knowledge.
+The installed `.enki/tasks.py` selects the same backend for CRUD and execution
+transitions. Both installers ship `.enki/memory.py` and its queue helper for
+direct use. When an older CLI only updates the
+templates, run `python3 -B .enki/sync_agent_flow.py .` against the same Enki
+source to install the helper, then use `python3 -B .enki/memory.py` with the
+same arguments as `enki memory`.
+
+### Import a clone and continue during an outage
+
+After enabling external mode, import each contributor's local snapshot:
+
+```sh
+enki memory import --dry-run
+enki memory import
+enki memory records milestone
+enki memory records state
+```
+
+The import includes task history, milestone Markdown, `STATE.md` and the
+repository knowledge selected by `memory export`. Add `--coordinator PATH`
+to include evidence-backed coordinator claims. PostgreSQL allocates shared
+task numbers and retains source aliases. Identical task snapshots merge;
+independent tasks with the same local number each get a shared number.
+Imported active attempts are parked as blocked with the original history
+retained, and can be claimed as new shared runs. Source tasks whose milestone
+is missing are preserved in `memory records archive` for reconciliation.
+
+Use `enki memory put milestone docs/llm/milestones/01-build.md --file spec.md`
+for a milestone and `enki memory put state main/run-id --file handoff.md` for a
+handoff. `memory put adr`, `memory put experiment` and `memory put finding`
+publish knowledge from a file, with optional branch scope and disposition.
+Approve ADRs with `memory approve-adr`. Pass `--expected` with the current
+version on updates. For a live
+evidence-backed claim, `enki project knowledge set` uses external memory if its
+component repository has selected that mode. `enki project knowledge list --repo
+PATH` reads that component's claims.
+
+The client saves every outgoing write and its exact payload in the Git common
+directory before attempting HTTP. A temporary outage returns `queued` and
+the task helper can use cached records and pending edits. A queued claim is
+provisional. A background retry process drains the queue when the server
+returns on macOS and Linux. The next Enki operation and `enki memory flush`
+also retry pending writes. `enki memory queue` shows conflicts with their
+original payload. `enki memory discard OPERATION` retains a rejected write
+and its dependent edits in the journal and allows a fresh write based on the
+server version. Queue records remain bound to the URL and project at enqueue.
+
+### Read project memory at the right depth
+
+`enki memory projects --query billing` lists matching project names and IDs
+on the memory server. Existing projects are discoverable by ID. Publish a
+reference profile to add a searchable name and answers about the project.
+
+| Request | Server response |
+| --- | --- |
+| `enki memory profile` in an external checkout | `work` with shared tasks, milestones, branch handoffs and applicable knowledge. Use `--limit` to adjust the preview. |
+| `enki memory profile billing` for a declared dependency | `integration` with the contract for the declared release. Use the dependency name when several releases of a provider are linked. |
+| `enki memory profile "Billing CLI" --level reference` | `reference` with the published Markdown card and its source revision. It works outside Git using the user's default server. |
+
+Without `--level`, Enki chooses from the checkout binding, dependency names
+and published project names. From a bound checkout a dependency name takes
+priority for automatic and integration queries without an explicit release.
+Use the project ID with `--level reference` for a direct reference lookup.
+To inspect an exact contract for a project ID, run `enki memory profile
+PROJECT_ID --level integration --version 1.4.0`. A missing release is
+reported explicitly.
+
+Publish both Markdown inputs from the provider's external checkout:
+
+```sh
+enki memory profile-publish reference --name "Billing CLI" --file reference.md
+enki memory profile-publish integration --version 1.4.0 --file integration-1.4.md
+```
+
+In the consumer's checkout, link the provider ID shown in the catalogue to
+the exact release used by the consumer:
+
+```sh
+enki memory dependency billing --project PROVIDER_ID --version 1.4.0 --source lock.txt
+enki memory profile billing
+```
+
+Provide a repository-relative `--source` when the dependency is documented in
+a manifest or lockfile. Use `--expected` with the current record version to
+update a card, contract or link. Profile writes use the durable memory queue
+and keep the exact version, contents and destination during retries. The three
+levels shape retrieval in the unauthenticated pilot.
+
+### Export local project knowledge
+
+From a clone in external mode, preview the selected files and then upload them
+to the configured memory project.
+
+```sh
+enki memory export --dry-run
+enki memory export
+```
+
+By default this exports repository decisions from `docs/llm/decisions/*.md`,
+audit documents from `docs/llm/audit/*.md`, and `docs/llm/tech-debt.md`.
+Selection skips empty documents, shipped Enki protocol decisions in installed
+projects, and placeholder templates. Use `--file path/to/notes.md` to replace
+the default Markdown selection. Repeat `--file` for several documents. Use
+`--coordinator /path/to/coordinator` to add SQLite claims from `enki project
+knowledge` for the current checkout. Claims with stale evidence appear as
+skipped in the summary.
+
+The server stores exported content as project findings. Markdown body text
+preserves the original decision, evidence, and any status recorded in the
+document. The record includes the relative source path, Git HEAD and a SHA-256
+fingerprint. When the bytes differ from HEAD, the source marks them as a
+worktree snapshot. The first export creates the record, a repeat with the same
+content reports `unchanged`, and a different existing record yields
+`conflict`. For SQLite claims, equality also includes the recorded evidence
+and Git revision. Conflicts and failed requests return exit code 2 with per-source
+results. A temporary outage saves the remaining entries as `queued`; the replay
+uses the captured contents even if the source files change.
+
+### Complete a shared task from a published branch
+
+The PostgREST pilot can require a list of knowledge record IDs when it creates
+a task. The shared completion operation saves those results and closes the
+active run in the same PostgreSQL transaction. Prepare a JSON request with
+`run_key`, `event_key`, `expected` (task version), `detail`, `verification`
+and an optional `publications` array. Use the same event ID and payload when
+retrying a request with an uncertain result.
+
+```sh
+enki memory complete result.json --published-ref refs/heads/my-branch
+enki memory approve-adr ADR-032 --expected 1 \
+  --approval-ref 'Review protocol 42' --approver 'Project owner'
+```
+
+Completion requires the active run's branch. The CLI checks that the worktree
+is clean and its HEAD matches the branch tip on the trusted Git remote
+(`origin` by default, configurable with `--remote`). Send the recorded approval
+separately when a proposal becomes an active ADR.
+
 ## Project layout and semantic boundaries
 
 Enki does not require application code in `src/` or tests in `tests/`.
@@ -272,10 +524,9 @@ estimates do not establish actual charges or subscription-limit consumption.
 Protocol, metric definitions and CLI examples:
 [`reporting.md`](flows/agent-pipeline/templates/docs/llm/reporting.md).
 
-For this unreleased version, update a target using
-`enki update /path/to/project --source-dir /path/to/enki`. The Enki source
-checkout bootstraps from itself so remote `main` cannot replace unreleased work.
-No publication or global CLI reinstall is implied by this change.
+Use `enki update /path/to/project --source-dir /path/to/enki` to update a target
+from a local Enki checkout. The Enki source repository also uses its own
+checkout for bootstrap.
 
 ## Local corrections with `enki fix`
 

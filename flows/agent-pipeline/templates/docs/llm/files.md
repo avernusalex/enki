@@ -53,7 +53,7 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/model-profiles.toml` | Enki-managed | Per-role/per-runtime model and effort profiles; no role grants. | `model-selection.md`. |
 | `docs/llm/modes.toml` | Enki-managed | Enabled modes and complete role-profile mappings. | `model-selection.md`. |
 | `docs/llm/pipeline-profiles.toml` | Enki-managed | Pipeline defaults and optional pipeline/mode role overrides. | `model-selection.md`. |
-| `docs/llm/STATE.md` | Enki-managed seed | Coordinator handoff state. | Read at Coordinator session bootstrap. |
+| `docs/llm/STATE.md` | Enki-managed seed | Local Coordinator handoff state. | In external mode, handoffs use `memory records state` and `memory put state`. |
 | `docs/llm/tech-debt.md` | Enki-managed seed | Long-lived known limitations and deferred work. | Updated when debt is added or closed. |
 | `docs/llm/ownership.toml` | Enki-managed seed | Project-owned semantic category/domain rules; no mandatory source/test layout. | Classification schema and role ceilings: `docs/llm/boundaries.md`. |
 | `docs/llm/milestones/00-template.md` | Enki-managed | Milestone spec template. | Shape for drafting milestone specs. |

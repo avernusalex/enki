@@ -29,6 +29,16 @@ that a parsed mode changed the main chat model. See model-selection.md.
 
 ## Storage and identity
 
+In external mode the same task helper uses PostgreSQL. It loads the shared
+record and history, resolves milestones from shared memory, and sends changes
+with the observed version. PostgreSQL assigns the visible `T-NNN` number.
+An offline-created task has a provisional numeric ID accepted as an alias
+after synchronization. Writes marked `queued` are durably saved but pending on
+the server. A queued claim is provisional. External completion requires a
+published commit from the active run's branch (`--remote origin` by default).
+
+In local mode the following file storage contract applies.
+
 Records live at docs/llm/tasks/T-001.json, one JSON object per task. They contain
 schema_version, id, title, description, acceptance_criteria, optional milestone,
 status, UTC timestamps, verification summaries and replayable history. IDs are
@@ -45,7 +55,14 @@ Do not edit task JSON manually as part of implementation. Coordinator invokes
 the installed helper outside every delegated snapshot/audit window. The helper
 validates all records, rejects corrupt stores and unsafe paths, and writes one
 record atomically. It does not run shell commands or interpret task text as code.
-Single-writer operations are required, including chats sharing a checkout.
+Git-backed local task mutations use a lock in the common Git directory to
+serialize task ID allocation and lifecycle changes. A worktree initialized by
+`enki worktree prepare` uses the primary checkout's local task store. Pass the
+current worktree as `--root`. Local milestone selectors for shared tasks resolve
+in the primary checkout. Keep the primary and worktrees on the current helper
+when working in parallel. Use separate prepared worktrees for parallel
+execution. A shared task write can appear in a primary checkout's concurrent
+boundary audit. Each checkout owns its handoff and reports.
 
 ## Selected flow and lifecycle
 
@@ -62,7 +79,7 @@ resolved before milestone/generation rules. Invalid/missing/deleted tasks never
 become generated milestone goals. Read the saved task contract and current parent
 scope/constraints; execute only the task, not the parent's whole scope. Use task
 criteria in place of a milestone spec without a new milestone file or routine
-acceptance confirmation. Plans stay in chat/run context with a STATE.md reference;
+acceptance confirmation. Plans stay in chat/run context with a handoff reference;
 do not replace the parent's plan.
 
 Full/plan/iac retain Planner; fix/code use Coordinator's short plan. A bounded small

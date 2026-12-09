@@ -10,8 +10,10 @@ change a command, open a pull request against the upstream Enki repository.
 `enki` means two different things in two different environments. This is not a
 collision — the environment disambiguates:
 
-- **Terminal:** `enki` is the installer CLI (`enki install`, `enki update`,
-  `enki references`). It copies files; it does not talk to an LLM.
+- **Terminal:** `enki` manages installation, references, project coordinators,
+  and repository memory. `enki memory server` configures the user's default
+  server. `enki memory use` selects local or external memory for this Git clone
+  across chat sessions.
 - **Chat:** a message to the agent that starts with `enki ` (note the trailing
   space) is a **flow command** interpreted by the Coordinator.
 
@@ -101,7 +103,7 @@ enki <command> [mode <name>] <prompt>
 | `iac` | Run the `iac` chain per `docs/llm/pipeline.md` (Planner → [Architect] → `iac-test-writer` → `iac-developer` → Reviewer → [Fixer] → Validator → [DevOps apply, only if the milestone explicitly requests apply against real infrastructure with a confirmed risk level]). Requires `docs/llm/ops/iac.md` filled (disposable target, allowed commands, state backend, rollback). | a task ID, milestone selector, or goal to generate an IaC milestone spec from |
 | `audit` | Run Auditor over the repository; write `docs/llm/audit/**` and `docs/llm/ops/**` from evidence and user answers. | the focus area, or empty for a full audit |
 | `review` | Independent whole-project analysis: code = Reviewer; sec = Security Reviewer; full = both + all test suites + measured coverage analysis. No automatic fixes. | exactly code, sec or full after optional mode |
-| `sync` | Refresh `docs/llm/STATE.md` from current facts; Coordinator profile follows model-selection.md. | empty, or a note about what changed |
+| `sync` | Refresh the current handoff in the selected memory backend; Coordinator profile follows model-selection.md. | empty, or a note about what changed |
 
 ## Compute modes
 
@@ -133,7 +135,7 @@ enki full add JWT auth to the login endpoint
   → generation: draft milestone → confirm acceptance criteria → full chain
 
 enki full 01
-  → selector: run the existing docs/llm/milestones/01-*.md
+  → selector: resolve the milestone from the selected memory backend
 
 enki full mode default 01
   → identical to `enki full 01`
@@ -170,7 +172,7 @@ enki audit security surface of the payments module
   → Auditor writes docs/llm/audit/**
 
 enki sync
-  → refresh docs/llm/STATE.md
+  → refresh the handoff in the selected memory backend
 
 enki sync mode default
   → refresh state using pipeline defaults; no implied main-chat model switch

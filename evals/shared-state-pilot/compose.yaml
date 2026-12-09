@@ -1,0 +1,31 @@
+name: enki-shared-state-pilot
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: enki
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - data:/var/lib/postgresql
+      - ./schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./gateway.sql:/docker-entrypoint-initdb.d/20-gateway.sql:ro
+      - ./repository.sql:/docker-entrypoint-initdb.d/30-repository.sql:ro
+      - ./catalog.sql:/docker-entrypoint-initdb.d/40-catalog.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "enki"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  api:
+    image: postgrest/postgrest:v13.0.8
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://pilot_client@db/enki
+      PGRST_DB_SCHEMAS: api
+      PGRST_DB_ANON_ROLE: pilot_client
+    ports:
+      - "127.0.0.1:17421:3000"
+volumes:
+  data:
