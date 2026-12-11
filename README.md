@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current development version: **0.1.21**.
+Current version: **0.1.22**.
 
 Reviewer receives the protocol for its assigned review, and implementation and
 test authors receive the resolved contract from Coordinator. Model and reasoning
@@ -586,6 +586,75 @@ or unbounded requirements and actual IaC/deployment/runtime permissions remain
 separate constraints. No automatic switch or task/spec creation occurs. Compute
 modes follow modes.toml; omitted/default preserves pipeline defaults. The existing
 full milestone code-only chain retains its own choreography.
+
+## Run a Beads queue through Orca
+
+Each registered Git checkout can opt into a component on a local Beads tracker.
+Cards can be created from Beads Board for Orca, `bd` or other tools writing to
+that tracker. To view a separate tracker in Beads Board, add the tracker folder
+to Orca and select its exact path in the board’s project picker. Enki uses local
+task storage and the Codex agent in Orca. The integration was tested on macOS with
+Beads 1.3.2 and Orca 1.4.304. For concurrent access from the board and automation,
+use a Dolt server on the same host.
+
+Register each primary checkout in Orca, install the Enki CLI and run
+`enki update` in the checkout to prepare its worktree source. Give each
+`component:<slug>` on the tracker one owning Git repository on this host.
+
+```sh
+enki beads-orca configure --root /path/to/catalog \
+  --tracker /path/to/beads-tracker --component catalog --base-branch main
+```
+
+Use `--bd` and `--orca` to select absolute executable paths if the scheduler and
+terminal have different PATH entries. Add `agent-ready` and exactly one
+`component:catalog` label to a bounded application card. Write the task
+contract in its description and acceptance criteria. Beads selects eligible
+cards in its native priority order and respects dependencies. Severity labels
+such as `severity:S3` remain available for board filters.
+
+`enki beads-orca run --root /path/to/catalog` performs one pass. It can start one
+worker or synchronize an existing attempt. The `status` command with the same
+`--root` shows the current attempt or latest result. The binding and attempt
+record live in the repository's common Git directory and survive
+`enki update`.
+
+### Schedule the queue
+
+Create an Orca automation in an existing control workspace for the checkout.
+Use absolute paths so the automation can find the same Enki CLI and repository.
+
+```sh
+orca automations create --name 'Catalog Beads queue' \
+  --workspace path:/path/to/catalog --provider codex --trigger '*/5 * * * *' \
+  --precheck '/path/to/enki beads-orca precheck --root /path/to/catalog' \
+  --prompt 'Execute this exact command and report its JSON output: /path/to/enki beads-orca run --root /path/to/catalog' \
+  --disabled
+```
+
+Resolve any first-run Codex account, workspace or hook prompts in both the
+control workspace and worker environment before enabling unattended runs.
+Test one pass, then enable the schedule. The read-only precheck exits zero when
+there is work to do and skips an idle queue. Orca's manual **Run now** bypasses
+the precheck. `run` checks the binding and the queue again before claiming a
+card. [Orca scheduled automations](https://orca.dev/docs/cli/automations)
+
+### Review results and recover an attempt
+
+Enki launches the work in its own Orca worktree with the installed `code`
+Coordinator profile. When the saved task is verified and its matching report
+is published, Enki records the verification and report path on the Beads card
+and closes it. A blocked card carries the reason. The changes are available in
+the worktree for review and integration. If another card depends on those
+changes in the shared base, use a Beads integration card as a blocker and close
+it after checking the base.
+
+For a held attempt, pause the automation and use the IDs and reason in `status`
+to inspect the card, worktree and agent. Resume the known Enki `code` run in
+that worktree when it has paused. If a launch reply was lost, verify which
+agent exists before acting. Enki keeps the reservation while its identity is
+uncertain. To explicitly requeue a resolved card, reopen it, clear its assignee
+and confirm that it still meets the `agent-ready` card contract.
 
 ## Compute modes
 

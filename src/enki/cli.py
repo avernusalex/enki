@@ -1003,14 +1003,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     reference_ack.set_defaults(func=acknowledge_reference_command)
     if __package__:
+        from .beads_orca import add_parser as add_beads_orca_parser
         from .memory import add_memory_parser
         from .project import add_project_parser
     else:
+        from beads_orca import add_parser as add_beads_orca_parser
         from memory import add_memory_parser
         from project import add_project_parser
 
     add_project_parser(subparsers)
     add_memory_parser(subparsers)
+    add_beads_orca_parser(subparsers)
     parser.set_defaults(func=None)
     return parser
 
@@ -1023,7 +1026,9 @@ def main(argv: list[str] | None = None) -> int:
             root = Path(checkout).resolve()
             git_dir, common_dir = git_task_paths(root)
             argv = ["worktree", "prepare", str(root)] if git_dir != common_dir else ["install", str(root)]
-    if not argv or argv[0] not in {"install", "update", "references", "project", "memory", "worktree", "-h", "--help"}:
+    if not argv or argv[0] not in {
+        "install", "update", "references", "project", "memory", "worktree", "beads-orca", "-h", "--help",
+    }:
         argv = ["install", *argv]
     parser = build_parser()
     args = parser.parse_args(argv)

@@ -4,6 +4,20 @@ Long-lived known limitations and intentionally deferred work.
 
 ## Active
 
+### TD-017 — Beads and Orca recovery and automatic task publishing
+
+- Introduced in 0.1.22. The bridge keeps one outstanding attempt per local
+  repository binding. An ambiguous launch with no native retry receipt or
+  identifiable worker needs operator reconciliation in the original worktree.
+- Orca and Codex first-run prompts require a prepared control and worker
+  environment before the native schedule can run unattended.
+- A separate integration card can hold dependents until reviewed worktree
+  changes are available on the base. Research-to-card publishing, multi-host
+  dispatch and automated integration remain future milestones.
+- Exit criteria: verify safe operator resolution for ambiguous effects, record
+  additional live host coverage and design explicit creation and integration
+  contracts before expanding the queue.
+
 ### TD-016 — External repository memory follow-up
 
 - Structured task histories, milestones, handoffs and claims use the selected

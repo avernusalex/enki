@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.22
+
+- Add an opt-in local Beads queue for Orca Automations. Route `agent-ready`
+  cards by component to Enki `code` tasks in isolated worktrees and write the
+  verified result or blocking reason back to Beads.
+
 ## 0.1.21
 
 - Automatically prepare linked Git worktrees with Orca or plain Git and restore

@@ -4,14 +4,14 @@ This file is the Coordinator handoff log. Keep it factual and short.
 
 ## Current Status
 
-- Current development version: `0.1.21` (unreleased).
-- Active task: milestone 04, multi-repository coordinator for Codex and Claude Code. Version metadata updated. A Codex launch proof completed two independent local Enki pipelines with 174.77 seconds of overlap. Coordinator directory initialization and evidence-backed knowledge set/list implemented. The component registry, runtime integration, Claude Code launch proof and live acceptance remain pending.
+- Release version: `0.1.22`.
+- Release scope: an opt-in local Beads queue through Orca Automations. The `agent-ready` contract, worktree execution, guarded writeback and user setup are implemented.
 - Pending clarification: none.
-- Last completed verification: Standalone enki review code/sec/full implemented in 0.1.16: whole-project Reviewer branch, deep security project review, full test/coverage orchestration, explicit incomplete/outcome separation, readonly routing and balanced defaults. Reporting accepts review without schema changes; current source updater refreshed installed mirrors/runtime. Senior TDD red -> Validator 573 tests PASS, parity 14, files map 44, mirrors/installed lifecycle/diff PASS. Reviewer APPROVE round 2 after historical changelog correction; all role boundary audits clean. Native review-quality evaluation remains TD-015. No commit/push/release.
+- Verification: independent review approved in round 2. The Validator passed 694 tests, role parity, documentation mapping, install/update, package smoke and Git diff checks. The macOS pilot with Orca 1.4.304 and Beads 1.3.2 closed three cards across two repositories. A native schedule dispatched and later reconciled the final card. The test host required first-run Codex hook prompt resolution.
 
 ## Next Step
 
-Review the generated report overview if further design changes are desired, then calibrate junior thresholds (TD-011). Registered Enki chat commands, including code, task management and explicit/inferred fix runs, use automatic reports. Code accepts saved task IDs only and routes refactoring to senior Developer. Task CRUD is separate from flow-selected execution; see tasks.md and ADR 0003. Task state is Coordinator-owned; serialized local-store limits are TD-014. Local instructions/runtime mirrors are updated; global CLI was not reinstalled. Public-rate estimate limitations are TD-013. Dynamic model selection is deferred (TD-007); native adapter/coverage limits are TD-010. No commit, push, publication or global CLI reinstall performed.
+Milestone 04 continues to track multi-repository coordination and research-to-card publishing. Queue recovery and scope limits are tracked in TD-017. The [Beads and Orca setup](../../README.md#run-a-beads-queue-through-orca) includes prerequisites and recovery instructions.
 
 ## Known Issues
 
