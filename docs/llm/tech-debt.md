@@ -17,6 +17,22 @@ Long-lived known limitations and intentionally deferred work.
 - Exit criteria: verify safe operator resolution for ambiguous effects, record
   additional live host coverage and design explicit creation and integration
   contracts before expanding the queue.
+- Local pilot evidence, 2026-12-12. Chat intake, graph publication, bounded
+  follow-ups and joint acceptance were exercised on two disposable components.
+  The first run exposed a duplicate fix and repeated terminal hook prompts.
+  The repeat used evidence-based deduplication, a persistent Orca control
+  terminal and native chat workers. The pilot assembles one changed worktree
+  per component per goal and pins a relevant verifier before publication.
+- The 0.1.23 package implements component registration, delegation, graph
+  publication, durable scope decisions and joint acceptance. The second task
+  in a component starts from the first task's private candidate. Branch
+  integration and deployment retain the component's ordinary release policy.
+- Recovery was exercised by restarting an isolated Orca desktop during a
+  native Codex task. The same chat and local run resumed and passed project
+  acceptance. A native Claude chat on this host returns a sign-in error.
+  Full Claude end-to-end coverage requires an authenticated Claude runtime.
+  Truly ambiguous native side effects without a recoverable receipt remain
+  held for inspection. Recovery of the shared base remains a separate concern.
 
 ### TD-016 — External repository memory follow-up
 

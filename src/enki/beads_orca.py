@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import closing
+import hashlib
 from html.parser import HTMLParser
 from ipaddress import ip_address
 import json
@@ -18,9 +19,10 @@ import tomllib
 import uuid
 
 if __package__:
-    from . import memory, run_report, tasks, worktree_source
+    from . import memory, project_worker, run_report, tasks, worktree_source
 else:
     import memory
+    import project_worker
     import run_report
     import tasks
     import worktree_source
@@ -138,7 +140,7 @@ def loopback(host):
         return False
 
 
-def code_coordinator_compute(worktree):
+def code_coordinator_compute(worktree, runtime="codex"):
     catalogs = {}
     for name in ("pipeline-profiles", "modes", "model-profiles"):
         path = tasks.safe_path(worktree / "docs" / "llm" / f"{name}.toml")
@@ -153,14 +155,19 @@ def code_coordinator_compute(worktree):
     if balanced["enabled"] is not True or balanced["profiles"]["coordinator"] != default:
         raise ValueError("The installed code coordinator requires matching, enabled balanced defaults.")
     profile = tasks.nonblank(pipeline.get("mode_overrides", {}).get("balanced", {}).get("coordinator", default))
-    compute = catalogs["model-profiles"]["roles"]["coordinator"]["profiles"][profile]["codex"]
+    compute = catalogs["model-profiles"]["roles"]["coordinator"]["profiles"][profile][runtime]
     if not isinstance(compute, dict) or set(compute) != {"model", "effort"}:
-        raise ValueError("The installed Codex coordinator profile must specify only model and effort.")
+        raise ValueError("The installed coordinator profile must specify only model and effort.")
     model = tasks.nonblank(compute["model"])
     effort = tasks.nonblank(compute["effort"])
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/-]*", model) or effort not in EFFORTS:
         raise ValueError("Invalid model or effort in the installed Codex coordinator profile.")
     return compute
+
+
+def project_labels(coordinator):
+    digest = hashlib.sha256(str(Path(coordinator).resolve()).encode("utf-8")).hexdigest()
+    return "enki-project", "enki-project-" + digest[:20]
 
 
 class Queue:
@@ -171,10 +178,15 @@ class Queue:
             raise ValueError("Use the primary Git checkout root.")
         self.state_path = tasks.safe_path(self.common / STATE_FILE)
         self.state = None
+        self.native_instance = None
 
     @property
     def binding(self):
         return self.state["binding"]
+
+    @property
+    def runtime(self):
+        return self.binding.get("runtime", "codex")
 
     @property
     def attempt(self):
@@ -217,7 +229,7 @@ class Queue:
         if item:
             output.update({key: item[key] for key in (
                 "phase", "issue_id", "task_id", "worktree_id", "worktree_path",
-                "run_id", "operation_id", "reason",
+                "run_id", "operation_id", "reason", "session", "candidate",
             ) if item.get(key)})
         return output
 
@@ -262,6 +274,10 @@ class Queue:
         status = self.orca("status")
         if status["target"]["kind"] != "local" or status["runtime"]["state"] != "ready":
             raise ValueError("The local Orca runtime is not ready.")
+        runtime_id = status["runtime"].get("runtimeId")
+        pid = status["app"].get("pid")
+        if isinstance(runtime_id, str) and runtime_id and type(pid) is int and pid > 0:
+            self.native_instance = [runtime_id, pid]
         repos = rows(self.orca("repo", "list")["repos"], "Orca repository list")
         matches = [repo for repo in repos if repo.get("path") == str(self.root) and repo.get("kind") == "git"]
         if len(matches) != 1 or not isinstance(matches[0].get("id"), str) or not matches[0]["id"]:
@@ -271,8 +287,8 @@ class Queue:
             raise ValueError("The configured Orca repository registration changed.")
         if configure:
             agents = rows(self.orca("agent", "installed")["agents"], "Orca installed agents")
-            if not any(agent.get("id") == "codex" for agent in agents):
-                raise ValueError("Install the Codex agent for Orca.")
+            if not any(agent.get("id") == self.runtime for agent in agents):
+                raise ValueError(f"Install the {self.runtime} agent for Orca.")
         return repo
 
     def check_dolt(self, beads_dir):
@@ -297,6 +313,12 @@ class Queue:
             "base_branch": args.base_branch, "bd": tool_path(args.bd), "orca": tool_path(args.orca),
             "actor": self.binding["actor"] if existing else f"enki-{uuid.uuid4().hex}",
         }
+        if args.coordinator:
+            coordinator = directory(args.coordinator)
+            project_worker.project_goals.components(coordinator)
+            binding["coordinator"] = str(coordinator)
+        if args.runtime != "codex" or args.coordinator:
+            binding["runtime"] = args.runtime
         for tool, name, minimum in (("bd", "Beads", (1, 3, 2)), ("orca", "Orca", (1, 4, 304))):
             require_version(invoke(binding[tool], ["--version"], self.root, json_output=False), minimum, name)
         self.state = {"schema_version": 1, "binding": binding, "attempt": None}
@@ -309,9 +331,16 @@ class Queue:
         return self.progress("configured")
 
     def ready(self, *, claim=False):
+        args = ["ready", "--label", "agent-ready", "--label", f"component:{self.binding['component']}"]
+        coordinator = self.binding.get("coordinator")
+        if coordinator:
+            for label in project_labels(coordinator):
+                args.extend(("--label", label))
+        else:
+            args.extend(("--exclude-label", "enki-project"))
+        args.extend(("--claim",) if claim else ("--limit", "1", "--readonly"))
         return rows(self.bd(
-            "ready", "--label", "agent-ready", "--label", f"component:{self.binding['component']}",
-            *(("--claim",) if claim else ("--limit", "1", "--readonly")),
+            *args,
         ), "Beads ready list")
 
     def owned_cards(self):
@@ -327,7 +356,7 @@ class Queue:
             raise Hold("Beads card has an unsupported identifier.")
         return match_card(self.bd("show", ident, "--readonly"), ident)
 
-    def source_contract(self, card):
+    def source_contract(self, card, managed=None):
         title = card.get("title")
         description = card.get("description") or ""
         raw_criteria = card.get("acceptance_criteria")
@@ -343,10 +372,10 @@ class Queue:
             raise ValueError("Specify observable acceptance criteria in the Beads acceptance field.")
         if card.get("issue_type") not in TYPES or type(card.get("priority")) is not int:
             raise ValueError("Specify a supported application issue type and priority.")
-        body = (
-            f"Beads issue: {card['id']} ({card['issue_type']}, P{card['priority']})\n\n"
-            f"{description.strip()}\n\n{self.import_marker()}"
-        )
+        body = f"Beads issue: {card['id']} ({card['issue_type']}, P{card['priority']})\n\n{description.strip()}"
+        if managed:
+            body += "\n\n" + project_worker.worker_instructions(*managed)
+        body += f"\n\n{self.import_marker()}"
         return {"title": title.strip(), "description": body,
                 "acceptance_criteria": [line.strip() for line in raw_criteria.splitlines() if line.strip()]}
 
@@ -412,7 +441,7 @@ class Queue:
         run = tasks.safe_path(worktree / ".enki/runs" / ident)
         state = run_report.load(run)
         if (state["run_id"], state["root"], state["command"], state["runtime"]) != (
-            ident, str(worktree), "code", "codex",
+            ident, str(worktree), "code", self.runtime,
         ):
             raise Hold("The Enki report belongs to a different worktree, runtime or flow.")
         return state, run
@@ -459,6 +488,18 @@ class Queue:
     def finish(self, card):
         attempt = self.attempt
         goal = attempt["result_status"]
+        if attempt.get("candidate"):
+            managed = project_worker.managed_card(self, card)
+            if managed is None or (managed[0]["id"], managed[1]["key"]) != (attempt["goal"], attempt["project_key"]):
+                raise Hold("The project card changed before candidate writeback.")
+            worktree = self.active_worktree()
+            result = self.result(worktree)
+            if result is None or result[0] != "closed":
+                raise Hold("The project result changed before writeback.")
+            key = attempt["project_key"]
+            record = project_worker.authorized_goal(self, attempt["goal"])["receipts"][key]
+            if project_worker.save_candidate(self, worktree, Path(record["report"])) != attempt["candidate"]:
+                raise Hold("The project candidate changed before writeback.")
         if not self.applied(card):
             if card["status"] != "in_progress" or not self.owner(card):
                 raise Hold("Beads ownership or status changed before writeback.")
@@ -495,7 +536,11 @@ class Queue:
             if not self.owner(card) or card["status"] != "in_progress":
                 return False
             try:
-                return self.result(self.active_worktree()) is not None
+                result = self.result(self.active_worktree())
+                return (result is not None or (
+                    phase == "running" and self.attempt.get("goal") and self.native_instance is not None
+                    and self.attempt.get("native_instance") != self.native_instance
+                ))
             except (Hold, FileNotFoundError):
                 return phase == "launch" and bool(self.attempt.get("launch_retry"))
         if phase == "create":
@@ -543,12 +588,23 @@ class Queue:
             raise Hold("Beads ownership or status changed after the claim.")
         if phase == "contract":
             try:
-                contract = self.source_contract(card)
+                managed = project_worker.managed_card(self, card)
+                contract = self.source_contract(card, managed)
+                fields = {}
+                if managed:
+                    goal, task = managed
+                    fields = {"goal": goal["id"], "project_key": task["key"],
+                              "base_revision": project_worker.base_revision(self, goal, task)}
             except ValueError as exc:
                 self.advance("writeback", result_status="blocked", note=f"Enki: {exc}")
                 return self.finish(card)
-            self.advance("import", contract=contract, branch=f"enki-beads-{attempt['token']}")
+            self.advance("import", contract=contract, branch=f"enki-beads-{attempt['token']}", **fields)
             phase = "import"
+
+        if attempt.get("goal"):
+            goal, task = project_worker.managed_card(self, card)
+            if (goal["id"], task["key"]) != (attempt["goal"], attempt["project_key"]):
+                raise Hold("The managed worker's project card identity changed.")
 
         if phase == "import":
             record = self.record()
@@ -562,7 +618,8 @@ class Queue:
                 raise Hold("A recovered Enki task already has an execution attempt.")
             if self.worktree_rows():
                 raise Hold("The generated branch already exists before the create operation.")
-            self.advance("create", task_id=record["id"], base_revision=self.base_revision())
+            base = attempt["base_revision"] if attempt.get("goal") else self.base_revision()
+            self.advance("create", task_id=record["id"], base_revision=base)
             self.create_worktree()
             phase = "prepare"
 
@@ -578,22 +635,29 @@ class Queue:
 
         if phase == "prepare":
             worktree = self.active_worktree(before_launch=True)
+            entry = ("-m", "enki.cli") if __package__ else (str(Path(__file__).with_name("cli.py")),)
             invoke(sys.executable, [
-                "-B", str(Path(__file__).with_name("cli.py")), "worktree", "prepare", str(worktree),
-                "--from", str(self.root),
+                "-B", *entry, "worktree", "prepare", str(worktree), "--from", str(self.root),
             ], self.root, operation="worktree prepare", json_output=False)
             if tasks.local_task_location(worktree) != (self.root, self.common):
                 raise Hold("The prepared worktree does not use this repository's task store.")
             record = self.record()
             if record is None or record["status"] != "todo":
                 raise Hold("The saved Enki task is unavailable for a new code attempt.")
-            self.advance("launch", compute=code_coordinator_compute(worktree))
+            fields = {}
+            if attempt.get("goal"):
+                fields["candidate_baseline"], _ = project_worker.snapshot(worktree)
+            self.advance("launch", compute=code_coordinator_compute(worktree, self.runtime), **fields)
             return self.launch()
 
         if phase in {"launch", "running"}:
             worktree = self.active_worktree()
             if tasks.local_task_location(worktree) != (self.root, self.common):
                 raise Hold("The worktree's shared task location changed.")
+            if phase == "launch" and attempt.get("goal"):
+                if attempt.get("launch_retry"):
+                    return self.launch(retry=attempt["launch_retry"])
+                self.recover_chat()
             try:
                 result = self.result(worktree, persist=True)
             except Hold:
@@ -603,11 +667,18 @@ class Queue:
                     return self.launch(retry=attempt["launch_retry"])
                 raise
             if result is None:
+                if attempt.get("goal") and attempt.get("session"):
+                    project_worker.wake_after_restart(self, worktree)
                 if attempt.get("reason"):
-                    self.advance(phase)
+                    self.advance(attempt["phase"])
                 return self.progress("running")
             status, note = result
-            self.advance("writeback", result_status=status, note=note)
+            fields = {}
+            if status == "closed" and attempt.get("goal"):
+                artifact = tasks.safe_path(worktree / ".enki/runs" / attempt["run_id"] / "report.html")
+                fields["candidate"] = project_worker.save_candidate(self, worktree, artifact)
+                note += f"\nProject candidate: {fields['candidate']}"
+            self.advance("writeback", result_status=status, note=note, **fields)
             return self.finish(card)
         raise ValueError("Unknown attempt phase.")
 
@@ -632,9 +703,11 @@ class Queue:
         ident = self.attempt["task_id"]
         tasks.task_number(ident)
         args = (
-            "agent", "launch", "--agent", "codex", "--worktree", f"id:{self.attempt['worktree_id']}",
+            "agent", "launch", "--agent", self.runtime, "--worktree", f"id:{self.attempt['worktree_id']}",
             "--prompt", f"enki code {ident}",
         )
+        if self.attempt.get("goal"):
+            args += ("--surface", "chat")
         compute = self.attempt.get("compute")
         if compute is not None:
             args += ("--model", compute["model"], "--effort", compute["effort"])
@@ -644,7 +717,38 @@ class Queue:
     def receive_launch(self, result):
         if result.get("worktreeId") != self.attempt["worktree_id"] or not isinstance(result.get("outcome"), dict):
             raise Hold("Orca launch receipt does not identify the expected worktree and outcome.")
-        self.advance("running", operation_id=result.get("operationId"))
+        fields = {}
+        if self.attempt.get("goal"):
+            outcome = result["outcome"]
+            session = outcome.get("sessionId")
+            if outcome.get("kind") != "structured" or not isinstance(session, str) or not project_worker.SESSION.fullmatch(session):
+                self.attempt["native_chat_unavailable"] = True
+                self.save()
+                raise Hold("Orca did not open a structured chat for this managed worker.")
+            fields.update(session=session, native_instance=self.native_instance)
+        self.advance("running", operation_id=result.get("operationId"), **fields)
+
+    def recover_chat(self):
+        if self.attempt.get("native_chat_unavailable"):
+            raise Hold("The managed Orca launch fell back to a terminal. Inspect the bound worktree.")
+        worktree_id = self.attempt["worktree_id"]
+        result = self.orca("agent", "list", "--worktree", f"id:{worktree_id}")
+        if result.get("truncated") or result.get("hostScope", {}).get("omittedHostIds"):
+            raise Hold("The list of Orca agents is incomplete.")
+        matches = [row for row in rows(result["agents"], "Orca agent list")
+                   if row.get("worktreeId") == worktree_id and row.get("hostId") == "local"]
+        if len(matches) == 1:
+            candidate = matches[0]
+            ident = candidate.get("orcaSessionId")
+            record = self.record()
+            if (candidate.get("kind") == "chat" and candidate.get("agent") == self.runtime
+                    and isinstance(ident, str) and project_worker.SESSION.fullmatch(ident)
+                    and record is not None and record["status"] != "todo"):
+                event = record["history"][-1]
+                self.report(event, Path(self.attempt["worktree_path"]))
+                self.advance("running", session=ident, run_id=event["run_id"], native_instance=self.native_instance)
+                return
+        raise Hold("Orca launch was unconfirmed. Waiting for the exact structured chat and its Enki run.")
 
     def effect(self, key, args, retry_flag, retry, *, receive):
         try:
@@ -718,3 +822,6 @@ def add_parser(subparsers):
             child.add_argument("--base-branch", required=True, help="Git base ref for new Orca worktrees.")
             child.add_argument("--bd", default="bd", help="Beads executable.")
             child.add_argument("--orca", default="orca", help="Orca executable.")
+            child.add_argument("--coordinator", type=Path, help="Enki project coordinator workspace.")
+            child.add_argument("--runtime", choices=("codex", "claude"), default="codex",
+                               help="Orca worker runtime (default: codex).")

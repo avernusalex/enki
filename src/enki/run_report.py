@@ -4,17 +4,153 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import html
 import json
 import math
 import os
 from pathlib import Path
+import re
+import stat
+import subprocess
 import tempfile
 import uuid
 
 TOKEN_KEYS = ('input_tokens', 'cached_input_tokens', 'output_tokens',
               'reasoning_output_tokens', 'total_tokens')
 STATUSES = ('completed', 'failed', 'paused', 'interrupted')
+GIT_OID = re.compile(r'[a-f0-9]{40}(?:[a-f0-9]{24})?')
+
+
+def application_git(root, *args, data=None, env=None):
+    result = subprocess.run(['git', '-C', str(root), *args], input=data, capture_output=True, env=env, check=False)
+    if result.returncode:
+        raise ValueError(result.stderr.decode(errors='replace').strip() or f'Git {args[0]} failed')
+    return result.stdout
+
+
+def application_candidate_tree(root, baseline, base):
+    if application_git(root, 'rev-parse', 'HEAD').decode().strip() != base:
+        raise ValueError('The worker HEAD changed from its authorized base')
+    paths = application_git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard')
+    staged = application_git(root, 'ls-files', '-z', '--stage')
+    gitlinks = {}
+    for entry in staged.split(b'\0'):
+        if entry.startswith(b'160000 '):
+            header, raw = entry.split(b'\t', 1)
+            _, oid, stage = header.split()
+            if stage != b'0':
+                raise ValueError('Unmerged submodule in project candidate')
+            gitlinks[raw] = oid.decode()
+    files, objects = {}, {}
+    for raw in set(paths.split(b'\0')) - {b''}:
+        relative = os.fsdecode(raw)
+        if Path(relative).parts[0] == '.enki':
+            continue
+        key = raw.hex()
+        path = root / relative
+        parent = safe_path(path.parent)
+        if not parent.is_relative_to(root):
+            raise ValueError('Candidate path leaves its worker checkout')
+        try:
+            attributes = path.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISDIR(attributes.st_mode):
+            if raw in gitlinks:
+                revision = application_git(path, 'rev-parse', 'HEAD').decode().strip() if (path / '.git').exists() else gitlinks[raw]
+                files[key] = ['160000', revision]
+            continue
+        if stat.S_ISLNK(attributes.st_mode):
+            content = os.fsencode(os.readlink(path))
+            files[key] = ['120000', hashlib.sha256(content).hexdigest()]
+            if files[key] != baseline.get(key):
+                objects[key] = application_git(root, 'hash-object', '-w', '--stdin', data=content).decode().strip()
+        elif stat.S_ISREG(attributes.st_mode):
+            mode = '100755' if attributes.st_mode & stat.S_IXUSR else '100644'
+            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
+                hasher = hashlib.sha256()
+                while True:
+                    chunk = stream.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    hasher.update(chunk)
+                digest = hasher.hexdigest()
+                files[key] = [mode, digest]
+                if files[key] != baseline.get(key):
+                    stream.seek(0)
+                    objects[key] = application_git(root, 'hash-object', '-w', '--stdin', data=stream.read()).decode().strip()
+        else:
+            raise ValueError(f'Unsupported project candidate path: {relative}')
+    delta = [name for name in sorted(files.keys() | baseline.keys()) if files.get(name) != baseline.get(name)]
+    if any((files.get(name) or [''])[0] == '160000' or (baseline.get(name) or [''])[0] == '160000' for name in delta):
+        raise ValueError('The worktree changed a submodule')
+    with tempfile.TemporaryDirectory(prefix='enki-project-index-') as directory:
+        env = {**os.environ, 'GIT_INDEX_FILE': str(Path(directory) / 'index')}
+        application_git(root, 'read-tree', base, env=env)
+        names = [name for name in delta if name not in files]
+        names.extend(name for name in delta if name in files)
+        rows = []
+        for name in names:
+            mode, oid = (files[name][0], objects[name]) if name in files else ('0', '0' * len(base))
+            rows.append(f'{mode} {oid}\t'.encode() + bytes.fromhex(name) + b'\0')
+        if rows:
+            application_git(root, 'update-index', '-z', '--index-info', data=b''.join(rows), env=env)
+        return application_git(root, 'write-tree', env=env).decode().strip()
+
+
+def application_attestation(state):
+    root = safe_path(state['root'])
+    if not (root / '.git').exists():
+        return None
+    git_dir = Path(application_git(root, 'rev-parse', '--absolute-git-dir').decode().strip()).resolve()
+    common = Path(application_git(root, 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).resolve()
+    binding_path = safe_path(common / 'enki-beads-orca.json')
+    if not binding_path.is_file():
+        return None
+    binding_state = read_json(binding_path)
+    binding = binding_state.get('binding')
+    attempt = binding_state.get('attempt')
+    if not isinstance(binding, dict) or not binding.get('coordinator'):
+        return None
+    if not isinstance(attempt, dict) or not attempt.get('goal'):
+        return None
+    if attempt.get('worktree_path') != str(root):
+        return None
+    if state.get('runtime') != binding.get('runtime', 'codex'):
+        return None
+    if (state.get('command') != 'code' or state.get('status') != 'completed'
+            or attempt.get('phase') != 'running'
+            or attempt.get('run_id') not in (None, state['run_id'])):
+        raise ValueError('The completed report does not match the managed worker attempt')
+    primary = root
+    if git_dir != common:
+        marker = safe_path(git_dir / 'enki-worktree.json')
+        if not marker.is_file():
+            raise ValueError('The managed worker worktree binding is unavailable')
+        identity = read_json(marker)
+        if not isinstance(identity, dict) or set(identity) != {'primary'}:
+            raise ValueError('The managed worker worktree binding is invalid')
+        primary = safe_path(identity['primary'])
+        primary_common = Path(application_git(primary, 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).resolve()
+        if primary_common != common or str(primary) != binding.get('root'):
+            raise ValueError('The managed worker task store belongs to another repository')
+    ident = attempt.get('task_id')
+    if not isinstance(ident, str) or not re.fullmatch(r'T-[0-9]{3,}', ident):
+        raise ValueError('The managed attempt has no saved task ID')
+    task_path = safe_path(primary / 'docs' / 'llm' / 'tasks' / f'{ident}.json')
+    task = read_json(task_path)
+    history = task.get('history')
+    if (task.get('status') not in ('in_progress', 'done') or not isinstance(history, list) or not history
+            or history[-1].get('run_id') != state['run_id']
+            or (task.get('status') == 'done' and not task.get('verification'))):
+        raise ValueError('The completed report does not match the saved task run')
+    baseline, base = attempt.get('candidate_baseline'), attempt.get('base_revision')
+    if not isinstance(baseline, dict) or not isinstance(base, str) or not GIT_OID.fullmatch(base):
+        raise ValueError('The managed attempt has no verified candidate baseline')
+    tree = application_candidate_tree(root, baseline, base)
+    return {'goal': attempt['goal'], 'task': attempt.get('project_key'),
+            'card': attempt.get('issue_id'), 'base': base, 'tree': tree}
 
 
 def now():
@@ -444,13 +580,23 @@ def validate_boundary(boundary, cumulative=False):
 
 def validate_snapshot(snapshot, state):
     object_fields(snapshot, {'schema_version', 'run_id', 'epoch', 'command', 'runtime', 'status',
-                             'sealed_at', 'events', 'invocations', 'totals', 'source_boundary'})
+                             'sealed_at', 'events', 'invocations', 'totals', 'source_boundary'},
+                   {'application_attestation'})
     if snapshot['command'] != state['command'] or snapshot['runtime'] != state['runtime']:
         raise ValueError('Invalid sealed command identity')
     if (snapshot.get('schema_version') != 1 or snapshot.get('run_id') != state['run_id'] or
             snapshot.get('epoch') != state['epoch'] or snapshot.get('status') not in STATUSES):
         raise ValueError('Invalid sealed snapshot identity')
     timestamp(snapshot['sealed_at'])
+    attestation = snapshot.get('application_attestation')
+    if attestation is not None:
+        object_fields(attestation, {'goal', 'task', 'card', 'base', 'tree'})
+        for key in ('goal', 'task', 'card'):
+            if not isinstance(attestation[key], str) or not attestation[key]:
+                raise ValueError('Invalid sealed application attestation')
+        if any(not isinstance(attestation[key], str) or not GIT_OID.fullmatch(attestation[key])
+               for key in ('base', 'tree')):
+            raise ValueError('Invalid sealed application tree identity')
     validate_boundary(snapshot['source_boundary'], cumulative=True)
     if not isinstance(snapshot['events'], list) or not isinstance(snapshot['invocations'], list):
         raise ValueError('Invalid persisted event or invocation list')
@@ -1169,6 +1315,10 @@ def main(argv=None):
                                 'command': state['command'], 'runtime': state['runtime'], 'status': state['status'],
                                 'sealed_at': sealed_at, 'events': events, 'invocations': rows, 'totals': aggregate(rows),
                                 'source_boundary': {**boundary, 'windows': boundaries}}
+                    if state['status'] == 'completed' and state['command'] == 'code':
+                        attestation = application_attestation(state)
+                        if attestation is not None:
+                            snapshot['application_attestation'] = attestation
                     validate_snapshot(snapshot, state)
                     exclusive_json(snapshot_path, snapshot)
                     atomic(run/'run.json', encode(state)+'\n')

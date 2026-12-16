@@ -74,17 +74,38 @@ def orca_receipt(state, args, effect, flag, id_field):
     return {"error": {"code": "retry_not_replayable", "message": "Receipt unavailable"}}, 1
 
 
+def chat_send_result(session, request, delivery, *, replayed):
+    return {
+        "status": "accepted",
+        "receipt": {
+            "v": 1,
+            "kind": "chat",
+            "orcaSessionId": session,
+            "requestId": request,
+            "delivery": delivery,
+            "chat": {"sessionId": session},
+        },
+        "mutation": {"requestId": request, "replayed": replayed},
+    }
+
+
 def orca(state, args):
     args.option("--environment")
     command = args.command()
     if command in {"--version", "version"}:
         return "1.4.304", None
     if command == "status":
-        return {"app": {"running": True}, "runtime": {"state": "ready", "appVersion": "1.4.304"},
-                "graph": {"state": "ready"}, "target": {"kind": "local"}}, None
+        return {
+            "app": {"running": True, "pid": state.get("orca_pid", 101)},
+            "runtime": {"state": "ready", "appVersion": "1.4.304",
+                        "runtimeId": state.get("orca_runtime_id", "test-orca-runtime")},
+            "graph": {"state": "ready"},
+            "target": {"kind": "local"},
+        }, None
     subcommand = args.command()
     if (command, subcommand) == ("agent", "installed"):
-        return {"agents": [{"id": "codex", "name": "Codex", "default": True}]}, None
+        return {"agents": [{"id": "codex", "name": "Codex", "default": True},
+                           {"id": "claude", "name": "Claude Code"}]}, None
     if (command, subcommand) == ("repo", "list"):
         return {"repos": list(state["repos"].values())}, None
     if (command, subcommand) == ("repo", "show"):
@@ -131,8 +152,33 @@ def orca(state, args):
         if "create" in state["receipts"]:
             state["receipts"]["create"]["result"] = result
         return result, "create"
-    if (command, subcommand) in {("agent", "list"), ("terminal", "list")}:
-        return {"agents" if command == "agent" else "terminals": []}, None
+    if (command, subcommand) == ("agent", "list"):
+        selector = args.option("--worktree", "").removeprefix("id:")
+        agents = [item for item in state.get("agents", [])
+                  if not selector or selector == item["worktreeId"]]
+        return {"agents": agents, "truncated": False,
+                "hostScope": {"hostIds": ["local"], "omittedHostIds": []}}, None
+    if (command, subcommand) in {("agent", "show"), ("agent", "send")}:
+        selector = (args.option("--id") or args.command()).removeprefix("orca_session_id:")
+        places = [item for item in state.get("agents", []) if selector == item["orcaSessionId"]]
+        if len(places) != 1:
+            return {"error": {"code": "not_found", "message": "Chat session unavailable"}}, 1
+        if subcommand == "show":
+            return {"orcaSessionId": selector, "kind": "chat", "places": places}, None
+        message = args.option("--text") or args.command()
+        sends = state.setdefault("sends", [])
+        request = args.option("--retry-request")
+        if request is not None:
+            previous = next((send for send in sends if send["requestId"] == request), None)
+            if previous is None or (previous["recipient"], previous["text"]) != (selector, message):
+                return {"error": {"code": "retry_not_replayable", "message": "Unknown send receipt"}}, 1
+            return chat_send_result(selector, request, previous["delivery"], replayed=True), None
+        request = f"test-send-{len(sends) + 1}"
+        delivery = "admitted_queued" if places[0]["state"] == "working" else "admitted_submitted"
+        sends.append({"recipient": selector, "text": message, "requestId": request, "delivery": delivery})
+        return chat_send_result(selector, request, delivery, replayed=False), "send"
+    if (command, subcommand) == ("terminal", "list"):
+        return {"terminals": []}, None
     if (command, subcommand) == ("agent", "launch"):
         response = orca_receipt(state, args, "launch", "--retry-launch", "operationId")
         if response is not None:
@@ -142,23 +188,35 @@ def orca(state, args):
         if row is None:
             row = next(item for item in state["worktrees"].values() if item["path"] == selector.removeprefix("path:"))
         number = len(state["launches"]) + 1
-        state["launches"].append({"worktree": row["id"], "prompt": args.option("--prompt"),
-                                  "agent": args.option("--agent"),
-                                  "model": args.option("--model"), "effort": args.option("--effort"),
-                                  "prepared": (Path(row["path"]) / ".enki/tasks.py").is_file()})
+        launch = {"worktree": row["id"], "prompt": args.option("--prompt"),
+                  "agent": args.option("--agent"),
+                  "model": args.option("--model"), "effort": args.option("--effort"),
+                  "prepared": (Path(row["path"]) / ".enki/tasks.py").is_file()}
+        surface = args.option("--surface")
+        if surface is not None:
+            launch["surface"] = surface
+        state["launches"].append(launch)
         receipt = state["receipts"].get("launch")
         result = {"worktreeId": row["id"], "operationId": receipt["id"] if receipt else f"test-operation-{number}",
                   "outcome": {"kind": "terminal", "handle": f"test-terminal-{number}"}}
+        if surface == "chat" and not state["faults"].pop("chat_fallback", False):
+            session = f"test-chat-{number}"
+            result["outcome"] = {"kind": "structured", "sessionId": session,
+                                 "handle": f"structured-agent-session-{session}"}
+            state.setdefault("agents", []).append({"agent": launch["agent"], "kind": "chat",
+                                                  "orcaSessionId": session, "worktreeId": row["id"],
+                                                  "hostId": "local", "state": "waiting"})
         if receipt is not None:
             receipt["result"] = result
         return result, "launch"
     raise ValueError(f"Unsupported Orca request: {command} {subcommand} {args.values}")
 
 
-def ready_cards(state, labels):
+def ready_cards(state, labels, excluded):
     return [card for card in state["cards"].values()
             if card["status"] == "open" and not card.get("assignee")
             and set(labels) <= set(card["labels"])
+            and not set(excluded).intersection(card["labels"])
             and all(state["cards"][item]["status"] == "closed" for item in card.get("blockers", []))]
 
 
@@ -185,8 +243,9 @@ def beads(state, args):
         return state["dolt"], None
     if command == "ready":
         labels = [*args.options("--label"), *args.options("-l")]
+        excluded = args.options("--exclude-label")
         limit = args.option("--limit")
-        cards = ready_cards(state, labels)
+        cards = ready_cards(state, labels, excluded)
         if args.flag("--claim") and cards:
             card = cards[0]
             card.update(status="in_progress", assignee=actor)

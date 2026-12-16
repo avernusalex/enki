@@ -4,18 +4,22 @@ This file is the Coordinator handoff log. Keep it factual and short.
 
 ## Current Status
 
-- Release version: `0.1.22`.
-- Release scope: an opt-in local Beads queue through Orca Automations. The `agent-ready` contract, worktree execution, guarded writeback and user setup are implemented.
-- Pending clarification: none.
-- Verification: independent review approved in round 2. The Validator passed 694 tests, role parity, documentation mapping, install/update, package smoke and Git diff checks. The macOS pilot with Orca 1.4.304 and Beads 1.3.2 closed three cards across two repositories. A native schedule dispatched and later reconciled the final card. The test host required first-run Codex hook prompt resolution.
+- Release version: `0.1.23`.
+- Release scope: a project coordinator can clarify goals, register related repositories with read/write access, delegate scoped decisions, publish tasks to a local Beads board and verify the combined output from Orca workers.
+- Pending clarification: none. Native Claude acceptance awaits authentication on the validation host.
+- The previous queue release passed 694 tests and closed three cards across two repositories on macOS with Orca 1.4.304 and Beads 1.3.2.
 
-## Next Step
+## Current release validation
 
-Milestone 04 continues to track multi-repository coordination and research-to-card publishing. Queue recovery and scope limits are tracked in TD-017. The [Beads and Orca setup](../../README.md#run-a-beads-queue-through-orca) includes prerequisites and recovery instructions.
+The release passed 755 automated tests, 14-role parity, the 46-file documentation map and the installed-wheel smoke check. Two offline builds reproduced identical artifacts.
+
+Native Codex runs exercised delegated scope, cross-repository task delivery, joint acceptance and recovery after restarting Orca. A fresh run on the packaged wheel verified that a worker can read an approved scope decision, finish its task and return the verified result to the original chat. Claude end-to-end verification requires an authenticated runtime. See TD-017.
+
+For new goals, use the owner's coordinator and component checkouts. Run `enki project init DIRECTORY` to upgrade an existing coordinator. The [release workflow](../../README.md#deliver-a-goal-across-projects) covers repository and shared board registration.
 
 ## Known Issues
 
-- See `docs/llm/tech-debt.md` for tracked limitations. Live provider/account validation is not performed (TD-008).
+- See `docs/llm/tech-debt.md` for tracked limitations. Broader provider/model validation is tracked in TD-008. The live Codex and Claude results for this release are recorded above.
 
 ## Session Log
 

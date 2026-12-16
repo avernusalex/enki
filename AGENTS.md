@@ -38,6 +38,12 @@ What I will not do until answered:
 The Coordinator passes the block to the user and resumes from the same step
 after an answer.
 
+For a saved task issued by a bound Enki project coordinator, use the delegated
+scope protocol in `docs/llm/pipeline.md` before forwarding a technical scope
+question. The originating user's goal supplies this authority. Verify the
+active local queue binding and request the decision through the project CLI.
+Ordinary tasks continue to ask the user directly.
+
 ### 2. Use Existing Tools First
 
 Before implementing infrastructure, parsers, workflow engines, retrieval,

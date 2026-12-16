@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current version: **0.1.22**.
+Current version: **0.1.23**.
 
 Reviewer receives the protocol for its assigned review, and implementation and
 test authors receive the resolved contract from Coordinator. Model and reasoning
@@ -220,6 +220,49 @@ file digest. A changed revision, changed content or missing source marks the
 record stale. The coordinator rechecks task-relevant claims against the
 component before relying on them. Repeating initialization preserves the
 stored knowledge and generated instructions.
+
+### Deliver a goal across projects
+
+Open the coordinator directory in Codex or Claude Code. Give it a user-visible
+goal and identify the repositories it may change. The chat can register
+components, inspect dependencies, clarify missing product requirements, and
+prepare an independent acceptance check. Explicitly say “decide the technical
+scope across these projects yourself” to delegate this goal. Keep reference
+projects read-only. The coordinator guide in `.enki/PROJECT.md` is installed
+by `enki project init`; run it again to upgrade an existing workspace.
+
+For example, with the primary checkouts already registered in local Orca and
+updated with Enki, configure the writable components and a reference repository:
+
+```sh
+enki project component set api --repo ../directory-api --root .
+enki project component set cli --repo ../directory-cli --depends-on api --root .
+enki project component set contract --repo ../directory-contract --access read --root .
+enki beads-orca configure --root ../directory-api --component api --tracker ../board --base-branch main --coordinator "$PWD" --runtime codex
+enki beads-orca configure --root ../directory-cli --component cli --tracker ../board --base-branch main --coordinator "$PWD" --runtime codex
+```
+
+The chat records the goal, its acceptance criteria, component tasks and a
+reviewed verifier. The CLI exposes the same operations:
+
+```sh
+enki project goal create --root . --file goal.json --delegate-scope
+enki project goal confirm directory-status --root .
+enki project start --root .
+enki project goal status directory-status --root .
+```
+
+The confirmed goal pins the verifier and repository revisions. Run
+`enki project run --once --root .` to reconcile one pass. A managed card
+carries one component and links to the original goal. A scope request records
+the technical proposal, evidence, work involved and the smaller alternative.
+The project coordinator publishes required follow-ups or returns the product
+question to the owner. Workers can read a ready decision from their original
+checkout. The coordinator records that receipt and skips a later notification
+for the same decision. Reopen the coordinator chat to inspect questions,
+decisions, child runs, candidate Git revisions and the joint verification.
+Integration into protected branches and deployment follow each project's
+normal release process.
 
 ## Select the repository memory mode
 

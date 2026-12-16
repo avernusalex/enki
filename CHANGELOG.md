@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.23
+
+- Add goal-scoped technical delegation to the multi-repository project
+  coordinator. Register writable and read-only components, confirm a goal and
+  publish related tasks to Beads for Orca workers.
+- Record scope decisions, resume component work and build dependent changes
+  from verified Git candidates. Combine candidate revisions for project
+  acceptance and retain the evidence in the goal record.
+- Upgrade existing coordinator workspaces while preserving their knowledge
+  and locally edited instructions.
+
 ## 0.1.22
 
 - Add an opt-in local Beads queue for Orca Automations. Route `agent-ready`
