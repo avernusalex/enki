@@ -1,7 +1,7 @@
 ---
 description: "Maintains evidence-backed documentation only in docs/llm/audit, docs/llm/ops and tech-debt.md. Records project layout evidence but cannot reclassify ownership or change application_source, tests, test_support, runtime or agent configuration."
 mode: subagent
-model: anthropic/claude-sonnet-5-5
+model: anthropic/claude-sonnet-5-6
 effort: medium
 thinking:
   type: adaptive

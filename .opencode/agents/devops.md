@@ -1,7 +1,7 @@
 ---
 description: "Works on approved deployment/IaC, deployment build configuration and ops-authorized documentation. Never edits application_source, tests or test_support regardless of location. Runtime actions remain governed by ops rules and risk approvals."
 mode: subagent
-model: anthropic/claude-sonnet-5-5
+model: anthropic/claude-sonnet-5-6
 effort: medium
 thinking:
   type: adaptive

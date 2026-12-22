@@ -48,7 +48,7 @@ def test_security_reviewer_native_adapter_uses_approved_read_only_configuration(
         assert metadata["model_reasoning_effort"] == "max"
         assert isinstance(metadata["developer_instructions"], str) and metadata["developer_instructions"].strip()
     else:
-        expected = "claude-opus-5-5" if runtime == "claude" else "anthropic/claude-opus-5-5"
+        expected = "claude-opus-5-6" if runtime == "claude" else "anthropic/claude-opus-5-6"
         assert metadata["model"] == expected
         assert metadata["effort"] == "xhigh"
         if runtime == "claude":
@@ -80,10 +80,10 @@ def test_security_reviewer_compute_profiles_match_approved_quality_matrix(runtim
     assert set(profiles) == PROFILE_NAMES
     for name, bindings in profiles.items():
         if runtime == "codex":
-            expected = {"model": "gpt-6.2-astra" if name in {"quality", "max"} else "gpt-6.2-sol",
+            expected = {"model": "gpt-6.3-astra" if name in {"quality", "max"} else "gpt-6.2-sol",
                         "effort": "high" if name in {"efficient", "quality"} else "max"}
         else:
-            model = "claude-sonnet-5-5" if name == "efficient" else "claude-opus-5-5"
+            model = "claude-sonnet-5-6" if name == "efficient" else "claude-opus-5-6"
             if runtime == "opencode":
                 model = "anthropic/" + model
             effort = "xhigh" if name in {"default", "balanced"} else "max"

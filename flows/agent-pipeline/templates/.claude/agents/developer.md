@@ -2,7 +2,7 @@
 name: developer
 description: "Implements application_source and application manifests/build configuration at the exact project-classified paths in the approved plan. Never edits tests or test_support regardless of location. Default senior Developer; requests clarification for a wrong test contract."
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 ---
 

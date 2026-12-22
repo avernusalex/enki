@@ -1,7 +1,7 @@
 ---
 description: "Writes failing application tests and test_support at project-declared paths, including colocated tests. Never changes application_source or dependencies. Senior default for non-trivial tests; verifies new tests fail for the intended reason."
 mode: subagent
-model: anthropic/claude-sonnet-5-5
+model: anthropic/claude-sonnet-5-6
 effort: medium
 thinking:
   type: adaptive

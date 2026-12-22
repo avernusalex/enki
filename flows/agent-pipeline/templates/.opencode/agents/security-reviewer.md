@@ -1,7 +1,7 @@
 ---
 description: "Performs evidence-backed security reviews of projects, changes and remediations. Read-only in the repository; reports confirmed findings, hypotheses and coverage without modifying project files or approving releases."
 mode: subagent
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 effort: xhigh
 thinking:
   type: adaptive

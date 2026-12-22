@@ -2,7 +2,7 @@
 name: devops
 description: "Works on approved deployment/IaC, deployment build configuration and ops-authorized documentation. Never edits application_source, tests or test_support regardless of location. Runtime actions remain governed by ops rules and risk approvals."
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 ---
 

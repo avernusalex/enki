@@ -15,6 +15,7 @@ CATALOGS = TEMPLATES / "docs/llm"
 RUNTIMES = {"codex", "claude", "opencode"}
 PROFILE_NAMES = {"default", "efficient", "balanced", "quality", "max"}
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
+SUPERSEDED_MODELS = {"gpt-6.2-astra", "claude-sonnet-5-5", "claude-opus-5-5"}
 APPLICATION_ROLES = {
     "coordinator", "developer", "developer-junior", "test-writer",
     "test-writer-junior", "reviewer", "security-reviewer",
@@ -55,8 +56,8 @@ def adapter_profile(role, runtime):
     if role == "coordinator":
         models = {
             "codex": "gpt-6.2-sol",
-            "claude": "claude-sonnet-5-5",
-            "opencode": "anthropic/claude-sonnet-5-5",
+            "claude": "claude-sonnet-5-6",
+            "opencode": "anthropic/claude-sonnet-5-6",
         }
         return {"model": models[runtime], "effort": "high"}
     if runtime == "codex":
@@ -82,7 +83,14 @@ def test_model_profiles_cover_registered_roles_without_permission_overrides(regi
                 identity = f"{role}/{profile}/{runtime}"
                 assert set(parameters) == {"model", "effort"}, f"{identity}: only model/effort may vary"
                 assert isinstance(parameters["model"], str) and parameters["model"].strip(), identity
+                assert parameters["model"].removeprefix("anthropic/") not in SUPERSEDED_MODELS, identity
                 assert isinstance(parameters["effort"], str) and parameters["effort"] in EFFORTS, identity
+
+
+def test_architect_balanced_codex_profile_uses_current_astra():
+    roles = catalog("model-profiles.toml")["roles"]
+
+    assert roles["architect"]["profiles"]["balanced"]["codex"]["model"] == "gpt-6.3-astra"
 
 
 @pytest.mark.parametrize("runtime", sorted(RUNTIMES))

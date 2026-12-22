@@ -1,7 +1,7 @@
 ---
 description: "Applies only approved Reviewer findings within the implementation category/domain grants of the active chain. Never changes tests, test_support or policy-as-code contracts regardless of location."
 mode: subagent
-model: anthropic/claude-sonnet-5-5
+model: anthropic/claude-sonnet-5-6
 effort: medium
 thinking:
   type: adaptive

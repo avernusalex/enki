@@ -2,7 +2,7 @@
 name: reviewer
 description: "Reviews attributed implementation changes against their contract, or the whole project for standalone development review. Returns evidence-backed findings and coverage; never writes project files."
 tools: Read, Grep, Glob, Bash, WebFetch
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 

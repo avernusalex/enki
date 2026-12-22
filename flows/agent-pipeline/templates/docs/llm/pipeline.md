@@ -684,20 +684,20 @@ opus/sonnet/haiku в схемах выше — семейства для default
 
 | Агент | Claude Code (`model` + `effort`) | OpenCode (`model` + `effort`) | Codex CLI (`model` + `model_reasoning_effort`) |
 |-------|--------------------------------|------------------------------|-----------------------------------------------|
-| Coordinator | `claude-sonnet-5-5` + `high` | `anthropic/claude-sonnet-5-5` + `high` | `gpt-6.2-sol` + `high` |
-| Planner | `claude-sonnet-5-5` + `high` | `anthropic/claude-sonnet-5-5` + `high` | `gpt-6.2-sol` + `high` |
-| Architect | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.2-astra` + `high` |
-| Test-writer (senior) | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |
+| Coordinator | `claude-sonnet-5-6` + `high` | `anthropic/claude-sonnet-5-6` + `high` | `gpt-6.2-sol` + `high` |
+| Planner | `claude-sonnet-5-6` + `high` | `anthropic/claude-sonnet-5-6` + `high` | `gpt-6.2-sol` + `high` |
+| Architect | `claude-opus-5-6` + `high` | `anthropic/claude-opus-5-6` + `high` | `gpt-6.3-astra` + `high` |
+| Test-writer (senior) | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
 | Test-writer-Junior | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
-| Developer (senior) | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |
+| Developer (senior) | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
 | Developer-Junior | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
-| iac-test-writer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |
-| iac-developer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |
-| Reviewer | `claude-opus-5-5` + `high` | `anthropic/claude-opus-5-5` + `high` | `gpt-6.2-sol` + `medium` |
-| Security Reviewer | `claude-opus-5-5` + `xhigh` | `anthropic/claude-opus-5-5` + `xhigh` | `gpt-6.2-sol` + `max` |
-| Fixer | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6-luna` + `high` |
-| DevOps | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |
-| Auditor | `claude-sonnet-5-5` + `medium` | `anthropic/claude-sonnet-5-5` + `medium` | `gpt-6.2-sol` + `medium` |
+| iac-test-writer | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
+| iac-developer | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
+| Reviewer | `claude-opus-5-6` + `high` | `anthropic/claude-opus-5-6` + `high` | `gpt-6.2-sol` + `medium` |
+| Security Reviewer | `claude-opus-5-6` + `xhigh` | `anthropic/claude-opus-5-6` + `xhigh` | `gpt-6.2-sol` + `max` |
+| Fixer | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6-luna` + `high` |
+| DevOps | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
+| Auditor | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
 | Validator | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
 
 Coordinator — основной чат, а не установленный subagent: его строка задаёт

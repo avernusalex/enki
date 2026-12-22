@@ -2,7 +2,7 @@
 name: fixer
 description: "Applies only approved Reviewer findings within the implementation category/domain grants of the active chain. Never changes tests, test_support or policy-as-code contracts regardless of location."
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 ---
 

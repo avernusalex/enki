@@ -1,7 +1,7 @@
 ---
 description: "Writes failing project-declared IaC tests, test_support and policy-as-code contracts at approved paths. Never edits application_source or IaC implementation/manifests. Uses only the disposable target and documented IaC test commands."
 mode: subagent
-model: anthropic/claude-sonnet-5-5
+model: anthropic/claude-sonnet-5-6
 effort: medium
 thinking:
   type: adaptive

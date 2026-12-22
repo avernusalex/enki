@@ -1,7 +1,7 @@
 ---
 description: "Resolves substantial architecture, role and permission-boundary decisions; writes only approved documentation under docs/llm/decisions. Records constraints; Coordinator applies actual rule/configuration changes."
 mode: subagent
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 effort: high
 thinking:
   type: adaptive

@@ -1,7 +1,7 @@
 ---
 description: "Reviews attributed implementation changes against their contract, or the whole project for standalone development review. Returns evidence-backed findings and coverage; never writes project files."
 mode: subagent
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 effort: high
 thinking:
   type: adaptive

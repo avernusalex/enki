@@ -2,7 +2,7 @@
 name: security-reviewer
 description: "Performs evidence-backed security reviews of projects, changes and remediations. Read-only in the repository; reports confirmed findings, hypotheses and coverage without modifying project files or approving releases."
 tools: Read, Grep, Glob, Bash, WebFetch
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: xhigh
 ---
 

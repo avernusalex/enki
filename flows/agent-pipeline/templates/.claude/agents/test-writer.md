@@ -2,7 +2,7 @@
 name: test-writer
 description: "Writes failing application tests and test_support at project-declared paths, including colocated tests. Never changes application_source or dependencies. Senior default for non-trivial tests; verifies new tests fail for the intended reason."
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 ---
 

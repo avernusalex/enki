@@ -2,7 +2,7 @@
 name: iac-test-writer
 description: "Writes failing project-declared IaC tests, test_support and policy-as-code contracts at approved paths. Never edits application_source or IaC implementation/manifests. Uses only the disposable target and documented IaC test commands."
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 ---
 

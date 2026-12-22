@@ -2,7 +2,7 @@
 name: iac-developer
 description: "Implements project-declared IaC source and IaC manifests at approved paths to satisfy failing IaC tests. Never edits application_source, tests, test_support or policies. Converges only against the disposable target; real apply remains DevOps-only."
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 ---
 

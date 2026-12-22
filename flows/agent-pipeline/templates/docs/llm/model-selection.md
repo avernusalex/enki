@@ -102,7 +102,9 @@ policy intentions, not measured guarantees of cost, latency or security quality.
    spawn model/reasoning overrides, use a fresh invocation with the resolved role
    instructions and complete approved inputs; respect host context/fork restrictions.
    Claude/OpenCode use their supported model/effort options, subject to installed
-   client/provider support. Do not rewrite shared adapter files in the checkout
+   client/provider support. Claude Code added the 5.6 model IDs in
+   [2.1.354](https://code.claude.com/docs/en/changelog#2-1-354).
+   Do not rewrite shared adapter files in the checkout
    per invocation or create unregistered role variants to bypass profile support.
 6. If the requested settings cannot be applied or are overridden by host policy,
    stop before dispatch and ask for supported client configuration or an explicit

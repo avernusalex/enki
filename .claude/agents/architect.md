@@ -2,7 +2,7 @@
 name: architect
 description: "Resolves substantial architecture, role and permission-boundary decisions; writes only approved documentation under docs/llm/decisions. Records constraints; Coordinator applies actual rule/configuration changes."
 tools: Read, Grep, Glob, Bash, WebFetch, Edit, Write
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 
