@@ -1,6 +1,6 @@
-# Enki-managed compute profiles. Only model and effort vary; role grants do not.
-# Default profiles mirror the native adapter metadata. Coordinator settings are
-# requested session settings, not a claim that Enki can switch the main chat.
+# Generated from flows/agent-pipeline/model-matrix.toml. Do not edit by hand.
+# Only model and effort vary; role grants do not.
+# Coordinator profiles express requested session settings.
 # Profile quality/cost descriptions are policy intentions, not benchmark results.
 schema_version = 1
 

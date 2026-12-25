@@ -79,7 +79,10 @@ For R3-R4, return `CLARIFICATION REQUIRED` if required approval, rollback/abort 
 3. For actual runtime/service state, read `docs/llm/audit/**` first when it exists; fall back to read-only discovery only with commands and flags allowed by the ops rules or requester/Coordinator context. Do not treat a `kubectl`/cluster context as the default source of truth.
 4. If a build is needed, follow only `docs/llm/ops/builds.md`: build system, allowed commands, artifact identity, registry/release store, and verification.
 5. Write/update only deployment/runtime/config paths explicitly allowed by the plan, requester/Coordinator context, or `docs/llm/ops/deployment.md`.
-6. Run `Preflight first` before apply.
+6. Return new deployment changes for audit and Reviewer approval before rollout.
+   In deploy-only require review even for a runtime-only plan. In mixed, reuse
+   approval only for the unchanged approved deployment diff. After corrections
+   require re-review. Run `Preflight first` before apply.
 7. Apply only by the documented method; handle failures under `Verification failure`.
 8. Return a Coordinator-compatible report with commands, artifacts, environment, health checks, skipped checks, and readiness for validation.
 
@@ -119,7 +122,12 @@ The artifact you accept is one of:
 
 Provider-side preparation that changes real provider state (for example, creating a CloudFormation change set without executing it) is also DevOps-only and requires its own documented command, target and risk approval before Validator checks the resulting artifact. Permission to prepare never authorizes execution; real apply still requires the Validator-approved identity and the gates below.
 
-Before applying any IaC artifact:
+Before applying any IaC artifact, require the documented command, complete
+project facts and applicable risk approval even with older ops templates.
+If anything is missing or inconsistent, stop with `CLARIFICATION REQUIRED`.
+For a versioned store such as Vault, verify the pinned version and hash
+against the Validator-approved identity. Never resolve a floating reference
+at apply time or expose plan contents or secrets in the report.
 
 1. Confirm the artifact identity: file path, hash, source git ref, and that the source ref matches the Validator-approved iac-developer commit. A plan file from any other ref is not authorized.
 2. Confirm the target environment matches the artifact's intended scope. A plan generated against `dev` must not be applied against `prod`, ever.

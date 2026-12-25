@@ -1,13 +1,15 @@
 # Ops Infrastructure-as-Code Template
 
-Template-Version: 3
+Template-Version: 4
 
 Define how the `iac` chain runs and how DevOps applies its artifacts.
 
-Until this file is filled, the `iac` chain must not run beyond plan/policy
-tests, and DevOps must not apply IaC artifacts unless the Coordinator gives an
-explicit command, target environment, artifact identity, and approval for the
-current task.
+Before starting the IaC chain, confirm the stack, disposable target and
+isolation, allowed commands, state backend and rollback. If required facts
+are missing or inconsistent, return `CLARIFICATION REQUIRED`. Planning alone
+does not authorize execution. Approval cannot replace these facts or any
+preflight requirement. Only DevOps may apply to a real target after all
+gates pass and the task explicitly requests it.
 
 This file is normative for `iac-test-writer`, `iac-developer`, and DevOps.
 `iac-test-writer` and `iac-developer` are read-only on this file; only Auditor
@@ -38,7 +40,7 @@ Operational docs DevOps may update after IaC apply:
 
 - unset
 
-## Disposable target
+## Disposable Target
 
 `iac-test-writer` and `iac-developer` MUST run converge-idempotence and
 state-verification checks against a disposable target — never against shared
@@ -151,7 +153,11 @@ Possible rollback strategies include `re-apply-previous-version`,
 
 Required checks before any DevOps IaC apply:
 
-- Saved plan / change-set / template artifact present and matches the Validator-approved commit.
+- Verify the artifact path, hash, source git ref and target against the
+  Validator-approved identity. For a versioned store such as Vault, verify
+  the pinned version too. A floating reference is insufficient. Revalidate
+  any changed identity before apply. Never report plan contents or secrets.
+- The documented apply command is authorized for this exact target.
 - Target environment matches the artifact's intended scope.
 - Blast radius matches the plan-as-contract test that approved this artifact.
 - Risk level approved per `R3/R4` rules.
@@ -159,8 +165,7 @@ Required checks before any DevOps IaC apply:
 
 ## Apply rules
 
-- Apply only by the mechanism documented here or explicitly approved by the
-  Coordinator with user approval at the matching risk level.
+- Use the documented mechanism with the required risk approval for this task.
 - Do not re-plan and apply a fresh plan instead of the artifact handed off; the
   applied plan must be the one Validator approved.
 - Do not mutate IaC source files during apply — that is `iac-developer`'s

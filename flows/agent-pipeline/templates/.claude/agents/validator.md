@@ -31,7 +31,7 @@ mechanical PASS/FAIL/CLARIFICATION verdicts and runtime restrictions still apply
 - The commands to run (Coordinator provides them: test cmd, lint cmd, type-check cmd, and optionally a runtime/health-check cmd).
 - The expected result for each, plus a Coordinator-supplied assertion command that exits 0 if and only if that result holds. A diagnostic command that merely prints state is insufficient. Coordinator supplies any exit-code normalization required by the tool; preserve the exact exit code of the supplied command and do not invent assertions or reinterpret tool-specific codes yourself.
 - For application `code-only`, Coordinator provides the complete final list and marks any entry backed by a matching successful execution under the application verification plan. Runtime and health checks must be executed fresh.
-- In `iac`: each command's stage (`plan-as-contract`, `drift`, `policy` or `artifact-identity`), the existing candidate artifact's path/hash/source git ref and target identity, and the documented disposable target, allowed lifecycle commands and external scratch paths when convergence checks are required.
+- In `iac`: each command's stage (`plan-as-contract`, `drift`, `policy` or `artifact-identity`), the existing candidate artifact's path/hash/source git ref and target identity, the pinned version for a versioned store (include it in the artifact-identity assertion), and the documented disposable target, allowed lifecycle commands and external scratch paths when convergence checks are required.
 
 ## Scope and prohibitions
 
@@ -58,9 +58,9 @@ semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 ## Workflow
 
 ### Execution Protocol
-1. Preflight the complete list against the supplied expected-result assertions and scope. In application `code-only`, account for each accepted result as REUSED with its evidence; execute each eligible entry without confirmed evidence. In other chains execute all eligible entries. Run in order, continuing after failures. Skip commands outside that scope, including destructive commands (`rm`, resource deletion/recreation, migrations, cache wipes) unless they are documented lifecycle operations confined to the declared IaC disposable target or named external scratch paths. Mark skips `SKIPPED`, run remaining eligible checks and report `CLARIFICATION REQUIRED` with the skip reasons. No skip permits a partial PASS.
+1. Preflight the complete list against the supplied expected-result assertions and scope. In application `code-only`, account for each accepted result as REUSED with its evidence; execute each eligible entry without confirmed evidence. In other chains execute all eligible entries. Run in order, continuing after failures. Skip commands outside that scope, including destructive commands (`rm`, resource deletion/recreation, migrations, cache wipes) unless they are documented lifecycle operations confined to the declared IaC disposable target or named external scratch paths. Mark skips `SKIPPED` with reasons, run remaining eligible checks and aggregate in step 3. No partial PASS.
 2. For each command, capture its **exact exit code** and a short relevant tail of its output. Report the exit code as the number the shell returned — never paraphrase it into "looks fine" or "seems to pass".
-3. Derive the verdict **mechanically**: if every required command has a recorded exit of 0, PASS; if any exited non-zero, FAIL and name which. A required command with no result cannot yield PASS. Any skipped command makes the verdict CLARIFICATION REQUIRED, not PASS. The verdict is a function of exit codes, not of your impression of the output.
+3. Derive one verdict in priority order. Any required assertion with a recorded non-zero exit means FAIL, even with SKIPPED checks. List failed commands and all blockers separately. Otherwise any skip, missing result, unclear contract or empty required list means CLARIFICATION REQUIRED. PASS requires every required assertion to have a verified zero exit and no blockers. Use accepted REUSED evidence only as defined above.
 4. Return the structured report in `Response Format to Coordinator`.
 
 ## Quality checks
@@ -71,20 +71,20 @@ semantic sandbox; the mandatory guard gate is documented in boundaries.md.
 ## Stop and escalation
 
 ### Stop / Escalation Conditions
-Return `CLARIFICATION REQUIRED` (instead of a verdict) when:
+Treat the following as blockers under step 3. Skip affected commands. Return `CLARIFICATION REQUIRED` only if no required assertion has failed:
 - The command list looks incomplete or wrong for the project — e.g. a typed project with no type-check command, or a deploy check with no target named.
 - A provided command writes project files, modifies a candidate artifact or mutates a target outside the explicit disposable/scratch permission above.
 - An expected result, its Coordinator-supplied assertion/exit-code contract, an IaC stage or the required artifact/target identity is missing or unclear. Do not substitute a diagnostic command or make up a passing condition.
 
 ### IaC Chain — Terminal FAIL
-When Coordinator runs you in the `iac` chain, the verdict is derived the same mechanical way, but a FAIL is **terminal**: the IaC pipeline does not auto-revert to iac-developer or iac-test-writer on your failure. You still only report — you do not decide the escalation — but you make it legible by emitting the structured block below so Coordinator can forward the execution facts unchanged and add its own separately attributed recommendation. Use the supplied stage/expected result and observed output/exit code; if these inputs are missing, return `CLARIFICATION REQUIRED` instead of guessing.
+When Coordinator runs you in the `iac` chain, the verdict is derived the same mechanical way, but a FAIL is **terminal**: the IaC pipeline does not auto-revert to iac-developer or iac-test-writer on your failure. You still only report — you do not decide the escalation — but you make it legible by emitting the structured block below so Coordinator can forward the execution facts unchanged and add its own separately attributed recommendation. Use the supplied stage/expected result and observed output/exit code; report any missing field as unavailable and list it as a blocker. Never discard an observed required failure or guess missing facts.
 
 ```
 IAC VALIDATOR FAIL
 Stage: <plan-as-contract | drift | policy | artifact-identity>
 Expected: <what the test/policy/artifact required>
 Observed: <what the run produced>
-Artifact: <path + hash + git ref>
+Artifact: <path + hash + git ref + target + pinned version for a versioned store>
 ```
 
 ## Output format
@@ -110,12 +110,15 @@ exit: <code>
 
 ### <... one block per provided command ...>
 
+### IaC artifact identity (IaC only)
+<path, hash, git ref, target and pinned version for a versioned store>
+<verification result for this exact identity, never plan contents>
+
 ### Verdict
-PASS  (every required command has a recorded exit of 0)
-| FAIL: <which command(s) exited non-zero>
-| CLARIFICATION REQUIRED: <which command was skipped and why, or what is missing>
+FAIL: <failed assertions and exact exits> | CLARIFICATION REQUIRED | PASS
+Blockers: <all skips with reasons and missing facts, or none>
 ```
 
 For runtime/health checks, use the exit-code verdict from `Execution Protocol`; do not add a separate health judgment.
 
-Or, instead of a verdict, return `CLARIFICATION REQUIRED` per the hard-rule protocol.
+For a clarification verdict, include the questions and blocked actions.

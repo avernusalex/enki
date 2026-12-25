@@ -218,7 +218,8 @@ def test_implicit_prepare_uses_approved_assets_after_source_is_moved(
 ):
     if source_type == "git_url":
         remote = tmp_path / "approved.git"
-        git(project, "clone", "--quiet", "--bare", str(approved_source), str(remote))
+        # Use Git's object transfer so the clone is safe during an automatic repack.
+        git(project, "clone", "--quiet", "--bare", "--no-local", str(approved_source), str(remote))
         source_args = ("--repo-url", remote.as_uri())
         remote_to_move = remote
     else:

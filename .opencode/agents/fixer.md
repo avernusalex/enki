@@ -20,7 +20,7 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 ### Input
 - Reviewer's findings (Coordinator provides them, each with an id and a severity).
 - The current diff.
-- The explicit list of files Coordinator authorized you to touch.
+- The active phase, review round, exact authorized paths with category/domain and verification checks from Coordinator.
 - The plan and the tests, for context only.
 
 ## Scope and prohibitions
@@ -28,7 +28,7 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 ### Scope (Strict)
 - **May write:** only the Coordinator-authorized files named by Reviewer's findings, and only changes required by those findings. No unrelated typing, naming, formatting or tidy-ups.
 - **Must not write:** any other file or change.
-- **Never write tests or policies.** You do not own the test contract: never tests, test_support or policy-as-code test contracts in any chain, wherever they reside. If a finding says a test or policy is wrong, that is not yours to fix — escalate so Coordinator re-routes it to the right author: Test-writer in `code-only`/`deploy-only`/`mixed`, iac-test-writer in `iac` (see Escalation).
+- **Never write tests or policies.** You do not own the test contract: never tests, test_support or policy-as-code test contracts in any chain, wherever they reside. Return test findings to Coordinator. In `deploy-only`, stop for scope resolution. No test author is authorized there. Route to Test-writer in `code-only` and iac-test-writer in `iac`. For `mixed`, use the active phase. Never switch phases yourself.
 
 ### Semantic ownership and invocation boundary
 Read `docs/llm/ownership.toml` and `docs/llm/boundaries.md` before acting. File

@@ -191,6 +191,10 @@ Architect returns exactly one of:
 
 ### IaC-mode terminal escalation (Validator)
 
+A required assertion failure takes precedence over skipped checks. Report
+all blockers alongside FAIL. Without a failure, any skip or missing evidence
+requires clarification. Only a complete successful validation permits PASS.
+
 Validator in the `iac` chain returns a terminal-escalation block on FAIL
 (plan-as-contract divergence, drift, policy violation, artifact identity
 mismatch). The IaC pipeline does **not** auto-revert to iac-developer or
@@ -204,7 +208,7 @@ IAC VALIDATOR FAIL
 Stage: <plan-as-contract | drift | policy | artifact-identity>
 Expected: <what the test/policy/artifact required>
 Observed: <what the run produced>
-Artifact: <path + hash + git ref>
+Artifact: <path + hash + git ref + target + pinned version for a versioned store>
 ```
 
 ## Round accounting

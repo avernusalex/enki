@@ -63,12 +63,16 @@ Milestone-sized work goes through `docs/llm/pipeline.md`:
 
 - `code-only`: Planner -> optional Architect -> Test-writer -> Developer ->
   Reviewer -> optional Fixer -> Validator.
-- `deploy-only`: Planner -> optional Architect -> DevOps -> Validator.
+- `deploy-only`: Planner -> optional Architect -> DevOps -> Reviewer ->
+  optional Fixer and mandatory re-review after fixes -> approved rollout
+  by DevOps when requested -> Validator.
 - `iac`: Planner -> optional Architect -> iac-test-writer -> iac-developer ->
   Reviewer -> optional Fixer -> Validator -> optional DevOps apply (only when
   the milestone explicitly requests apply against real infrastructure at a
   confirmed risk level).
-- `mixed`: code-only through Validator -> DevOps -> final Validator.
+- `mixed`: code-only through Validator -> DevOps -> Reviewer for any new
+  deployment diff and re-review after fixes -> authorized DevOps rollout
+  when requested -> final Validator.
 
 Local fixes use the shortened `fix` workflow in `docs/llm/pipeline.md`: Coordinator
 plans, optional Test-writer adds missing regression coverage, Developer implements,

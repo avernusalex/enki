@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 from threading import Barrier
+import tomllib
 
 import pytest
 from boundary_support import REPO_ROOT, git
@@ -15,6 +16,11 @@ from test_worktree import approved_source as approved_source
 
 
 VERIFICATION = "Unit checks passed and independent review approved"
+
+
+def installed_codex_profile(worktree, profile):
+    catalog = tomllib.loads((worktree / "docs/llm/model-profiles.toml").read_text())
+    return catalog["roles"]["coordinator"]["profiles"][profile]["codex"]
 
 
 class LocalQueue:
@@ -247,7 +253,7 @@ def test_component_routes_start_code_in_two_prepared_worktrees(queue):
         launch = state["launches"][-1]
         assert launch == {"agent": "codex", "worktree": f"repo-{root.name}::{worktree}",
                           "prompt": f"enki code {task['id']}", "prepared": True,
-                          "model": "gpt-6.2-sol", "effort": "high"}
+                          **installed_codex_profile(worktree, "balanced")}
     assert queue.load()["cards"]["team-unapproved"]["status"] == "open"
 
 
@@ -262,9 +268,10 @@ def test_agent_launch_uses_the_installed_code_mode_profile_override(queue, appro
 
     assert_success(queue.command(root, "run"))
 
-    assert (worktree_for(queue, "catalog") / catalog).read_bytes() == (root / catalog).read_bytes()
+    worktree = worktree_for(queue, "catalog")
+    assert (worktree / catalog).read_bytes() == (root / catalog).read_bytes()
     launch, = queue.load()["launches"]
-    assert (launch["model"], launch["effort"]) == ("gpt-6.2-sol", "medium"), (
+    assert {"model": launch["model"], "effort": launch["effort"]} == installed_codex_profile(worktree, "efficient"), (
         "Orca must launch using the installed code pipeline's balanced mode override"
     )
 

@@ -10,6 +10,7 @@ import yaml
 from boundary_support import (
     GO_POLICY, REPO_ROOT, audit, check, entry, plan_file, snapshot, write,
 )
+from test_model_profiles import matrix_profile, read_matrix
 
 
 TEMPLATES = REPO_ROOT / "flows/agent-pipeline/templates"
@@ -40,17 +41,16 @@ def native_metadata(runtime):
 @pytest.mark.parametrize("runtime", RUNTIMES)
 def test_security_reviewer_native_adapter_uses_approved_read_only_configuration(runtime):
     metadata = native_metadata(runtime)
+    expected = matrix_profile(read_matrix(), ROLE, "balanced", runtime)
 
     assert isinstance(metadata["description"], str) and metadata["description"].strip()
+    assert metadata["model"] == expected["model"]
     if runtime == "codex":
         assert metadata["name"] == ROLE
-        assert metadata["model"] == "gpt-6.2-sol"
-        assert metadata["model_reasoning_effort"] == "max"
+        assert metadata["model_reasoning_effort"] == expected["effort"]
         assert isinstance(metadata["developer_instructions"], str) and metadata["developer_instructions"].strip()
     else:
-        expected = "claude-opus-5-6" if runtime == "claude" else "anthropic/claude-opus-5-6"
-        assert metadata["model"] == expected
-        assert metadata["effort"] == "xhigh"
+        assert metadata["effort"] == expected["effort"]
         if runtime == "claude":
             assert metadata["name"] == ROLE
             assert {tool.strip() for tool in metadata["tools"].split(",")} == READ_TOOLS
@@ -74,20 +74,13 @@ def test_security_reviewer_has_one_single_tier_registry_entry():
 @pytest.mark.parametrize("runtime", RUNTIMES)
 def test_security_reviewer_compute_profiles_match_approved_quality_matrix(runtime):
     catalog = tomllib.loads((TEMPLATES / "docs/llm/model-profiles.toml").read_text())
+    matrix = read_matrix()
     assert ROLE in catalog["roles"], "All compute modes must resolve security-reviewer"
     profiles = catalog["roles"][ROLE]["profiles"]
 
     assert set(profiles) == PROFILE_NAMES
     for name, bindings in profiles.items():
-        if runtime == "codex":
-            expected = {"model": "gpt-6.3-astra" if name in {"quality", "max"} else "gpt-6.2-sol",
-                        "effort": "high" if name in {"efficient", "quality"} else "max"}
-        else:
-            model = "claude-sonnet-5-6" if name == "efficient" else "claude-opus-5-6"
-            if runtime == "opencode":
-                model = "anthropic/" + model
-            effort = "xhigh" if name in {"default", "balanced"} else "max"
-            expected = {"model": model, "effort": effort}
+        expected = matrix_profile(matrix, ROLE, name, runtime)
         assert bindings[runtime] == expected, f"security-reviewer/{name}/{runtime} differs from the approved matrix"
 
 

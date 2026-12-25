@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.25 - unreleased
+
+- Add `enki telemetry export <project> --output <file.jsonl>` for offline
+  analysis of existing runs. Export the latest sealed measurements per run,
+  including role order, active time, tokens, cost estimates and coverage.
+  Exclude free text, paths and raw identifiers. Keep missing values null
+  and refuse to overwrite existing files.
+- Generate the installed model catalog and native role defaults for Codex,
+  Claude Code and OpenCode from `flows/agent-pipeline/model-matrix.toml`.
+  Preserve the model assignments and reasoning levels from 0.1.24.
+- Build all 14 role prompts from shared Markdown blocks and role sources.
+  Check for stale generated files and verify parity across all three hosts.
+- Require review of deployment changes before rollout and re-review after
+  corrections. Have Planner select levels and escalation paths for the
+  active workflow and route test findings to an authorized role.
+- Require explicit IaC selection and verify the approved artifact, including
+  its pinned version in stores such as Vault, before applying it. Offer IaC
+  operations template v4 without overwriting project-owned instructions.
+- Make Validator report failed checks even when other required checks were
+  skipped or unavailable.
+
+## 0.1.24 - unreleased
+
+- Update the Codex Astra profiles to GPT-6.3 Astra and Claude Code and
+  OpenCode profiles to Claude Sonnet 5.6 and Opus 5.6. Add GPT-6.3 Astra
+  Standard rates to usage reports.
+
 ## 0.1.23
 
 - Add goal-scoped technical delegation to the multi-repository project

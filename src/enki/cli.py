@@ -19,9 +19,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 if __package__:
-    from . import worktree_source
+    from . import model_matrix, worktree_source
     from .tasks import git_task_paths, safe_path
 else:
+    import model_matrix
     import worktree_source
     from tasks import git_task_paths, safe_path
 
@@ -395,8 +396,19 @@ def sync_file(
     no_backup: bool,
     seed: bool = False,
     project_owned: bool = False,
+    rendered: bytes | None = None,
 ) -> str:
     relative = destination.relative_to(target_root)
+
+    def copy_source() -> None:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if rendered is None:
+            shutil.copy2(source, destination)
+        else:
+            destination.write_bytes(rendered)
+            if source.is_file():
+                shutil.copystat(source, destination)
+
     if seed and project_owned:
         raise RuntimeError(
             f"template cannot be both seed and project-owned: {relative}"
@@ -404,11 +416,14 @@ def sync_file(
     if not destination.exists():
         print(f"create  {relative}")
         if not dry_run:
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
+            copy_source()
         return "created"
 
-    if filecmp.cmp(source, destination, shallow=False):
+    matches = (
+        filecmp.cmp(source, destination, shallow=False)
+        if rendered is None else destination.read_bytes() == rendered
+    )
+    if matches:
         print(f"same    {relative}")
         return "same"
 
@@ -439,8 +454,7 @@ def sync_file(
     if not no_backup:
         backup_file(target_root, destination, backup_root, dry_run)
     if not dry_run:
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, destination)
+        copy_source()
     return "updated"
 
 
@@ -558,6 +572,7 @@ def sync_from_source(
     *,
     worktree_primary: Path | None = None,
     source_commit: str | None = None,
+    rendered: dict[Path, bytes] | None = None,
 ) -> int:
     commit = source_commit if source_commit is not None else git_commit(source_root)
     template_root = source_root / "flows" / args.flow / "templates"
@@ -567,7 +582,10 @@ def sync_from_source(
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     backup_root = target / ".enki" / "backups" / timestamp
     reference_root = target / ".enki" / "reference" / args.flow
-    templates = iter_template_files(template_root)
+    if rendered is None:
+        rendered = model_matrix.render_source(source_root, args.flow)
+    model_matrix.validate_destinations(target, rendered, None if args.no_backup else backup_root)
+    templates = sorted(set(iter_template_files(template_root)) | {template_root / path for path in rendered})
     preserve_paths = frozenset()
     if worktree_primary is not None:
         validate_worktree_destinations(target, backup_root, reference_root, template_root, templates)
@@ -605,6 +623,7 @@ def sync_from_source(
             no_backup=args.no_backup,
             seed=is_seed_template(relative),
             project_owned=is_project_owned_template(relative),
+            rendered=rendered.get(relative),
         )
         counts[status] += 1
 
@@ -655,10 +674,14 @@ def install_or_update(args: argparse.Namespace) -> int:
     ensure_repo(target)
 
     def install(source_root: Path) -> int:
-        status = sync_from_source(args, source_root, target)
+        try:
+            rendered = model_matrix.render_source(source_root, args.flow)
+            status = sync_from_source(args, source_root, target, rendered=rendered)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"Unable to install Enki flow: {exc}") from None
         if status == 0 and not args.dry_run:
             try:
-                worktree_source.cache_primary_installation(source_root, target)
+                worktree_source.cache_primary_installation(source_root, target, rendered=rendered)
             except (OSError, ValueError) as exc:
                 raise SystemExit(f"Unable to save Enki installation for worktrees: {exc}") from None
         return status
@@ -746,10 +769,12 @@ def primary_worktree(target: Path) -> Path:
     return primary.resolve()
 
 
-def installed_worktree_files(target: Path, template_root: Path) -> list[str]:
+def installed_worktree_files(
+    target: Path, template_root: Path, rendered: dict[Path, bytes]
+) -> list[str]:
     files = []
-    for source in iter_template_files(template_root):
-        relative = source.relative_to(template_root)
+    paths = {source.relative_to(template_root) for source in iter_template_files(template_root)}
+    for relative in sorted(paths | rendered.keys()):
         if relative.is_relative_to(Path("docs/llm/tasks")):
             continue
         destination = safe_path(target / relative)
@@ -844,14 +869,17 @@ def prepare_worktree(args: argparse.Namespace) -> int:
             if not source_supports_worktree_marker(source_root, WORKTREE_MARKER):
                 raise ValueError("Enki task helper does not support prepared worktree task records. "
                                  "Update the primary checkout from a source with worktree support.")
+            rendered = model_matrix.render_source(source_root, args.flow)
             lock_path = safe_path(git_dir / "enki-worktree-prepare.sqlite3")
             with closing(sqlite3.connect(lock_path, timeout=30)) as lock:
                 lock.execute("BEGIN IMMEDIATE")
                 if args.source_dir is None and worktree_ready(target, marker, files_marker, identity, common_dir):
                     return
-                sync_from_source(args, source_root, target, worktree_primary=primary, source_commit=source_commit)
+                sync_from_source(
+                    args, source_root, target, worktree_primary=primary, source_commit=source_commit, rendered=rendered
+                )
                 atomic_write(files_marker, {"files": installed_worktree_files(
-                    target, source_root / "flows" / args.flow / "templates"
+                    target, source_root / "flows" / args.flow / "templates", rendered
                 )})
                 atomic_write(marker, identity)
 
@@ -1006,14 +1034,17 @@ def build_parser() -> argparse.ArgumentParser:
         from .beads_orca import add_parser as add_beads_orca_parser
         from .memory import add_memory_parser
         from .project import add_project_parser
+        from .telemetry import add_parser as add_telemetry_parser
     else:
         from beads_orca import add_parser as add_beads_orca_parser
         from memory import add_memory_parser
         from project import add_project_parser
+        from telemetry import add_parser as add_telemetry_parser
 
     add_project_parser(subparsers)
     add_memory_parser(subparsers)
     add_beads_orca_parser(subparsers)
+    add_telemetry_parser(subparsers)
     parser.set_defaults(func=None)
     return parser
 
@@ -1027,7 +1058,7 @@ def main(argv: list[str] | None = None) -> int:
             git_dir, common_dir = git_task_paths(root)
             argv = ["worktree", "prepare", str(root)] if git_dir != common_dir else ["install", str(root)]
     if not argv or argv[0] not in {
-        "install", "update", "references", "project", "memory", "worktree", "beads-orca", "-h", "--help",
+        "install", "update", "references", "project", "memory", "worktree", "beads-orca", "telemetry", "-h", "--help",
     }:
         argv = ["install", *argv]
     parser = build_parser()

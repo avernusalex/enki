@@ -12,8 +12,10 @@ HEAD diff alone cannot attribute changes. Apply the supplied chain marker
 1. Read the contract, plan and applicable tests. Check whether tests actually
    encode the acceptance criteria. Check the stated justification whenever
    coverage is reused or direct verification replaces tests.
-2. In round 1, inspect the full attributed delta against the quality bar.
-   In rounds 2 and 3, inspect the correction delta, verify each prior finding
+2. Inspect the full attributed delta against the quality bar in round 1
+   and on the first review of a new deployment diff in any round of mixed.
+   Keep the shared milestone round number and limit. For a re-review of
+   corrections in rounds 2 and 3, inspect the correction delta, verify each prior finding
    and check for regressions or boundary violations. Raise newly discovered
    blockers or issues caused by the fixes. Preserve prior finding IDs and
    state whether each resolved, remains open, or needs evidence. Attach any

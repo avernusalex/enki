@@ -153,6 +153,13 @@ Long-lived known limitations and intentionally deferred work.
 
 ### TD-010 — Runtime telemetry adapters and recovery limits
 
+- In 0.1.25, the offline export reads sealed records only. Use stable local
+  directories and a filesystem supporting exclusive hard links. Missing token
+  data and unsupported prices remain unknown. Export-local ordinals cannot
+  link runs across files. The exporter retains projected rows for deduplication.
+  Revisit storage and publication if large archives or other filesystems are
+  needed. Verify any change against resumed, conflicting and partial journals.
+
 - Introduced: 2026-10-26, version 0.1.13; ADR 0002.
 - Owner/context: native token collection is implemented for observed Codex local
   metadata only. Claude/OpenCode use real journal timings with unavailable tokens.

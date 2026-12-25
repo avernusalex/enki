@@ -1,8 +1,34 @@
 # Model profiles and modes
 
 This file and the three TOML catalogs are Enki-managed. `enki update` installs
-and refreshes them; change upstream templates to distribute policy changes.
+and refreshes them. Make policy changes in the Enki source repository.
 They govern compute selection, never role permissions or workflow gates.
+
+## Editing model assignments in the Enki source repository
+
+Edit only `flows/agent-pipeline/model-matrix.toml` for model IDs and reasoning
+efforts. The `models` table maps aliases to provider IDs. Each role has
+`efficient`, `balanced`, `quality` and `max` bindings of the form `alias:effort`.
+An omitted OpenCode binding inherits Claude's effort and adds the `anthropic/`
+prefix to its model ID. An explicit `opencode` binding uses its exact model ID.
+The generated `default` profile copies `balanced`. Both are the native baseline.
+Mode routing and pipeline overrides remain separate from model assignments.
+
+From the Enki source checkout run these commands to refresh and verify the
+distribution templates before publishing. The third command refreshes the
+installed copies in the source checkout.
+
+```sh
+python3 -B src/enki/model_matrix.py --write
+python3 -B src/enki/model_matrix.py --check
+python3 -B scripts/sync_agent_flow.py . --source-dir .
+```
+
+The packaged and standalone installers also derive the installed catalog and
+native metadata from the source matrix. Older source trees without a matrix
+retain their existing catalog and adapters. Keep the generated files in the
+distribution for older clients. Never edit generated assignments in a target
+project. A running client may require a new session to pick up changed defaults.
 
 ## Catalogs
 
@@ -64,7 +90,7 @@ Initial modes:
 | efficient | true | Cost-conscious role profiles; no junior promotion or fewer required checks. |
 | balanced | true | Current working assignments, explicitly selected as a mode. |
 | quality | true | Stronger reasoning and model profiles where configured. |
-| max | true | Maximum justified compute per role: Codex uses Sol/Astra; Claude/OpenCode use role-specific Sonnet/Opus profiles. |
+| max | true | Highest configured compute policy for the selected role and runtime. |
 | fast | false | Reserved until complete latency-oriented profiles are supplied. |
 
 `cost-efficient` was renamed, not aliased: reject it with
@@ -102,8 +128,7 @@ policy intentions, not measured guarantees of cost, latency or security quality.
    spawn model/reasoning overrides, use a fresh invocation with the resolved role
    instructions and complete approved inputs; respect host context/fork restrictions.
    Claude/OpenCode use their supported model/effort options, subject to installed
-   client/provider support. Claude Code added the 5.6 model IDs in
-   [2.1.354](https://code.claude.com/docs/en/changelog#2-1-354).
+   client/provider support.
    Do not rewrite shared adapter files in the checkout
    per invocation or create unregistered role variants to bypass profile support.
 6. If the requested settings cannot be applied or are overridden by host policy,
@@ -151,5 +176,4 @@ python3 scripts/check_files_map.py
 ```
 
 Catalog validation does not establish account entitlement, native option support
-or measured quality. Live-host validation remains tracked in TD-008. Keep native
-metadata and default profiles aligned when changing a default model.
+or measured quality. Live-host validation remains tracked in TD-008.

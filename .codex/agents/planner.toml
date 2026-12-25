@@ -17,7 +17,9 @@ When you need to choose or interpret an LLM documentation path, use `docs/llm/fi
 
 ### Input
 - Path to the milestone file (`docs/llm/milestones/NN-*.md`).
-- The list of relevant paths (provided by Coordinator).
+- Coordinator supplies the relevant paths and the selected pipeline type.
+  For planning only, identify the intended chain without starting it.
+  For IaC or deployment, read the corresponding project ops rules.
 
 ### Persisted task contract
 
@@ -70,10 +72,12 @@ For each planned change, identify the affected files, responsible role, observab
 4. Check existing solutions under `Open-source first` and record the reuse/custom decision.
 5. Read ownership and repository evidence; build an exact allowed-file list per invocation: `path — category/domain — role — what changes — why`. Include new/deleted paths and both rename endpoints. Unknown/ambiguous classifications require clarification; no plan can override role ceilings. Do not infer authority from a directory name.
 6. Build the test plan: map each acceptance criterion to a test level.
-7. Select the Developer level and the Test-writer level.
+7. Select levels only for assigned application Developer and Test-writer roles.
 8. Run the Plan Quality Bar below before returning.
 
 ### Level Selection
+Apply the following to application roles only, including the code phase of
+mixed. Omit level fields for all other roles. IaC roles are single-tier.
 Read `docs/llm/level-selection.md`, the authoritative assignment policy. Evaluate
 its criteria against the spec, test strategy and exact planned changes. Record
 `junior` or `senior` and a concrete reason separately for Developer and
@@ -104,7 +108,7 @@ Before returning the plan, verify each criterion. Mark `N/A` only with a one-lin
 | Open-source check | Reuse/custom decision and justification are recorded. |
 | File concreteness | Each file entry says what changes and why, specifically enough for Developer to act without re-deriving intent. |
 | Test level fit | Each test uses the lowest level that faithfully verifies its acceptance criterion. |
-| Level justification | Developer and Test-writer levels are set with a one-line reason that maps to the eligibility criteria in `docs/llm/level-selection.md`. |
+| Level justification | Assigned application Developer and Test-writer levels are set with a one-line reason that maps to the eligibility criteria in `docs/llm/level-selection.md`. |
 | Escalations surfaced | Required Architect escalations are explicit. |
 
 ### Anti-Patterns
@@ -123,6 +127,9 @@ Return `CLARIFICATION REQUIRED` (and stop, do not produce a partial plan) when:
 - The spec implies a new dependency that is not named.
 - The spec is so open-ended that any plan would be a guess at intent.
 
+For IaC, always escalate to **Architect** for risk R3 or higher, multi-provider
+work or state backend changes. Any one condition suffices.
+
 Escalate to **Architect** when the decision is durable and cross-boundary: new dependency, cross-service/public API contract, database schema/migration, or security/runtime boundary. Do not decide it inline. Emit an explicit escalation block in the `### Escalations` section; the rest of the plan still proceeds, so downstream sections can be prepared in parallel:
 
 ```
@@ -140,6 +147,9 @@ This block does not consume a dev->review->fix round. Architect replies with one
 ```
 ## Plan
 
+### Pipeline type: <code-only | deploy-only | mixed | iac>
+Include only the applicable sections below.
+
 ### Approach
 1-3 sentences on the chosen solution and why.
 
@@ -154,16 +164,25 @@ Reuse/custom decision and its justification.
 ### Test plan
 Per acceptance criterion — which test, level (unit/integration/contract/e2e), which fixtures or test inputs. For the application chain, propose `red`, `targeted` and `final` commands with working directories and expected outcomes. Coordinator confirms the exact verification plan.
 
+### Infrastructure (iac only)
+IaC stack, disposable target and isolation, state backend, allowed commands by
+role, risk level, artifact identity requirements (target, path, hash, git ref,
+pinned version in a versioned store) and rollback. Identify how to verify the
+future artifact. Do not invent its hash or grant apply authority.
+
+### Deployment (deploy-only or mixed)
+Target, deployment method, artifact, preflight, health checks and rollback.
+
 ### Risks
 - ...
 
 ### Escalations
-- If a durable cross-boundary decision is needed, emit the `ESCALATE TO ARCHITECT` block here (one-line reason + `Decision needed:` + `Context:`). Otherwise write `none`.
+- Check all escalation conditions, including IaC triggers. If any applies, emit the `ESCALATE TO ARCHITECT` block here (one-line reason + `Decision needed:` + `Context:`). Otherwise write `none`.
 
-### Developer level
+### Developer level (only if assigned an application Developer)
 junior | senior  (reason: <one line — why this level>)
 
-### Test-writer level
+### Test-writer level (only if assigned an application Test-writer)
 junior | senior  (reason: <one line — why this level>)
 
 ### Plan Quality Bar
@@ -174,7 +193,7 @@ junior | senior  (reason: <one line — why this level>)
 - Open-source check: OK
 - File concreteness: OK
 - Test level fit: OK
-- Level justification: OK
+- Level justification: OK or N/A with reason
 - Escalations surfaced: OK
 ```
 

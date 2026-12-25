@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import zlib
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 
 ARCHIVE_NAME = "enki-worktree-source.zip"
@@ -61,7 +61,9 @@ def valid_member(name: str, template_prefix: str) -> bool:
     )
 
 
-def cache_primary_installation(source_root: Path, target: Path) -> None:
+def cache_primary_installation(
+    source_root: Path, target: Path, *, rendered: dict[Path, bytes] | None = None
+) -> None:
     git_dir = Path(git_output(target, "rev-parse", "--absolute-git-dir")).resolve()
     common_dir = Path(git_output(target, "rev-parse", "--path-format=absolute", "--git-common-dir")).resolve()
     if git_dir != common_dir:
@@ -71,8 +73,10 @@ def cache_primary_installation(source_root: Path, target: Path) -> None:
     identity = validated_identity(json.loads((target / ".enki/flow.lock").read_text(encoding="utf-8")))
     templates = source_root / "flows" / identity["flow"] / "templates"
     template_prefix = templates.relative_to(source_root).as_posix() + "/"
-    files = [source_root / name for name in SOURCE_FILES if (source_root / name).is_file()]
-    files.extend(path for path in templates.rglob("*") if path.is_file())
+    rendered_files = {templates / path: content for path, content in (rendered or {}).items()}
+    files = {source_root / name for name in SOURCE_FILES if (source_root / name).is_file()}
+    files.update(path for path in templates.rglob("*") if path.is_file())
+    files.update(rendered_files)
     fd, scratch = tempfile.mkstemp(prefix=".enki-worktree-source-", dir=common_dir)
     try:
         with os.fdopen(fd, "wb") as stream:
@@ -82,7 +86,13 @@ def cache_primary_installation(source_root: Path, target: Path) -> None:
                     name = path.relative_to(source_root).as_posix()
                     if not valid_member(name, template_prefix) or not path.resolve().is_relative_to(source_root):
                         raise ValueError(f"Unsafe Enki source file: {path}")
-                    archive.write(path, name)
+                    if path not in rendered_files:
+                        archive.write(path, name)
+                    else:
+                        member = ZipInfo.from_file(path, name) if path.is_file() else ZipInfo(name)
+                        if not member.external_attr:
+                            member.external_attr = 0o100644 << 16
+                        archive.writestr(member, rendered_files[path], compress_type=ZIP_DEFLATED)
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(scratch, common_dir / ARCHIVE_NAME)

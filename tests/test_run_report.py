@@ -76,7 +76,7 @@ def test_current_version_matches_package_metadata():
 
     metadata = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
 
-    assert __version__ == metadata["project"]["version"] == "0.1.23"
+    assert __version__ == metadata["project"]["version"] == "0.1.25"
 
 
 @pytest.mark.parametrize("command,status", [
@@ -716,6 +716,7 @@ def rendered_overview(snapshot, destination):
 
 
 @pytest.mark.parametrize("model,credits,dollars", [
+    ("gpt-6.3-astra", 262, 10.48),
     ("gpt-6.2-astra", 262, 10.48),
     ("gpt-6.2-sol", 65.5, 2.62),
     ("gpt-6.1-terra", 32.75, 1.31),
@@ -733,7 +734,7 @@ def test_overview_measured_usage_prices_cache_and_reasoning_subsets_once(overvie
         assert view["estimates"][key]["coverage"] == "measured"
         assert view["estimates"][key]["reason"]
         assert view["invocations"][0]["estimates"][key]["value"] == pytest.approx(expected)
-    assert view["pricing"]["verified_at"] == "2026-11-21"
+    assert view["pricing"]["verified_at"] == "2026-12-22"
     assert {"https://learn.chatgpt.com/docs/pricing", "https://developers.openai.com/api/docs/pricing"} <= set(view["pricing"]["sources"])
     assert view["pricing"]["assumptions"] and all(view["pricing"]["assumptions"])
 

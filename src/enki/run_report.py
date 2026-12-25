@@ -755,6 +755,7 @@ def reconcile(run, state, events):
 
 # Public Standard rates per million tokens: uncached input, cached input, output.
 REPORT_RATES = {
+    'gpt-6.3-astra': {'codex_standard_credits': [200, 10, 1000], 'api_standard_short_usd': [8, .4, 40]},
     'gpt-6.2-astra': {'codex_standard_credits': [200, 10, 1000], 'api_standard_short_usd': [8, .4, 40]},
     'gpt-6.2-sol': {'codex_standard_credits': [50, 2.5, 250], 'api_standard_short_usd': [2, .1, 10]},
     'gpt-6.1-terra': {'codex_standard_credits': [25, 1.25, 125], 'api_standard_short_usd': [1, .05, 5]},
@@ -864,7 +865,7 @@ def report_view(snapshot):
     return {'schema_version': 1, 'timing': timing,
             'tokens': report_tokens(snapshot['totals']['tokens'], snapshot['totals']['coverage']),
             'estimates': estimates, 'invocations': invocations,
-            'pricing': {'verified_at': '2026-11-21', 'sources': ['https://learn.chatgpt.com/docs/pricing',
+            'pricing': {'verified_at': '2026-12-22', 'sources': ['https://learn.chatgpt.com/docs/pricing',
                          'https://developers.openai.com/api/docs/pricing'],
                         'assumptions': REPORT_ASSUMPTIONS, 'rates_per_million': REPORT_RATES}}
 

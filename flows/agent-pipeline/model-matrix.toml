@@ -1,0 +1,102 @@
+# Edit model IDs once here and choose the alias and reasoning effort per role.
+# The native default is balanced. OpenCode inherits Claude with the anthropic/
+# prefix unless an explicit opencode binding is supplied in the profile.
+schema_version = 1
+
+[models]
+astra = "gpt-6.3-astra"
+haiku = "claude-haiku-5-5"
+luna = "gpt-6-luna"
+opus = "claude-opus-5-6"
+sol = "gpt-6.2-sol"
+sonnet = "claude-sonnet-5-6"
+
+[roles.coordinator]
+efficient = { codex = "sol:medium", claude = "sonnet:medium" }
+balanced = { codex = "sol:high", claude = "sonnet:high" }
+quality = { codex = "sol:high", claude = "sonnet:high" }
+max = { codex = "sol:xhigh", claude = "sonnet:xhigh" }
+
+[roles.architect]
+efficient = { codex = "sol:medium", claude = "sonnet:medium" }
+balanced = { codex = "astra:high", claude = "opus:high" }
+quality = { codex = "astra:xhigh", claude = "opus:xhigh" }
+max = { codex = "astra:max", claude = "opus:max" }
+
+[roles.auditor]
+efficient = { codex = "sol:low", claude = "sonnet:low" }
+balanced = { codex = "sol:medium", claude = "sonnet:medium" }
+quality = { codex = "sol:high", claude = "sonnet:high" }
+max = { codex = "astra:high", claude = "opus:high" }
+
+[roles.developer]
+efficient = { codex = "sol:low", claude = "sonnet:low" }
+balanced = { codex = "sol:medium", claude = "sonnet:medium" }
+quality = { codex = "sol:high", claude = "sonnet:high" }
+max = { codex = "sol:max", claude = "opus:high" }
+
+[roles.developer-junior]
+efficient = { codex = "luna:medium", claude = "haiku:medium" }
+balanced = { codex = "luna:high", claude = "haiku:high" }
+quality = { codex = "sol:medium", claude = "sonnet:medium" }
+max = { codex = "sol:high", claude = "sonnet:high" }
+
+[roles.devops]
+efficient = { codex = "sol:medium", claude = "sonnet:medium" }
+balanced = { codex = "sol:medium", claude = "sonnet:medium" }
+quality = { codex = "sol:high", claude = "sonnet:high" }
+max = { codex = "sol:max", claude = "opus:high" }
+
+[roles.fixer]
+efficient = { codex = "luna:medium", claude = "haiku:medium" }
+balanced = { codex = "luna:high", claude = "sonnet:medium" }
+quality = { codex = "sol:high", claude = "sonnet:high" }
+max = { codex = "sol:xhigh", claude = "sonnet:xhigh" }
+
+[roles.iac-developer]
+efficient = { codex = "sol:medium", claude = "sonnet:medium" }
+balanced = { codex = "sol:medium", claude = "sonnet:medium" }
+quality = { codex = "sol:high", claude = "sonnet:high" }
+max = { codex = "sol:max", claude = "opus:high" }
+
+[roles.iac-test-writer]
+efficient = { codex = "sol:medium", claude = "sonnet:medium" }
+balanced = { codex = "sol:medium", claude = "sonnet:medium" }
+quality = { codex = "sol:high", claude = "sonnet:high" }
+max = { codex = "sol:max", claude = "opus:high" }
+
+[roles.planner]
+efficient = { codex = "sol:low", claude = "sonnet:low" }
+balanced = { codex = "sol:high", claude = "sonnet:high" }
+quality = { codex = "sol:xhigh", claude = "sonnet:xhigh" }
+max = { codex = "astra:high", claude = "opus:high" }
+
+[roles.reviewer]
+efficient = { codex = "sol:medium", claude = "sonnet:medium" }
+balanced = { codex = "sol:medium", claude = "opus:high" }
+quality = { codex = "sol:xhigh", claude = "opus:xhigh" }
+max = { codex = "astra:max", claude = "opus:max" }
+
+[roles.test-writer]
+efficient = { codex = "luna:high", claude = "haiku:high" }
+balanced = { codex = "sol:medium", claude = "sonnet:medium" }
+quality = { codex = "sol:high", claude = "sonnet:high" }
+max = { codex = "sol:max", claude = "opus:high" }
+
+[roles.test-writer-junior]
+efficient = { codex = "luna:medium", claude = "haiku:medium" }
+balanced = { codex = "luna:high", claude = "haiku:high" }
+quality = { codex = "sol:medium", claude = "sonnet:medium" }
+max = { codex = "sol:high", claude = "sonnet:high" }
+
+[roles.validator]
+efficient = { codex = "luna:medium", claude = "haiku:medium" }
+balanced = { codex = "luna:high", claude = "haiku:high" }
+quality = { codex = "luna:high", claude = "haiku:high" }
+max = { codex = "sol:medium", claude = "sonnet:medium" }
+
+[roles.security-reviewer]
+efficient = { codex = "sol:high", claude = "sonnet:max" }
+balanced = { codex = "sol:max", claude = "opus:xhigh" }
+quality = { codex = "astra:high", claude = "opus:max" }
+max = { codex = "astra:max", claude = "opus:max" }

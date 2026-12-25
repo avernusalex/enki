@@ -4,12 +4,40 @@ This file is the Coordinator handoff log. Keep it factual and short.
 
 ## Current Status
 
-- Release version: `0.1.23`.
-- Release scope: a project coordinator can clarify goals, register related repositories with read/write access, delegate scoped decisions, publish tasks to a local Beads board and verify the combined output from Orca workers.
-- Pending clarification: none. Native Claude acceptance awaits authentication on the validation host.
-- The previous queue release passed 694 tests and closed three cards across two repositories on macOS with Orca 1.4.304 and Beads 1.3.2.
+- Follow the [Enki development and experiment rules](../architecture/development.md)
+  for language, environment and runtime independence. Keep the workflow compiler,
+  role handoff and requirements traceability experiments outside 0.1.25.
 
-## Current release validation
+- Development version: `0.1.25` (unreleased).
+- The 0.1.24 working tree based on `4711f80` is the comparison baseline.
+  Keep Adaptive Testing and Requirements Intelligence out of the shipped flow.
+- Pending clarification: none.
+- The 0.1.22 queue release passed 694 tests and closed three cards across two repositories on macOS with Orca 1.4.304 and Beads 1.3.2.
+
+## 0.1.25 local telemetry export
+
+The terminal command `enki telemetry export <project> --output <new.jsonl>`
+reads sealed snapshots. See README.md and ADR 0006. Milestone 06 passed
+review and all 816 tests, prompt parity, docs map and offline wheel validation.
+Copied journals yielded 65 runs and 333 invocation rows, skipping 17 running
+records. No live benchmarks or global CLI update.
+
+## 0.1.25 shared role prompts
+
+Role bodies live in `flows/agent-pipeline/roles/`. Edit common blocks in
+`flows/agent-pipeline/shared-prompts/`. Run `scripts/build_prompts.py --write`
+with the project Python, followed by `--check` and the agent parity checker.
+The distributed adapters remain self-contained. No changes to model selection.
+
+## 0.1.25 model assignments
+
+Edit `flows/agent-pipeline/model-matrix.toml` for model IDs and effort.
+Refresh checked-in templates with `python3 -B src/enki/model_matrix.py --write`
+and verify with `--check` using Python 3.11+. The v24 assignments are retained.
+The source CLI and standalone updater render the matrix during installation.
+Older CLIs consume the committed generated templates. Host validation remains TD-008.
+
+## 0.1.23 release validation
 
 The release passed 755 automated tests, 14-role parity, the 46-file documentation map and the installed-wheel smoke check. Two offline builds reproduced identical artifacts.
 

@@ -5,6 +5,23 @@ Development-only evaluation data for Enki agent roles.
 This directory is intentionally **not** part of `flows/*/templates`, so it is
 not installed into target repositories by `enki install` or `enki update`.
 
+## Portability checks
+
+Apply the [development rules](../docs/architecture/development.md) to each
+experiment. Record evidence or an explicit coverage gap for all three checks.
+
+- **Language agnostic.** Vary the project language and toolchain while keeping
+  the same declared criteria, exit outcomes and evidence. Compare decisions.
+- **Environment agnostic.** Vary paths, execution targets and backends. Check
+  that missing capabilities remain visible and cannot silently turn green.
+- **Runtime agnostic.** Replay equivalent events from different host adapters.
+  Verify that the shared decision logic needs no agent process, live model call
+  or external scheduler. Distinguish synthetic fixtures from real host coverage.
+
+Keep experimental mechanisms out of distributed flows until explicitly selected
+for release. Report quality, elapsed time and cost separately, distinguishing
+measured values from projections and disclosing missing observations.
+
 ## Goals
 
 - Compare role prompt versions across releases.

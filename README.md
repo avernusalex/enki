@@ -2,12 +2,16 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current version: **0.1.23**.
+Current version: **0.1.25**.
 
 Reviewer receives the protocol for its assigned review, and implementation and
 test authors receive the resolved contract from Coordinator. Model and reasoning
-profiles for Codex, Claude Code and OpenCode are defined in
-[`model-selection.md`](flows/agent-pipeline/templates/docs/llm/model-selection.md).
+assignments for Codex, Claude Code and OpenCode come from
+[`model-matrix.toml`](flows/agent-pipeline/model-matrix.toml).
+Edit model IDs and efforts there, then run `python3 -B src/enki/model_matrix.py --write`
+and `python3 -B src/enki/model_matrix.py --check` to refresh and verify the
+distribution. See [model selection](flows/agent-pipeline/templates/docs/llm/model-selection.md)
+for installation, mode overrides and native runtime checks.
 
 The first bundled flow is `agent-pipeline`: a multi-agent milestone workflow
 with synchronized role definitions for Claude Code, OpenCode, and Codex CLI.
@@ -161,14 +165,24 @@ python3 .enki/sync_agent_flow.py . --ack-reference docs/llm/audit/README.md
 Once acknowledged, unchanged references do not prompt again. A later template
 change rewrites the reference and makes it pending again.
 
-Check that role prompts are synchronized across supported tools:
+## Building role prompts
 
-Install development dependencies with `uv sync --dev` first. The checker
-validates the registry inventory, adapter metadata and prompt-body parity.
+Edit [role sources](flows/agent-pipeline/roles) and
+[shared prompt blocks](flows/agent-pipeline/shared-prompts) in the Enki checkout.
+The build expands includes into the three native adapter formats before
+distribution. The installers consume the checked-in, self-contained prompts.
+
+Run `uv sync --dev` once. From the repository root, regenerate the adapters and
+verify the result before updating any target.
 
 ```bash
-uv run --dev python scripts/check_agent_parity.py
+uv run --dev python -B scripts/build_prompts.py --write
+uv run --dev python -B scripts/build_prompts.py --check
+uv run --dev python -B scripts/check_agent_parity.py
 ```
+
+See the [flow authoring guide](flows/agent-pipeline/README.md#building-role-prompts)
+for include syntax, ownership of metadata and compatibility.
 
 Run development-only role evals:
 
@@ -570,6 +584,48 @@ Protocol, metric definitions and CLI examples:
 Use `enki update /path/to/project --source-dir /path/to/enki` to update a target
 from a local Enki checkout. The Enki source repository also uses its own
 checkout for bootstrap.
+
+### Export telemetry from an existing project
+
+Run this terminal command with Enki 0.1.25 or later. Choose a new output file.
+Projects with compatible local run journals need no update or rerun.
+
+```sh
+enki telemetry export /path/to/project --output ~/enki-metrics.jsonl
+```
+
+The exporter reads the selected project's local `.enki/runs` collection offline. It
+reads run state and sealed snapshots only. It never scans chat sessions, runs
+project code or uploads data. Use a stable local collection and a destination
+outside it on a filesystem that supports hard links. Symlinks and existing
+destinations are rejected. The output is private to the current user.
+
+Each UTF-8 JSON line describes one run. Schema version 1 uses `project` 1 and
+a one-based `run` number local to this file. It includes `flow`, `runtime`,
+`status`, the latest cumulative `epoch`, `duration_ms`, `tokens`, `coverage`
+and an ordered `invocations` list. Invocation `index` and `parent` refer to
+zero-based positions in that list. A null parent identifies the coordinator.
+Rows include role, model, effort, status, duration, coverage, token counters,
+finding count and `estimates` in Codex credits and API Standard/Short USD.
+
+- Run duration measures active coordinator time across sealed epochs. Gaps
+  between epochs are excluded. Adding child durations counts overlapping
+  work twice. Cached input and reasoning output are already part
+  of input and output respectively.
+- Coverage is `measured`, `partial` or `unavailable`. Partial totals include
+  known values only. Missing measurements and unknown prices stay null.
+  Estimates use the exporting CLI's rate table and are separate from billing.
+- The exporter replaces unknown roles with `other` and unknown models and
+  efforts with null. It leaves out free text, raw identifiers, paths and
+  absolute timestamps. Review metrics before sharing them since timing and
+  usage patterns can still reveal activity.
+
+The command prints counts for exports, coverage, running directories,
+duplicates and invalid inputs. Running directories are skipped. Copies of
+the same run contribute only the highest valid epoch. Conflicting snapshots
+at that epoch exclude the run. Exit 0 means at least one run was exported
+without invalid inputs. Exit 2 can leave a valid subset when some entries
+are invalid. No empty file is published.
 
 ## Local corrections with `enki fix`
 

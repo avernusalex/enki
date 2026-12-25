@@ -145,10 +145,13 @@ become zero: a known monetary subtotal must be explicitly partial, including
 the number of covered invocations. Even complete token/rate coverage produces
 an estimate, not proof of an actual debit or subscription-limit consumption.
 
-The current catalog covers GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna,
-verified on **2026-10-27** against the official
+The current catalog covers GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna.
+It also covers GPT-6.2 Astra for existing runs. Rates were verified on
+**2026-12-22** against the official
 [Codex credit rates](https://learn.chatgpt.com/docs/pricing) and
-[API prices](https://developers.openai.com/api/docs/pricing). Rates, source URLs,
+[API prices](https://developers.openai.com/api/docs/pricing), including the
+[GPT-6.2 Astra model page](https://developers.openai.com/api/docs/models/gpt-6.2-astra).
+Rates, source URLs,
 verification date and assumptions are embedded in `report-view-data`, alongside
 derived timing, tokens and estimates. `report-data` retains the sealed snapshot;
 the persisted epoch schema and counters are unchanged. Rendering never requests

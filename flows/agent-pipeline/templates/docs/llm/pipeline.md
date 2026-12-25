@@ -6,7 +6,7 @@
 |----------------|-------------|--------------------|
 | Claude Code | Главный Claude в чате | `Task(subagent_type="planner", prompt=...)` |
 | OpenCode | Primary agent (`build` или кастомный) | `@planner ...` или Task tool |
-| Codex CLI | Главный Codex thread (рекомендуется gpt-6.2-sol, high) | `spawn_agent("planner", prompt=...)` (нативный tool) |
+| Codex CLI | Главный Codex thread | `spawn_agent("planner", prompt=...)` (нативный tool) |
 
 Pipeline и роли — **те же**. Различия только в инструмент-специфичном API. Файлы агентов — в `.claude/agents/`, `.opencode/agents/` и `.codex/agents/` с одинаковым телом system prompt'а.
 
@@ -40,12 +40,12 @@ USER: enki full <prompt>
 Coordinator:
 1. Резолвит `<prompt>`: селектор → читает майлстоун из выбранного хранилища; цель → генерирует черновик майлстоуна и **подтверждает acceptance criteria** у пользователя перед запуском (нельзя выдумывать AC). Во внешнем режиме использует `memory records milestone` и `memory put milestone`; в локальном режиме читает `docs/llm/milestones/NN-*.md`.
 2. Если spec неоднозначен → `CLARIFICATION REQUIRED` пользователю, pipeline **не запускается**.
-3. Определяет тип: `code-only` / `deploy-only` / `iac` / `mixed`.
-4. Запускает соответствующую цепочку.
+3. Определяет тип для `full`: `code-only` / `deploy-only` / `mixed`.
+4. Если реализация требует IaC, сохраняет контекст и останавливается до назначения исполнителей. Предлагает `enki iac` и ждёт явного выбора (explicit selection). Не включает IaC в `mixed`. Иначе запускает выбранную цепочку.
 
 Команда `enki plan <prompt>` запускает только планирование (Planner, плюс Architect при эскалации), без тестов и имплементации.
 
-Команда `enki iac <prompt>` запускает цепочку `iac` для изменений в project-declared `deployment_iac/iac` и `manifests_build/iac` независимо от каталогов. Coordinator не выбирает `iac` автоматически из `code-only` — команда явная, чтобы операции против реальной инфры не запускались по ошибке. `iac` чейн требует заполненного `docs/llm/ops/iac.md` (особенно disposable-target и allowed commands) — иначе `iac-test-writer` и `iac-developer` вернут `CLARIFICATION REQUIRED`.
+Команда `enki iac <prompt>` запускает цепочку `iac` для изменений в project-declared `deployment_iac/iac` и `manifests_build/iac` независимо от каталогов. Coordinator не выбирает `iac` автоматически. До запуска проверяет обязательные сведения из `docs/llm/ops/iac.md` согласно commands.md. Если они отсутствуют, запрашивает уточнение. Для работы без запуска цепочки доступно планирование по явному запросу.
 
 ---
 
@@ -295,30 +295,30 @@ not authorize implementing the behavior under test early.
 ### code-only
 
 ```
-Planner (sonnet)
+Planner
    ↓ план
 Coordinator: сохраняет ## Plan в майлстоун выбранного хранилища; для task selector — в chat/run context с указателем в записи передачи работы
    ↓
-[Architect (opus)] — только если Planner вернул эскалацию
+[Architect] — только если Planner вернул эскалацию
    ↓
 [Test-dependency preparation] — если нужны отсутствующие одобренные зависимости; без реализации поведения.
    ↓
-Test-writer (senior, sonnet) или Test-writer-Junior (haiku) — красные тесты. Уровень берётся из поля `### Test-writer level` в плане Planner'а. По умолчанию — senior.
+Test-writer (senior) или Test-writer-Junior — красные тесты. Уровень берётся из поля `### Test-writer level` в плане Planner'а. По умолчанию — senior.
    ↓
 Coordinator: запускает тесты — все новые FAIL по правильной причине (AssertionError / ImportError)? Если нет, Test-writer переделывает.
 Если Test-writer-Junior вернул блок `ESCALATE TO SENIOR TEST-WRITER` — Coordinator поднимает задачу на senior Test-writer'а без участия пользователя. Эскалация юниора не тратит раунд (см. Reviewer-loop ниже).
    ↓
-Developer (senior, sonnet) или Developer-Junior (haiku) — реализация. Уровень берётся из поля `### Developer level` в плане Planner'а. По умолчанию — senior.
+Developer (senior) или Developer-Junior — реализация. Уровень берётся из поля `### Developer level` в плане Planner'а. По умолчанию — senior.
    ↓
 Coordinator: выполняет boundary_guard audit по baseline этой invocation, проверяет результаты targeted и запускает недостающие целевые проверки. Полный обязательный набор выполняется на final. Developer не менял tests/test_support независимо от размещения. Нарушение → stop, сохранить delta и передать владельцу; без автоматического reset.
 Если Developer-Junior вернул блок `ESCALATE TO SENIOR DEVELOPER` — Coordinator поднимает задачу на senior Developer'а без участия пользователя. Эскалация юниора не тратит раунд (см. Reviewer-loop ниже).
 Senior Developer может запросить EXTENDED SCOPE в том же модуле; Coordinator проверяет classification и обновляет exact-path plan до записи. Нельзя переклассифицировать путь или выйти за category/domain ceiling; cross-module → CLARIFICATION REQUIRED. Junior-уровень EXTENDED SCOPE не использует, эскалирует на senior.
    ↓
-Reviewer (opus) — approve или список фиксов
+Reviewer — approve или список фиксов
    ↓
-[Fixer (sonnet)] — применяет фиксы из списка Reviewer'а. Не больше двух проходов исправлений с обязательным ревью после каждого; findings третьего ревью требуют эскалации. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на Test-writer'а, а не на Fixer'а.
+[Fixer] — применяет фиксы из списка Reviewer'а. Не больше двух проходов исправлений с обязательным ревью после каждого; findings третьего ревью требуют эскалации. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на Test-writer'а, а не на Fixer'а.
    ↓
-Validator (haiku) — проверяет весь список final и запускает команды без подтверждённого результата (tests + lint + typecheck, опц. runtime/health).
+Validator — проверяет весь список final и запускает команды без подтверждённого результата (tests + lint + typecheck, опц. runtime/health).
    ↓
 Coordinator: итог пользователю
 ```
@@ -326,19 +326,21 @@ Coordinator: итог пользователю
 ### deploy-only
 
 ```
-Planner (sonnet)
+Planner
    ↓ план
-[Architect (opus)] — только при эскалации
+[Architect] — только при эскалации
    ↓
-DevOps (sonnet) — изменения в deploy-артефактах согласно `docs/llm/ops/**`
+DevOps — подготовка изменений в deploy-артефактах согласно `docs/llm/ops/**` без выката
    ↓
 Coordinator: boundary_guard audit по baseline DevOps; exact paths и category/domain должны также быть разрешены ops rules
    ↓
-Reviewer (opus) — approve или список фиксов по deploy diff (манифесты/CI/IaC-обвязка вне `iac` чейна). Reviewer-loop тот же: до трёх ревью и не больше двух проходов исправлений; findings третьего ревью требуют эскалации.
+Reviewer — approve или список фиксов по deploy diff (манифесты/CI/IaC-обвязка вне `iac` чейна). Reviewer-loop тот же: до трёх ревью и не больше двух проходов исправлений; findings третьего ревью требуют эскалации.
    ↓
-[Fixer (sonnet)] — фиксы из списка Reviewer'а. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения.
+[Fixer] — фиксы из списка Reviewer'а. Fixer никогда не трогает tests/test_support или policy-as-code contracts независимо от расположения.
    ↓
-Validator (haiku) — финальный прогон команд из `docs/llm/ops/**` (build/deploy verification, health-check)
+После каждого исправления — аудит и повторный Reviewer. Только после APPROVE и при наличии запроса на выкат — DevOps с разрешениями по ops для проверенного состояния.
+   ↓
+Validator — финальный прогон команд из `docs/llm/ops/**` (build/deploy verification, health-check)
    ↓
 Coordinator: итог пользователю
 ```
@@ -346,38 +348,45 @@ Coordinator: итог пользователю
 ### iac
 
 ```
-Planner (sonnet)
+Planner
    ↓ план (включает поле `### Pipeline type: iac` и IaC-stack из ops/iac.md)
 Coordinator: сохраняет ## Plan в майлстоун выбранного хранилища; для task selector — в chat/run context с указателем в записи передачи работы
    ↓
-[Architect (opus)] — только при эскалации (blast-radius ≥ R3, мульти-провайдер, изменение state backend)
+[Architect] — при эскалации. Она обязательна при любом из условий: риск R3 или выше, несколько провайдеров, изменение state backend.
    ↓
 [Test-dependency preparation] — iac-developer устанавливает одобренные зависимости в отдельной invocation, без реализации ресурсов.
    ↓
-iac-test-writer (sonnet) — красные IaC-тесты: plan-as-contract, policy-as-code, converge-idempotence, state-verification. Пишет только в project-declared tests/iac и test_support/iac, включая policy-as-code contracts. Junior-уровня для IaC не существует.
+iac-test-writer — красные IaC-тесты: plan-as-contract, policy-as-code, converge-idempotence, state-verification. Пишет только в project-declared tests/iac и test_support/iac, включая policy-as-code contracts. Junior-уровня для IaC не существует.
    ↓
 Coordinator: запускает IaC-тесты — все новые FAIL по правильной причине против disposable-target? Если нет, iac-test-writer переделывает.
    ↓
-iac-developer (sonnet) — IaC реализация против disposable-target. Пишет в project-declared deployment_iac/iac и manifests_build/iac. Никогда не меняет tests/test_support или policy-as-code contracts. Junior-уровня для IaC не существует.
+iac-developer — IaC реализация против disposable-target. Пишет в project-declared deployment_iac/iac и manifests_build/iac. Никогда не меняет tests/test_support или policy-as-code contracts. Junior-уровня для IaC не существует.
    ↓
 Coordinator: запускает IaC-тесты и boundary_guard audit по baseline iac-developer; нарушение semantic contract → stop и разбор delta без автоматического reset.
    ↓
-Reviewer (opus) — approve или список фиксов (особое внимание: пиннинг, blast radius, secret references, state backend, idempotence evidence)
+Reviewer — approve или список фиксов (особое внимание: пиннинг, blast radius, secret references, state backend, idempotence evidence)
    ↓
-[Fixer (sonnet)] — применяет фиксы. Не больше двух проходов исправлений с обязательным ревью после каждого; findings третьего ревью требуют эскалации. Fixer никогда не трогает tests/test_support или policy-as-code contracts: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на iac-test-writer'а.
+[Fixer] — применяет фиксы. Не больше двух проходов исправлений с обязательным ревью после каждого; findings третьего ревью требуют эскалации. Fixer никогда не трогает tests/test_support или policy-as-code contracts: если Reviewer пометил тест неверным, Coordinator ре-роутит правку на iac-test-writer'а.
    ↓
-Coordinator до запуска Validator подготавливает candidate-artifact (terraform plan-file / helm template / kubectl diff / pulumi preview / CloudFormation change-set) из reviewed source и фиксирует path + hash + git ref и целевую среду. Файлы артефакта и scratch находятся вне checkout и раздельно; подготовка не меняет исходники или реальные ресурсы. Если получение артефакта меняет состояние реального провайдера (например, создание CloudFormation change set без execution), это отдельная операция DevOps по документированной команде, цели и действующим risk approvals; она не разрешает apply. При отсутствии этих условий — CLARIFICATION REQUIRED до подготовки.
+Coordinator до запуска Validator подготавливает candidate-artifact (terraform plan-file / helm template / kubectl diff / pulumi preview / CloudFormation change-set) из reviewed source и фиксирует path + hash + git ref и целевую среду. Для версионируемого хранилища также фиксирует неизменяемую версию и передаёт её Validator и DevOps. Смена версии требует новой проверки. Файлы артефакта и scratch находятся вне checkout и раздельно; подготовка не меняет исходники или реальные ресурсы. Если получение артефакта меняет состояние реального провайдера (например, создание CloudFormation change set без execution), это отдельная операция DevOps по документированной команде, цели и действующим risk approvals; она не разрешает apply. При отсутствии этих условий — CLARIFICATION REQUIRED до подготовки.
 
-Validator (haiku) — финальный прогон IaC-тестов и policy-bundle против объявленного disposable-target и read-only проверка готового candidate-artifact, его target/path/hash/git ref. Он не создаёт и не заменяет артефакт. Converge/lifecycle разрешены только на изолированном disposable-target по ops/iac.md; кеши, логи и тестовое состояние — только в заданном внешнем scratch. Coordinator передаёт для каждой команды expected result и assertion-команду, где exit 0 означает выполнение этого условия, нормализует специальные коды инструментов и задаёт stage для IaC. Диагностический вывод без assertion недостаточен. После PASS Coordinator передаёт DevOps именно проверенный approved-artifact с той же идентичностью; изменение артефакта, исходников или цели требует повторной проверки. **Validator FAIL в `iac` чейне — terminal**: pipeline останавливается, Coordinator эскалирует пользователю с конкретными фактами проверки (расхождение plan-as-contract, drift, policy-violation, идентичность артефакта) и отдельно добавляет собственную рекомендацию; Validator не диагностирует причину и не предлагает исправление. Никакого автоматического реверса на iac-developer или iac-test-writer на этом шаге — IaC-проблема против реальной инфры требует human judgement.
+Validator — финальный прогон IaC-тестов и policy-bundle против объявленного disposable-target и read-only проверка готового candidate-artifact, его target/path/hash/git ref. В версионируемом хранилище обязательна проверка закреплённой версии (pinned version) в assertion для artifact-identity. В отчёт и при PASS в approved-artifact для DevOps входит та же проверенная версия. Он не создаёт и не заменяет артефакт. Converge/lifecycle разрешены только на изолированном disposable-target по ops/iac.md; кеши, логи и тестовое состояние — только в заданном внешнем scratch. Coordinator передаёт для каждой команды expected result и assertion-команду, где exit 0 означает выполнение этого условия, нормализует специальные коды инструментов и задаёт stage для IaC. Диагностический вывод без assertion недостаточен. После PASS Coordinator передаёт DevOps именно проверенный approved-artifact с той же идентичностью; изменение артефакта, исходников или цели требует повторной проверки. **Validator FAIL в `iac` чейне — terminal**: pipeline останавливается, Coordinator эскалирует пользователю с конкретными фактами проверки (расхождение plan-as-contract, drift, policy-violation, идентичность артефакта) и отдельно добавляет собственную рекомендацию; Validator не диагностирует причину и не предлагает исправление. Никакого автоматического реверса на iac-developer или iac-test-writer на этом шаге — IaC-проблема против реальной инфры требует human judgement.
    ↓
-[DevOps (sonnet) — apply approved-artifact] — только если майлстоун явно просит apply против реальной среды И уровень риска подтверждён пользователем (R3 для prod IaC apply, R4 для destroy/replace). DevOps читает `docs/llm/ops/iac.md`, проходит 5-шаговый pre-apply gate из своего system prompt'а, выполняет apply, прогоняет post-apply state-verification из project-declared IaC test paths.
+[DevOps — apply approved-artifact] — только если майлстоун явно просит apply против реальной среды И уровень риска подтверждён пользователем (R3 для prod IaC apply, R4 для destroy/replace). DevOps читает `docs/llm/ops/iac.md`, проходит 5-шаговый pre-apply gate из своего system prompt'а, выполняет apply, прогоняет post-apply state-verification из project-declared IaC test paths.
    ↓
 Coordinator: итог пользователю
 ```
 
 ### mixed
 
-`code-only до Validator → DevOps → финальный Validator`. Финальный Validator проверяет, что задеплоено и поды живы.
+Complete code-only through Validator, then enter the deploy-only phase.
+DevOps prepares changes without deploying. Coordinator audits the delta.
+Reviewer must approve each new deployment diff before rollout, including
+changes after fixes. An unchanged approved diff needs no additional review.
+Keep the milestone review counter across phases. If a necessary review
+would exceed the limit, stop and escalate. Only DevOps may perform the
+requested rollout under ops approvals. Final Validator runs fresh deployment
+and health checks.
 
 ---
 
@@ -605,7 +614,10 @@ check their actual scope and stop for concrete missing facts or conflicts.
 Before every Reviewer invocation, include the full text of exactly one
 Enki-managed protocol from the installed flow. For an implementation diff,
 use `docs/llm/reviewer/implementation.md` with the active review marker and
-round. Use `code-only` for the application phase of `mixed`. For standalone
+round. For `mixed`, use `code-only` for the application phase and
+`deploy-only` for the deployment phase. Mark the first review of a new
+deployment diff as a full review of that phase's attributed delta even in
+round 2 or 3. Preserve the milestone counter. For standalone
 `review code` or `review full`, use `docs/llm/reviewer/project.md` with
 execution marker `review` and the subtype. If the selected protocol is
 unavailable, resolve the installation issue before dispatch. Freeze the
@@ -626,7 +638,7 @@ supporting evidence. Use the ordinary project handoff for standalone review.
 
 | Агент | Получает |
 |-------|----------|
-| Planner | spec майлстоуна + relevant code paths (через Glob) |
+| Planner | Resolved contract, selected pipeline type, relevant paths and applicable project ops rules. |
 | Architect | план + конкретный пункт эскалации |
 | Test-writer (senior) | Resolved contract and approved plan, classified test/test_support paths, relevant source and existing test setup, `Test-writer level: senior` and reason. |
 | Test-writer-Junior | Resolved contract and approved plan, exact permitted test paths and neighboring tests, `Test-writer level: junior` and reason. |
@@ -636,9 +648,9 @@ supporting evidence. Use the ordinary project handoff for standalone review.
 | iac-developer | Resolved contract and approved plan, IaC tests, classified IaC implementation paths, `docs/llm/ops/iac.md` and disposable-target details as applicable. |
 | Reviewer (implementation) | Implementation protocol, chain/execution marker, review round, resolved contract and plan, reviewable source identity, attributed delta and audit evidence, applicable tests/check results and coverage rationale. For re-review, include the correction delta, prior finding IDs and author responses. |
 | Reviewer (project) | Project protocol, execution marker and subtype, source identity, first-party inventory, justified exclusions and conventions. |
-| Fixer | список фиксов от Reviewer + diff |
-| DevOps | план + `docs/llm/ops/**` (rules) + `docs/llm/audit/**` (если аудит проведён, фактическое состояние сервисов/инфры) + paths манифестов и deploy-артефактов; для `iac` apply — approved-artifact + `docs/llm/ops/iac.md` + risk-level approval. Никакой жёсткой привязки к `kubectl` — runtime-фактология читается из ops/audit-файлов проекта. |
-| Validator | expected result + assertion-команды (exit 0 iff условие выполнено); нормализация специальных exit codes задаётся Coordinator; для iac — stage каждой команды, готовый candidate-artifact path/hash/git ref/target, disposable lifecycle и внешние scratch paths |
+| Fixer | Active phase, round, finding IDs and severity, attributed diff, approved plan and contract, exact classified paths (category/domain) authorized for these findings, applicable tests and verification checks. |
+| DevOps | план + `docs/llm/ops/**` (rules) + `docs/llm/audit/**` (если аудит проведён, фактическое состояние сервисов/инфры) + paths манифестов и deploy-артефактов; для `iac` apply — approved-artifact (включая проверенную версию для версионируемого хранилища) + `docs/llm/ops/iac.md` + risk-level approval. Никакой жёсткой привязки к `kubectl` — runtime-фактология читается из ops/audit-файлов проекта. |
+| Validator | A confirmed required assertion failure takes precedence over skips. Report FAIL with blockers (terminal for IaC). Without a failure, incomplete or skipped checks require clarification. Advance only on PASS. Supply expected result + assertion-команды (exit 0 iff условие выполнено); нормализация специальных exit codes задаётся Coordinator; для iac — stage каждой команды, готовый candidate-artifact path/hash/git ref/target и pinned version для версионируемого хранилища, disposable lifecycle и внешние scratch paths |
 
 ---
 
@@ -652,11 +664,15 @@ supporting evidence. Use the ordinary project handoff for standalone review.
 
 ### Раунды
 
+Первое ревью новой фазы mixed проверяет весь diff этой фазы независимо от
+номера раунда. В этом случае правила повторной проверки исправлений ниже
+применяются только к последующим ревью. Лимиты и эскалация сохраняются.
+
 - Раунд 1: Reviewer проверяет полный diff. APPROVE завершает loop; NEEDS_FIXES направляется уполномоченному автору для первого прохода исправлений.
 - Раунд 2: Reviewer проверяет исправления. APPROVE завершает loop; NEEDS_FIXES допускает второй проход исправлений. После него обязательно третье ревью, включая случай, когда автор — Fixer.
 - Раунд 3: Reviewer проверяет второй проход исправлений. APPROVE завершает loop; любые findings, требующие правок, независимо от severity — эскалация пользователю через Coordinator. Автоматического третьего исправления или четвёртого ревью нет.
 
-Повторные ревью проверяют устранение findings, регрессии и границы изменения; не начинают новый поиск minor-замечаний в ранее принятом коде. Правки тестов идут Test-writer/iac-test-writer, остальные — разрешённому автору; это тот же счётчик. Не продвигать изменённый diff без APPROVE. Паузы clarification не сбрасывают текущий номер ревью.
+Повторные ревью проверяют устранение findings, регрессии и границы изменения; не начинают новый поиск minor-замечаний в ранее принятом коде. Правки тестов идут Test-writer в code-only или iac-test-writer в iac. В deploy-only Coordinator останавливает зависимую работу и уточняет область без назначения тестовой роли. В mixed учитывается активная фаза. Остальные правки идут разрешённому автору, это тот же счётчик. Не продвигать изменённый diff без APPROVE. Паузы clarification не сбрасывают текущий номер ревью.
 
 ### Что НЕ тратит раунд
 
@@ -675,49 +691,18 @@ supporting evidence. Use the ordinary project handoff for standalone review.
 
 ## Модели
 
-Таблица ниже — native default baseline для пропущенного mode или mode default.
-Compute-профили и включённые mode задаются в model-profiles.toml, modes.toml и
-pipeline-profiles.toml; выбор и применение — по model-selection.md. Planner
-выбирает junior/senior независимо от mode, Coordinator разрешает compute-профиль
-перед каждой invocation. Mode не меняет роли, grants или проверки. Обозначения
-opus/sonnet/haiku в схемах выше — семейства для default, не override выбранного mode.
+Сначала определите цепочку, роль и её уровень по `level-selection.md`.
+Перед каждым вызовом разрешите режим и профиль по `model-selection.md`,
+`modes.toml` и `pipeline-profiles.toml`. Возьмите модель и effort для выбранного
+клиента из `model-profiles.toml`. Пропущенный режим и `mode default` используют
+balanced с учётом переопределений цепочки. При смене роли разрешите профиль заново.
 
-| Агент | Claude Code (`model` + `effort`) | OpenCode (`model` + `effort`) | Codex CLI (`model` + `model_reasoning_effort`) |
-|-------|--------------------------------|------------------------------|-----------------------------------------------|
-| Coordinator | `claude-sonnet-5-6` + `high` | `anthropic/claude-sonnet-5-6` + `high` | `gpt-6.2-sol` + `high` |
-| Planner | `claude-sonnet-5-6` + `high` | `anthropic/claude-sonnet-5-6` + `high` | `gpt-6.2-sol` + `high` |
-| Architect | `claude-opus-5-6` + `high` | `anthropic/claude-opus-5-6` + `high` | `gpt-6.3-astra` + `high` |
-| Test-writer (senior) | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
-| Test-writer-Junior | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
-| Developer (senior) | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
-| Developer-Junior | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
-| iac-test-writer | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
-| iac-developer | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
-| Reviewer | `claude-opus-5-6` + `high` | `anthropic/claude-opus-5-6` + `high` | `gpt-6.2-sol` + `medium` |
-| Security Reviewer | `claude-opus-5-6` + `xhigh` | `anthropic/claude-opus-5-6` + `xhigh` | `gpt-6.2-sol` + `max` |
-| Fixer | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6-luna` + `high` |
-| DevOps | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
-| Auditor | `claude-sonnet-5-6` + `medium` | `anthropic/claude-sonnet-5-6` + `medium` | `gpt-6.2-sol` + `medium` |
-| Validator | `claude-haiku-5-5` + `high` | `anthropic/claude-haiku-5-5` + `high` | `gpt-6-luna` + `high` |
+Настройки основного чата Coordinator проверяются отдельно. Файлы адаптеров
+задают исходные настройки подагентов. Используйте подтверждённые нативные
+параметры запуска для переопределения профиля. При несовпадении настроек
+следуйте `model-selection.md`. Режим не меняет права ролей или проверки.
 
-Coordinator — основной чат, а не установленный subagent: его строка задаёт
-рекомендуемые стартовые настройки. Файлы ролей не переключают модель и effort
-уже открытого чата; их выбирают в настройках/при запуске соответствующего клиента.
-
-Astra используется для архитектурных решений; Sol — для планирования,
-реализации, аудита и ревью; Luna — для узких задач с явным контрактом.
-У Claude роли распределены между Opus, Sonnet и Haiku с закреплёнными ID 5.5.
-Effort задан по роли в таблице default/balanced и TOML-каталогах остальных
-режимов. Уровни разных моделей не эквивалентны.
-Fable в начальные каталоги не включён. Альтернативные compute-профили efficient,
-balanced, quality и max описаны в TOML-каталогах. В Codex mode max использует
-ролевую матрицу: Astra max для Architect/Reviewer, Astra high для Planner/Auditor,
-Sol с reasoning по назначению для остальных ролей. В Claude/OpenCode mode max
-использует Opus max для Architect/Reviewer, Opus high для Planner, основных
-авторов и Auditor; Sonnet xhigh для Coordinator/Fixer, Sonnet high для junior и
-Sonnet medium для Validator. Native metadata остаётся default/balanced baseline.
-
-OpenCode использует провайдер `anthropic`: поля `effort` и
+В OpenCode поля `effort` и
 `thinking: { type: adaptive }` в YAML frontmatter передаются как model options.
 Старые `temperature` удалены для совместимости с новыми Claude-моделями.
 Нужен клиент/provider SDK с поддержкой выбранных моделей и этих параметров;
@@ -734,7 +719,7 @@ OpenCode использует провайдер `anthropic`: поля `effort` 
 
 ## Поддержание parity между инструментами
 
-При любом изменении агента (system prompt, scope, model) **обновлять все три файла**:
+При изменении промпта или полномочий роли обновляйте все три файла. Модель и effort обновляйте через общую матрицу по `model-selection.md`. Проверяйте все три адаптера.
 - `.claude/agents/<name>.md` — для Claude Code
 - `.opencode/agents/<name>.md` — для OpenCode
 - `.codex/agents/<name>.toml` — для Codex CLI
