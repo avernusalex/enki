@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.25 - unreleased
+## 0.1.25
 
 - Add `enki telemetry export <project> --output <file.jsonl>` for offline
   analysis of existing runs. Export the latest sealed measurements per run,
@@ -21,7 +21,7 @@
 - Make Validator report failed checks even when other required checks were
   skipped or unavailable.
 
-## 0.1.24 - unreleased
+## 0.1.24 - included in 0.1.25
 
 - Update the Codex Astra profiles to GPT-6.3 Astra and Claude Code and
   OpenCode profiles to Claude Sonnet 5.6 and Opus 5.6. Add GPT-6.3 Astra

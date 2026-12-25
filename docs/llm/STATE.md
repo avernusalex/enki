@@ -8,7 +8,7 @@ This file is the Coordinator handoff log. Keep it factual and short.
   for language, environment and runtime independence. Keep the workflow compiler,
   role handoff and requirements traceability experiments outside 0.1.25.
 
-- Development version: `0.1.25` (unreleased).
+- Release version: `0.1.25`.
 - The 0.1.24 working tree based on `4711f80` is the comparison baseline.
   Keep Adaptive Testing and Requirements Intelligence out of the shipped flow.
 - Pending clarification: none.
