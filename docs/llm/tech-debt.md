@@ -4,7 +4,52 @@ Long-lived known limitations and intentionally deferred work.
 
 ## Active
 
+### TD-018 — Coordinator host capabilities and evidence
+
+- Verified assignments depend on host access to private files and on the
+  recipient checking their content. Hashes cannot confirm consumption.
+  Bounded captures cover ordinary text edits. Index changes, large or
+  binary inputs and gaps need independent attribution. Keep these files
+  private through reconciliation and review. The stage 09 Codex sample
+  showed 12 reads with matching digests. Four printed the digest without
+  a visible machine comparison. Some commands reopened a verified file.
+  Measure a single verified read on each host and check total costs and
+  latency before assuming savings across routes.
+
+- The 0.1.26 development follow-up recovers interrupted initialization and
+  binds repeated reviews to their source. A 0.1.25 standalone updater can
+  only adopt the new helper list on its next invocation. Follow the
+  [upgrade instructions](../../README.md#upgrading-from-0125) and upgrade
+  the reader before using the paired cache. Interrupted publication leaves
+  a pending marker until a successful rerun. Finish existing processes
+  with their frozen helpers.
+
+- The local CLI coordinates through POSIX locks in a shared host temporary
+  directory. A missing lock facility or isolated temporary roots require the
+  manual guard protocol. Helper copies, plans and recovery state depend on
+  trusted external storage with the same isolation as the existing guard.
+  Keep the original state until all open invocations are reconciled. A
+  partial helper upgrade can require a retry. Downgrading to a historical
+  source retains files absent from that source.
+- The context selector relies on named canonical sections. Update the
+  selector and route fixtures together when headings or receipts change.
+  Empty wait intervals stay inside a single tool call only where the client
+  supports blocking callbacks. Existing clients control their own timeouts.
+- Adjacent commands share a host call when the client can stop on an error
+  or unexpected action. Actual grouping depends on the client and model.
+  Measure output tokens as well as calls. Generated command wrappers can
+  offset the savings from fewer turns.
+- Exit criteria include equivalent locking and recovery tests on other
+  hosts, repeated paired native observations across runtimes and language
+  fixtures, and measurements separating callback waits from normal turns.
+  See [the synthetic evaluation](../../evals/coordinator/README.md).
+
 ### TD-017 — Beads and Orca recovery and automatic task publishing
+
+- Managed launch recovery now uses structured evidence for the original
+  worker. The operator can clear a held claim with independent evidence
+  of non-submission. Uncertain external effects must remain held. The
+  0.1.26 automated checks simulate backend responses.
 
 - Introduced in 0.1.22. The bridge keeps one outstanding attempt per local
   repository binding. An ambiguous launch with no native retry receipt or
@@ -35,6 +80,11 @@ Long-lived known limitations and intentionally deferred work.
   held for inspection. Recovery of the shared base remains a separate concern.
 
 ### TD-016 — External repository memory follow-up
+
+- The 0.1.26 regression suite exercises linked task imports, conflict
+  propagation, cached aliases and a last-reader race with local SQLite.
+  The offline pilot checks use synthetic schema and Parquet adapters.
+  Real restore and provider behavior remain outside that evidence.
 
 - Structured task histories, milestones, handoffs and claims use the selected
   backend. Legacy pilot-only tasks still use the original RPCs; those rows
@@ -100,12 +150,20 @@ Long-lived known limitations and intentionally deferred work.
   complete role/runtime fast mapping and enable it explicitly. Native-host
   application verification is tracked separately in TD-008.
 
-### TD-002 — Duplicate updater implementations and limited automated coverage
+### TD-002 — Standalone installer parity
 
-- Introduced: recorded 2026-10-19, repository audit.
-- Owner/context: [verified] src/enki/cli.py and scripts/sync_agent_flow.py retain duplicated updater logic. Initial audit found only 10 classification tests; current 211-test suite adds both-updater lifecycle, standalone guard, semantic policy and Git-delta coverage (test sources; Developer/Coordinator-reported result). No tracked CI workflow found.
-- Impact: duplicated updates can drift; comprehensive reference acknowledgement lifecycle and installer failure-recovery coverage remain incomplete. Installation coverage is improved; debt not closed.
-- Exit criteria: characterize both supported entry paths and reference/backup/dry-run behavior; reduce duplication while preserving standalone bootstrap; establish documented automated gates.
+- The milestone 08 correction restored `sync_file(backup_root=...)` using
+  the shared backup implementation. Include `tests/test_sync_file.py` in
+  installer checks to cover both the explicit destination and the automatic
+  backup tests in `tests/test_reliability_install.py`.
+- Recorded 2026-10-19. In 0.1.26 development, `src/enki/installer.py`
+  owns synchronization. `enki.standalone` generates the portable script.
+  The freshness, historical migration, staged archive and backup tests
+  supplement coverage of references and dry runs. Retain the release
+  check until an automated build pipeline enforces freshness.
+- Existing worktrees without managed file digests need a matching primary
+  snapshot or an explicit source once to rebuild their inventory. The old
+  standalone updater still requires the documented second pass.
 
 ### TD-003 — Installer assumes .git is a directory
 
@@ -145,6 +203,15 @@ Long-lived known limitations and intentionally deferred work.
 
 ### TD-009 — Semantic gate observation limits and full-inventory cost
 
+- Git candidate creation verifies a temporary copy before writing each
+  changed regular file as a blob. Allow temporary space for the largest
+  changed file. Unchanged files skip this copy. A repository with multiple
+  concurrent writers still requires coordination across files.
+- The 0.1.26 guard streams file contents and reuses the audited inventory
+  for handoffs. A fresh preflight and the subsequent snapshot still read
+  the checkout independently where pre-existing drift must be rejected
+  before recording an invocation. See the [synthetic observations](../../evals/coordinator/reliability-0.1.26.md).
+
 - Introduced: 2026-10-19, semantic-boundaries implementation; ADR 0001.
 - Owner/context: [verified] src/enki/boundaries.py checks exact plans and persisted index/worktree deltas, including ignored/untracked files and rename endpoints. It is an executable preflight/Coordinator acceptance gate, not an OS sandbox; inherited host controls remain separate (docs/llm/boundaries.md).
 - Impact: transient writes restored before audit and external effects are unobserved; concurrent writers break attribution. Trusted external policy/plan/baseline controls and verifier bytes are required. Full content inventory has unbenchmarked cost on large generated/ignored trees; nested repositories/submodules are rejected rather than inspected.
@@ -152,6 +219,12 @@ Long-lived known limitations and intentionally deferred work.
 - Exit criteria: benchmark representative large repositories; document supported limits and preserve full-inventory correctness. If prevention before every write is required, separately design/test a mediating hook or invocation sandbox; do not infer it from the current guard. Keep serial-writer/trusted-control requirements explicit.
 
 ### TD-010 — Runtime telemetry adapters and recovery limits
+
+- The 0.1.26 reader supports original baselines and checkpointed session
+  windows. Older CLIs may reject newly written baseline metadata. Keep
+  reporting helpers and their consumers on compatible versions. Preserve
+  the original writer throughout a run. Revalidate on actual long-lived
+  hosts, including changes to file rotation and partial-line behavior.
 
 - In 0.1.25, the offline export reads sealed records only. Use stable local
   directories and a filesystem supporting exclusive hard links. Missing token

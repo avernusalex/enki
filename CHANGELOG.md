@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.1.26
+
+### Coordinator and role assignments
+
+- Select workflow instructions and model profiles from the installed project
+  rules for all nine chat commands. Existing commands and modes stay the same.
+- Track verified steps locally and pair role invocations with boundary checks.
+  Hosts can group short commands up to the next decision and wait on the
+  original operation when they support blocking callbacks.
+- Prepare private assignment files for all 14 roles. The Coordinator sends
+  a path and SHA-256 digest. Reviewers receive the relevant protocol and
+  attributed changes. Hosts without shared file access keep manual handoffs.
+
+### Reliability
+
+- Keep review retries tied to the tested candidate and recover interrupted
+  initialization. Handle Unicode in journals, literal Git paths, file and
+  directory replacements, and fenced examples in workflow rules.
+- Share installer logic between the CLI and standalone updater. Preserve
+  distinct backups and validate worktree repairs and cached source archives.
+- Preserve shared task history, aliases and export conflicts. Recover managed
+  launches and let operators release claims after verifying non-submission.
+- Reduce repeated checkout hashing and memory use when reading session logs.
+  Add [synthetic workflow checks](evals/coordinator/README.md) and
+  [role handoff measurements](evals/coordinator/role-handoffs-0.1.26.md).
+  Observed cost and elapsed time vary by workflow and host.
+
+### Upgrading from 0.1.25
+
+Upgrade the CLI before updating the primary checkout or preparing linked
+worktrees. Older readers cannot open archives that include the new helpers.
+If the 0.1.25 standalone updater replaced itself, follow the
+[second-pass instructions](README.md#upgrading-from-0125) to install both
+helpers. Finish existing runs with their original helper copies.
+
 ## 0.1.25
 
 - Add `enki telemetry export <project> --output <file.jsonl>` for offline

@@ -22,81 +22,117 @@ STATUSES = ('completed', 'failed', 'paused', 'interrupted')
 GIT_OID = re.compile(r'[a-f0-9]{40}(?:[a-f0-9]{24})?')
 
 
-def application_git(root, *args, data=None, env=None):
-    result = subprocess.run(['git', '-C', str(root), *args], input=data, capture_output=True, env=env, check=False)
+def application_git(worktree, *args, data=None, stream=None, env=None):
+    result = subprocess.run(
+        ["git", "-C", str(worktree), *args], input=data, stdin=stream, capture_output=True, env=env, check=False,
+    )
     if result.returncode:
-        raise ValueError(result.stderr.decode(errors='replace').strip() or f'Git {args[0]} failed')
+        raise ValueError(result.stderr.decode(errors="replace").strip() or f"Git {args[0]} failed.")
     return result.stdout
 
 
-def application_candidate_tree(root, baseline, base):
-    if application_git(root, 'rev-parse', 'HEAD').decode().strip() != base:
-        raise ValueError('The worker HEAD changed from its authorized base')
-    paths = application_git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard')
-    staged = application_git(root, 'ls-files', '-z', '--stage')
-    gitlinks = {}
-    for entry in staged.split(b'\0'):
-        if entry.startswith(b'160000 '):
-            header, raw = entry.split(b'\t', 1)
-            _, oid, stage = header.split()
-            if stage != b'0':
-                raise ValueError('Unmerged submodule in project candidate')
-            gitlinks[raw] = oid.decode()
-    files, objects = {}, {}
-    for raw in set(paths.split(b'\0')) - {b''}:
-        relative = os.fsdecode(raw)
-        if Path(relative).parts[0] == '.enki':
-            continue
-        key = raw.hex()
-        path = root / relative
-        parent = safe_path(path.parent)
-        if not parent.is_relative_to(root):
-            raise ValueError('Candidate path leaves its worker checkout')
+def application_attributes(root, relative):
+    path = root / relative
+    parent = root
+    for part in Path(relative).parts[:-1]:
+        parent /= part
         try:
-            attributes = path.lstat()
+            mode = parent.lstat().st_mode
         except FileNotFoundError:
+            return None
+        if stat.S_ISREG(mode):
+            return None
+        if not stat.S_ISDIR(mode):
+            raise ValueError(f"Unsafe project candidate ancestor: {parent}")
+    try:
+        return path.lstat()
+    except FileNotFoundError:
+        return None
+
+
+def application_snapshot(worktree, *, write_objects=False, baseline=None):
+    paths = application_git(worktree, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    staged = application_git(worktree, "ls-files", "-z", "--stage")
+    gitlinks = {}
+    for entry in staged.split(b"\0"):
+        if entry.startswith(b"160000 "):
+            header, raw = entry.split(b"\t", 1)
+            _, oid, stage = header.split()
+            if stage != b"0":
+                raise ValueError(f"Unmerged submodule: {os.fsdecode(raw)}")
+            gitlinks[raw] = oid.decode()
+    records, objects = {}, {}
+    for raw_path in set(paths.split(b"\0")) - {b""}:
+        relative = os.fsdecode(raw_path)
+        path_key = raw_path.hex()
+        if Path(relative).parts[0] == ".enki":
+            continue
+        path = worktree / relative
+        attributes = application_attributes(worktree, relative)
+        if attributes is None:
             continue
         if stat.S_ISDIR(attributes.st_mode):
-            if raw in gitlinks:
-                revision = application_git(path, 'rev-parse', 'HEAD').decode().strip() if (path / '.git').exists() else gitlinks[raw]
-                files[key] = ['160000', revision]
+            if raw_path in gitlinks:
+                # A tracked Git submodule may be present but uninitialized.
+                git_dir = path / ".git"
+                revision = application_git(path, "rev-parse", "HEAD").decode().strip() if git_dir.exists() else gitlinks[raw_path]
+                records[path_key] = ["160000", revision]
             continue
         if stat.S_ISLNK(attributes.st_mode):
-            content = os.fsencode(os.readlink(path))
-            files[key] = ['120000', hashlib.sha256(content).hexdigest()]
-            if files[key] != baseline.get(key):
-                objects[key] = application_git(root, 'hash-object', '-w', '--stdin', data=content).decode().strip()
+            target = os.fsencode(os.readlink(path))
+            records[path_key] = ["120000", hashlib.sha256(target).hexdigest()]
+            if write_objects and records[path_key] != baseline.get(path_key):
+                objects[path_key] = application_git(worktree, "hash-object", "-w", "--stdin", data=target).decode().strip()
         elif stat.S_ISREG(attributes.st_mode):
-            mode = '100755' if attributes.st_mode & stat.S_IXUSR else '100644'
-            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
-                hasher = hashlib.sha256()
-                while True:
-                    chunk = stream.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    hasher.update(chunk)
-                digest = hasher.hexdigest()
-                files[key] = [mode, digest]
-                if files[key] != baseline.get(key):
+            mode = "100755" if attributes.st_mode & stat.S_IXUSR else "100644"
+            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+                opened = os.fstat(stream.fileno())
+                if (opened.st_dev, opened.st_ino, opened.st_mode) != (
+                    attributes.st_dev, attributes.st_ino, attributes.st_mode
+                ):
+                    raise ValueError(f"Candidate path changed while opening: {relative}")
+                records[path_key] = [mode, hashlib.file_digest(stream, "sha256").hexdigest()]
+                if write_objects and records[path_key] != baseline.get(path_key):
                     stream.seek(0)
-                    objects[key] = application_git(root, 'hash-object', '-w', '--stdin', data=stream.read()).decode().strip()
+                    # Freeze changed bytes before Git consumes the stream.
+                    with tempfile.TemporaryFile() as contents:
+                        digest = hashlib.sha256()
+                        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                            digest.update(chunk)
+                            contents.write(chunk)
+                        if digest.hexdigest() != records[path_key][1]:
+                            raise ValueError(f"Candidate file changed while reading: {relative}")
+                        contents.seek(0)
+                        objects[path_key] = application_git(
+                            worktree, "hash-object", "-w", "--stdin", stream=contents
+                        ).decode().strip()
         else:
-            raise ValueError(f'Unsupported project candidate path: {relative}')
+            raise ValueError(f"Unsupported candidate path: {relative}")
+    return records, objects
+
+
+def application_candidate_tree(worktree, baseline, base):
+    if application_git(worktree, "rev-parse", "HEAD").decode().strip() != base:
+        raise ValueError("The worker HEAD changed from its authorized base.")
+    files, objects = application_snapshot(worktree, write_objects=True, baseline=baseline)
     delta = [name for name in sorted(files.keys() | baseline.keys()) if files.get(name) != baseline.get(name)]
-    if any((files.get(name) or [''])[0] == '160000' or (baseline.get(name) or [''])[0] == '160000' for name in delta):
-        raise ValueError('The worktree changed a submodule')
-    with tempfile.TemporaryDirectory(prefix='enki-project-index-') as directory:
-        env = {**os.environ, 'GIT_INDEX_FILE': str(Path(directory) / 'index')}
-        application_git(root, 'read-tree', base, env=env)
-        names = [name for name in delta if name not in files]
-        names.extend(name for name in delta if name in files)
-        rows = []
-        for name in names:
-            mode, oid = (files[name][0], objects[name]) if name in files else ('0', '0' * len(base))
-            rows.append(f'{mode} {oid}\t'.encode() + bytes.fromhex(name) + b'\0')
-        if rows:
-            application_git(root, 'update-index', '-z', '--index-info', data=b''.join(rows), env=env)
-        return application_git(root, 'write-tree', env=env).decode().strip()
+    if any((files.get(name) or [""])[0] == "160000" or (baseline.get(name) or [""])[0] == "160000"
+           for name in delta):
+        raise ValueError("The worktree changed a submodule.")
+    with tempfile.TemporaryDirectory(prefix="enki-project-index-") as directory:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
+        application_git(worktree, "read-tree", base, env=env)
+        if delta:
+            # Removals precede additions so file-to-directory changes also replay.
+            names = [name for name in delta if name not in files]
+            names.extend(name for name in delta if name in files)
+            rows = []
+            for name in names:
+                mode, oid = (files[name][0], objects[name]) if name in files else ("0", "0" * len(base))
+                rows.append(f"{mode} {oid}\t".encode() + bytes.fromhex(name) + b"\0")
+            application_git(worktree, "update-index", "-z", "--index-info", data=b"".join(rows), env=env)
+        tree = application_git(worktree, "write-tree", env=env).decode().strip()
+    return tree
 
 
 def application_attestation(state):
@@ -204,6 +240,30 @@ def text(value):
     return value
 
 
+class EventIndex:
+    def __init__(self):
+        self.ids = set()
+        self.invocations = {}
+        self.completed = set()
+        self.active_paths = set()
+
+    def add(self, event, *, receipt=False):
+        event = normalize_event(event, self, receipt=receipt)
+        if event['event_id'] in self.ids:
+            raise ValueError('Duplicate persisted event')
+        self.ids.add(event['event_id'])
+        kind = event['type']
+        if kind == 'invoke':
+            self.invocations[event['invocation_id']] = event
+            if event.get('agent_path'):
+                self.active_paths.add(event['agent_path'])
+        elif kind == 'complete':
+            ident = event['invocation_id']
+            self.completed.add(ident)
+            self.active_paths.discard(self.invocations[ident].get('agent_path'))
+        return event
+
+
 def normalize_event(event, existing, *, receipt=True):
     if not isinstance(event, dict):
         raise ValueError('Event must be an object')
@@ -228,8 +288,12 @@ def normalize_event(event, existing, *, receipt=True):
     if 'findings' in event and (not isinstance(event['findings'], list) or
                                any(not isinstance(item, str) for item in event['findings'])):
         raise ValueError('Findings must be strings')
-    invocations = {e['invocation_id']: e for e in existing if e['type'] == 'invoke'}
-    completed = {e['invocation_id'] for e in existing if e['type'] == 'complete'}
+    if not isinstance(existing, EventIndex):
+        index = EventIndex()
+        for prior in existing:
+            index.add(prior)
+        existing = index
+    invocations, completed = existing.invocations, existing.completed
     if kind == 'invoke':
         ident = text(event.get('invocation_id'))
         text(event.get('role'))
@@ -238,8 +302,7 @@ def normalize_event(event, existing, *, receipt=True):
             raise ValueError('Duplicate invocation ID')
         if event['parent_id'] != 'coordinator' and event['parent_id'] not in invocations:
             raise ValueError('Unknown parent invocation')
-        if event.get('agent_path') and any(e.get('agent_path') == event['agent_path'] and i not in completed
-                                           for i, e in invocations.items()):
+        if event.get('agent_path') in existing.active_paths:
             raise ValueError('Overlapping invocation on agent_path')
     if kind == 'complete':
         if event.get('invocation_id') not in invocations or event['invocation_id'] in completed:
@@ -250,15 +313,9 @@ def normalize_event(event, existing, *, receipt=True):
 
 
 def journal(run):
-    events = []
-    ids = set()
-    for line in safe_path(run / 'events.jsonl').read_text(encoding='utf-8').splitlines():
-        event = normalize_event(json.loads(line), events, receipt=False)
-        if event['event_id'] in ids:
-            raise ValueError('Duplicate persisted event')
-        ids.add(event['event_id'])
-        events.append(event)
-    return events
+    index = EventIndex()
+    with safe_path(run / 'events.jsonl').open(encoding='utf-8', newline='\n') as stream:
+        return [index.add(json.loads(line)) for line in stream]
 
 
 def inventory(sessions):
@@ -279,36 +336,38 @@ def inventory(sessions):
     return sorted(paths, key=lambda source: source['path'])
 
 
-def records(source):
+def records(source, diagnostics, *, start=0, checkpoint=None):
     path = safe_path(source['path'])
-    stat = path.stat()
-    if f'{stat.st_dev}:{stat.st_ino}' != source['identity'] or stat.st_size < source['end']:
-        raise ValueError('Session source changed identity or was truncated')
     with path.open('rb') as stream:
-        data = stream.read(source['end'])
-    result, diagnostics, offset = [], [], 0
-    for line in data.splitlines(keepends=True):
-        end = offset + len(line)
-        if not line.endswith(b'\n'):
-            diagnostics.append('Truncated source record')
-            break
-        try:
-            item = json.loads(line)
-            if (not isinstance(item, dict) or not isinstance(item.get('payload'), dict) or
-                    not isinstance(item.get('type'), str) or not item['type']):
-                raise ValueError('Malformed metadata')
-            if item['type'] == 'event_msg' and item['payload'].get('type') in ('task_started', 'task_complete'):
-                try:
-                    timestamp(item.get('timestamp'))
-                except (ValueError, TypeError):
-                    diagnostics.append('Malformed native task timestamp')
-                    offset = end
-                    continue
-            result.append((offset, end, item))
-        except (ValueError, UnicodeError):
-            diagnostics.append('Malformed source record')
-        offset = end
-    return result, diagnostics
+        stat = os.fstat(stream.fileno())
+        if f'{stat.st_dev}:{stat.st_ino}' != source['identity'] or not 0 <= start <= source['end'] <= stat.st_size:
+            raise ValueError('Session source changed identity or was truncated')
+        stream.seek(start)
+        offset = start
+        while offset < source['end']:
+            line = stream.readline(source['end'] - offset)
+            end = offset + len(line)
+            if not line.endswith(b'\n'):
+                diagnostics.append('Truncated source record')
+                break
+            if checkpoint is not None:
+                checkpoint['offset'] = end
+            try:
+                item = json.loads(line)
+                if (not isinstance(item, dict) or not isinstance(item.get('payload'), dict) or
+                        not isinstance(item.get('type'), str) or not item['type']):
+                    raise ValueError('Malformed metadata')
+                if item['type'] == 'event_msg' and item['payload'].get('type') in ('task_started', 'task_complete'):
+                    try:
+                        timestamp(item.get('timestamp'))
+                    except (ValueError, TypeError):
+                        diagnostics.append('Malformed native task timestamp')
+                        offset = end
+                        continue
+                yield offset, end, item
+            except (ValueError, UnicodeError):
+                diagnostics.append('Malformed source record')
+            offset = end
 
 
 def session_metadata(source):
@@ -365,26 +424,57 @@ def selected_sources(state, sources, invokes=()):
     return selected
 
 
+def update_native_turn(item, turn, contexts, tasks):
+    payload = item['payload']
+    if item['type'] == 'turn_context':
+        contexts[turn] = {key: payload.get(key) for key in ('model', 'effort', 'root_turn_id')}
+    elif item['type'] == 'event_msg' and payload.get('type') == 'task_started':
+        tasks[turn] = {'timestamp': item['timestamp'], 'root_turn_id': payload.get('root_turn_id')}
+    elif item['type'] == 'event_msg' and payload.get('type') == 'task_complete' and turn in tasks:
+        tasks[turn]['duration_ms'] = payload.get('duration_ms')
+        tasks[turn]['ended_at'] = item['timestamp']
+
+
 def baseline(state):
     sources = inventory(state['sessions_dir']) if state['runtime'] == 'codex' else []
     selected = selected_sources(state, sources)
-    seen, tasks, root_records = [], [], []
-    for source, meta in selected:
-        entries, _ = records(source)
-        root_records.extend(item for _, _, item in entries)
-        for _, _, item in entries:
+    responses, latest, observations = {}, None, {}
+    requested_turn = state.get('turn_id')
+    for source, _ in selected:
+        seen, contexts, tasks, diagnostics = {}, {}, {}, []
+        checkpoint = {'offset': 0}
+        for _, _, item in records(source, diagnostics, checkpoint=checkpoint):
             payload = item['payload']
-            if item['type'] == 'event_msg' and payload.get('type') == 'task_started':
-                tasks.append((item.get('timestamp', ''), payload.get('turn_id')))
-    if not state.get('turn_id') and tasks:
-        state['turn_id'] = max(tasks)[1]
-    for item in root_records:
-        payload = item['payload']
-        if (item['type'] == 'token_usage_record' and payload.get('thread_id') == state.get('thread_id') and
-                payload.get('turn_id') == state.get('turn_id')):
-            seen.append([payload.get('thread_id'), payload.get('turn_id'), payload.get('response_id')])
-    return {'captured_at': now(), 'sources': [source for source, _ in selected], 'responses': seen,
-            'thread_id': state.get('thread_id'), 'turn_id': state.get('turn_id')}
+            turn = payload.get('turn_id')
+            if not isinstance(turn, str) or not turn or (requested_turn and turn != requested_turn):
+                continue
+            update_native_turn(item, turn, contexts, tasks)
+            if item['type'] == 'token_usage_record' and payload.get('thread_id') == state.get('thread_id'):
+                key = (payload.get('thread_id'), turn, payload.get('response_id'))
+                if all(isinstance(part, str) and part for part in key):
+                    seen.setdefault(turn, set()).add(key)
+        latest_source = max(((task['timestamp'], turn) for turn, task in tasks.items()), default=None)
+        if latest_source is not None and (latest is None or latest_source > latest):
+            latest = latest_source
+        for turn, keys in seen.items():
+            responses.setdefault(turn, set()).update(keys)
+        observations[source['path']] = (checkpoint, contexts, tasks, diagnostics)
+
+    if not requested_turn and latest:
+        state['turn_id'] = latest[1]
+    turn = state.get('turn_id')
+    native = {}
+    if turn:
+        for path, (checkpoint, contexts, tasks, diagnostics) in observations.items():
+            # A partial line may finish later. Resume at the last complete LF to check it once.
+            native[path] = {**checkpoint, 'context': contexts.get(turn), 'task': tasks.get(turn),
+                            'diagnostics': sorted(set(diagnostics) - {'Truncated source record'})}
+    result = {'captured_at': now(), 'sources': [source for source, _ in selected],
+              'responses': sorted(responses.get(turn, ())),
+              'thread_id': state.get('thread_id'), 'turn_id': turn}
+    if native:
+        result['native_context'] = native
+    return result
 
 
 def valid_tokens(tokens):
@@ -419,20 +509,30 @@ def collect(state, events, sealed_at):
         if previous and previous['identity'] != source['identity']:
             raise ValueError('Session source replaced since baseline')
         source['start'] = previous['end'] if previous else 0
-        entries, diagnostics = records(source)
-        contexts, tasks, usage = {}, {}, []
-        for offset, end, item in entries:
+        if source['start'] > source['end']:
+            raise ValueError('Session source was truncated since baseline')
+        diagnostics, contexts, tasks, usage = [], {}, {}, {}
+        checkpoint = base.get('native_context', {}).get(source['path'])
+        start = 0
+        if checkpoint:
+            turn = base['turn_id']
+            start = checkpoint['offset']
+            if checkpoint['context'] is not None:
+                contexts[turn] = dict(checkpoint['context'])
+            if checkpoint['task'] is not None:
+                tasks[turn] = dict(checkpoint['task'])
+            diagnostics.extend(checkpoint['diagnostics'])
+        for offset, _, item in records(source, diagnostics, start=start):
             payload = item['payload']
             turn = payload.get('turn_id')
-            if item['type'] == 'turn_context' and turn:
-                contexts[turn] = {k: payload.get(k) for k in ('model', 'effort', 'root_turn_id')}
-            if item['type'] == 'event_msg' and payload.get('type') == 'task_started' and turn:
-                tasks[turn] = {'timestamp': item.get('timestamp'), 'root_turn_id': payload.get('root_turn_id')}
-            if item['type'] == 'event_msg' and payload.get('type') == 'task_complete' and turn in tasks:
-                tasks[turn]['duration_ms'] = payload.get('duration_ms')
-                tasks[turn]['ended_at'] = item.get('timestamp')
-            if item['type'] == 'token_usage_record' and offset >= source['start']:
-                usage.append(payload)
+            if not isinstance(turn, str) or not turn:
+                continue
+            if checkpoint and turn != base['turn_id']:
+                continue
+            update_native_turn(item, turn, contexts, tasks)
+            if (item['type'] == 'token_usage_record' and offset >= source['start']
+                    and payload.get('thread_id') == meta.get('id')):
+                usage.setdefault(turn, []).append((payload.get('response_id'), payload.get('usage')))
         spawn = spawn_metadata(meta)
         sessions.append({'thread': meta.get('id'), 'spawn': spawn, 'contexts': contexts,
                          'tasks': tasks, 'usage': usage, 'source': source, 'diagnostics': diagnostics})
@@ -450,8 +550,9 @@ def collect(state, events, sealed_at):
                      'summary': done.get('summary', event.get('summary', '')), 'findings': done.get('findings', [])})
     selected_threads = {'coordinator': base.get('thread_id')}
     used = set()
+    invocations = {event['invocation_id']: event for event in invokes}
     for row in rows:
-        event = next((e for e in invokes if e['invocation_id'] == row['id']), None)
+        event = invocations.get(row['id'])
         candidates = []
         unmatched_diagnostics = []
         for session in sessions:
@@ -497,18 +598,15 @@ def collect(state, events, sealed_at):
             if isinstance(duration, (int, float)) and not isinstance(duration, bool) and math.isfinite(duration) and duration >= 0:
                 row['duration_ms'] = duration
         seen, bad, excluded = {}, list(session['diagnostics']), {tuple(item) for item in base['responses']}
-        for payload in session['usage']:
-            if payload.get('thread_id') != session['thread'] or payload.get('turn_id') != turn:
-                continue
-            key = (session['thread'], turn, payload.get('response_id'))
-            if key in excluded:
-                continue
+        for response, usage in session['usage'].get(turn, ()):
+            key = (session['thread'], turn, response)
             try:
-                text(key[2])
-                counters = valid_tokens(payload.get('usage'))
+                text(response)
+                if key in excluded:
+                    continue
+                counters = valid_tokens(usage)
             except ValueError as error:
                 bad.append(str(error))
-                seen[key] = None
                 continue
             if key in seen and seen[key] != counters:
                 bad.append('Conflicting response usage')
@@ -600,18 +698,11 @@ def validate_snapshot(snapshot, state):
     validate_boundary(snapshot['source_boundary'], cumulative=True)
     if not isinstance(snapshot['events'], list) or not isinstance(snapshot['invocations'], list):
         raise ValueError('Invalid persisted event or invocation list')
-    prior = []
+    index = EventIndex()
     for event in snapshot['events']:
-        prior.append(normalize_event(event, prior, receipt=False))
-    invocation_ids = {'coordinator'}
+        index.add(event)
+    invocation_ids = {'coordinator', *index.invocations}
     seen_ids = set()
-    events_by_id = set()
-    for event in snapshot['events']:
-        if event['event_id'] in events_by_id:
-            raise ValueError('Duplicate sealed event ID')
-        events_by_id.add(event['event_id'])
-        if event['type'] == 'invoke':
-            invocation_ids.add(event['invocation_id'])
     for row in snapshot['invocations']:
         object_fields(row, {'id', 'parent_id', 'role', 'status', 'model', 'effort', 'duration_ms',
                             'summary', 'findings', 'tokens', 'coverage', 'started_at', 'ended_at'})
@@ -623,10 +714,12 @@ def validate_snapshot(snapshot, state):
             raise ValueError('Invalid sealed invocation reference')
         seen_ids.add(row['id'])
         if row['id'] == 'coordinator':
-            if row['parent_id'] is not None:
-                raise ValueError('Coordinator cannot have a parent')
-        elif row['parent_id'] not in invocation_ids:
-            raise ValueError('Unknown sealed parent')
+            if row['parent_id'] is not None or row['role'] != 'coordinator':
+                raise ValueError('Invalid sealed Coordinator identity')
+        else:
+            invocation = index.invocations[row['id']]
+            if any(row[key] != invocation[key] for key in ('parent_id', 'role')):
+                raise ValueError('Sealed invocation differs from its invoke event')
         if row['status'] not in (*STATUSES, 'running'):
             raise ValueError('Invalid sealed invocation status')
         for key in ('model', 'effort'):
@@ -653,6 +746,28 @@ def validate_snapshot(snapshot, state):
     return snapshot
 
 
+def validate_native_context(base):
+    mappings = base['native_context']
+    limits = {source['path']: source['end'] for source in base['sources']}
+    if not isinstance(mappings, dict) or not mappings.keys() <= limits.keys() or (mappings and not base['turn_id']):
+        raise ValueError('Invalid native baseline context')
+    for path, context in mappings.items():
+        object_fields(context, {'context', 'task', 'offset', 'diagnostics'})
+        if type(context['offset']) is not int or not 0 <= context['offset'] <= limits[path]:
+            raise ValueError('Invalid native baseline byte offset')
+        if not isinstance(context['diagnostics'], list):
+            raise ValueError('Invalid native baseline diagnostics')
+        for diagnostic in context['diagnostics']:
+            text(diagnostic)
+        if context['context'] is not None:
+            object_fields(context['context'], {'model', 'effort', 'root_turn_id'})
+        if context['task'] is not None:
+            object_fields(context['task'], {'timestamp', 'root_turn_id'}, {'duration_ms', 'ended_at'})
+            timestamp(context['task']['timestamp'])
+            if 'ended_at' in context['task']:
+                timestamp(context['task']['ended_at'])
+
+
 def validate_state(state):
     object_fields(state, {'schema_version', 'run_id', 'root', 'command', 'runtime', 'status', 'epoch',
                          'started_at', 'thread_id', 'turn_id', 'sessions_dir', 'epoch_event_start', 'baseline'})
@@ -672,12 +787,14 @@ def validate_state(state):
     if type(state['epoch_event_start']) is not int or state['epoch_event_start'] < 0:
         raise ValueError('Invalid epoch journal offset')
     base = state['baseline']
-    object_fields(base, {'captured_at', 'sources', 'responses', 'thread_id', 'turn_id'})
+    object_fields(base, {'captured_at', 'sources', 'responses', 'thread_id', 'turn_id'}, {'native_context'})
     timestamp(base['captured_at'])
     if not isinstance(base['sources'], list) or not isinstance(base['responses'], list):
         raise ValueError('Invalid persisted baseline')
     for source in base['sources']:
         validate_source(source)
+    if 'native_context' in base:
+        validate_native_context(base)
     for identity in base['responses']:
         if not isinstance(identity, list) or len(identity) != 3 or any(v is not None and not isinstance(v, str) for v in identity):
             raise ValueError('Invalid baseline response identity')
@@ -1281,7 +1398,6 @@ def main(argv=None):
                 for name in ('report.html', 'report.fragment.html'):
                     safe_path(run/name)
                 if args.operation == 'finish' and state['status'] == 'running':
-                    events = journal(run)
                     state['status'] = args.status
                     sealed_at = now()
                     rows, boundary = collect(state, events, sealed_at)

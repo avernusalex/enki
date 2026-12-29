@@ -155,22 +155,29 @@ def scope_answer(args):
     proposed = "accept" if args.decision == "approve" else "decline"
     reason = tasks.nonblank(args.reason)
     provided = json.loads(args.file.read_text(encoding="utf-8")) if args.file is not None else None
-    if provided is not None and proposed != "accept":
+    if args.file is not None and proposed != "accept":
         raise ValueError("A task file requires approval.")
     answer = {"decision": proposed, "reason": reason, "by": "owner"}
-    if provided is not None:
-        answer["proposal_digest"] = project_acceptance.digest(provided)
 
     def record(goal):
         question = goal.get("questions", {}).get(args.question)
         decisions = goal.get("decisions", {})
         previous = decisions.get(args.question)
-        if previous and all(previous.get(key) == value for key, value in answer.items()):
-            return
+        if question and previous and all(previous.get(key) == value for key, value in answer.items()):
+            approved_task = previous.get("task")
+            if args.file is None and "proposal_digest" not in previous:
+                if approved_task is not None:
+                    approve_task(args.root, goal, question, approved_task)
+                return
+            if args.file is not None and approved_task is not None:
+                approve_task(args.root, goal, question, provided)
+                return
         if not question or not previous or previous["decision"] != "owner":
             raise ValueError("Only a pending owner question can be answered.")
         if proposed == "accept":
-            task = provided or previous.get("task")
+            task = provided if args.file is not None else previous.get("task")
+            if args.file is not None and provided is None:
+                raise ValueError("A task file must contain a task contract.")
             if question["source"] == "acceptance":
                 if task is None:
                     raise ValueError("Approve this failed criterion with a bounded task in --file.")
@@ -185,14 +192,21 @@ def scope_answer(args):
                     if task is None:
                         raise ValueError("Approve a cross-project change with a bounded task in --file.")
                     answer["task"] = approve_task(args.root, goal, question, task)
-                elif provided is not None:
+                elif args.file is not None:
                     raise ValueError("Answer a local scope question in --reason to resume the existing task.")
+        if args.file is not None:
+            answer["proposal_digest"] = project_acceptance.digest(provided)
         decisions[args.question] = answer
         goal["status"] = "active"
         goal.pop("reason", None)
 
     goal = project_goals.change(args.root, args.goal, record)
     return {"goal": args.goal, "question": args.question, "decision": goal["decisions"][args.question]}
+
+
+def repair_contract(task):
+    return {**{field: value for field, value in task.items() if field != "key"},
+            "depends_on": sorted(task["depends_on"])}
 
 
 def approve_task(root, goal, question, proposed):
@@ -206,10 +220,20 @@ def approve_task(root, goal, question, proposed):
         raise ValueError("The proposed repair exceeds the confirmed scope.")
     if any(key not in {item["key"] for item in goal["tasks"]} for key in task["depends_on"]):
         raise ValueError("The proposed task has an unknown dependency.")
-    dedup = project_acceptance.digest([task["criterion"], name, " ".join(question["evidence"].split())])
-    existing_key = goal.setdefault("repairs", {}).get(dedup)
+    question_id = project_goals.nonempty(question.get("id"), "Repair question ID")
+    dedup = project_acceptance.digest([goal["id"], question_id])
+    existing_key = goal.get("repairs", {}).get(dedup)
+    decision = goal.get("decisions", {}).get(question_id, {})
+    linked_task = decision.get("task") if decision.get("decision") == "accept" else None
+    if linked_task is not None:
+        if existing_key is not None and existing_key != linked_task["key"]:
+            raise ValueError("The repair decision has conflicting task links.")
+        existing_key = linked_task["key"]
     if existing_key is not None:
-        task = next(item for item in goal["tasks"] if item["key"] == existing_key)
+        existing = next((item for item in goal["tasks"] if item["key"] == existing_key), None)
+        if existing is None or repair_contract(existing) != repair_contract(task):
+            raise ValueError("The repair decision already has a different approved contract.")
+        task = existing
     else:
         task = {**task, "key": "repair-" + dedup[:16]}
         if task["key"] in {item["key"] for item in goal["tasks"]}:
@@ -254,7 +278,7 @@ def approve_task(root, goal, question, proposed):
 
     if existing_key is None:
         goal["tasks"].append(task)
-        goal["repairs"][dedup] = task["key"]
+        goal.setdefault("repairs", {})[dedup] = task["key"]
     return task
 
 

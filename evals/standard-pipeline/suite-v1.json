@@ -1,0 +1,203 @@
+{
+  "suite_id": "enki-standard-10plus10-v1",
+  "datasets": {
+    "fix": {
+      "dataset": "SWE-bench-Live/SWE-bench-Live",
+      "revision": "babb27e45e072219195db7a744bbf0d3c1a36e56",
+      "split": "lite",
+      "parquet_sha256": "a6375fbe7a55cb9630b6c3ceee980d504b9dac9351bd35f5c62cb965ac396ebc",
+      "grader_revision": "f04ca5c17493fea076b3ae0eee7d21916c074bda",
+      "file": "data/lite-00000-of-00001.parquet"
+    },
+    "full": {
+      "dataset": "LiberCoders/FeatureBench",
+      "revision": "6ed8be1152d3a159317122141dcbdfcfa911ba34",
+      "split": "fast",
+      "parquet_sha256": "d775855a031b0fb5932ff7fdf4512ce733fbc6716528395bf15cbad22df5d2c3",
+      "grader_revision": "08b25d95421f65d4600d387c5cf74e5bb3756a20",
+      "file": "data/fast-00000-of-00001.parquet"
+    }
+  },
+  "cases": [
+    {
+      "flow": "fix",
+      "instance_id": "reflex-dev__reflex-4371",
+      "repo": "reflex-dev/reflex",
+      "base_commit": "2b7ef0dccc94540b259d62b02d8e7acb466ed4ed",
+      "image": "starryzhang/sweb.eval.x86_64.reflex-dev_1776_reflex-4371@sha256:b6f535e19c0e2e369df2b05d259ff5e0f1e28eb00a1ca3fb892dc1322870e2ec",
+      "statement_sha256": "f95fdd7c13a0ab51b6c86b8b8591fc766c7f89b2b64693ce46e6a4f6ee56955b",
+      "image_digest": "starryzhang/sweb.eval.x86_64.reflex-dev_1776_reflex-4371@sha256:b6f535e19c0e2e369df2b05d259ff5e0f1e28eb00a1ca3fb892dc1322870e2ec"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "pdm-project__pdm-3420",
+      "repo": "pdm-project/pdm",
+      "base_commit": "ee9427a5d0f8618082592ed0e967e7c60747293c",
+      "image": "starryzhang/sweb.eval.x86_64.pdm-project_1776_pdm-3420",
+      "statement_sha256": "111cefab8ad0e54845ae74f19ae79cfee36413b925de42d06ee38c3e576d5be6",
+      "image_digest": "starryzhang/sweb.eval.x86_64.pdm-project_1776_pdm-3420@sha256:2cc0b3ffecc9defd3e7bf55b052ab04710eaf432691e184bd9e53ba48ceab96c"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "projectmesa__mesa-2394",
+      "repo": "projectmesa/mesa",
+      "base_commit": "2dedca4a8fa7d9bd27e0b2942584009443524aee",
+      "image": "starryzhang/sweb.eval.x86_64.projectmesa_1776_mesa-2394",
+      "statement_sha256": "a237d117cbb1ea8d5f05ec294c41c0a230f56023bc71eeed4390f161af4703a5",
+      "image_digest": "starryzhang/sweb.eval.x86_64.projectmesa_1776_mesa-2394@sha256:dde2624bdba6be282761e0376c8e8726f76dd50b951f5dc1d6444db225fe1c4b"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "pvlib__pvlib-python-2291",
+      "repo": "pvlib/pvlib-python",
+      "base_commit": "afdcdd4acc3fd00420a656b1c106d9a8bb85ad29",
+      "image": "starryzhang/sweb.eval.x86_64.pvlib_1776_pvlib-python-2291",
+      "statement_sha256": "ff8dd5bdcdb4462e0595a89fefd1fd33408ed9e7763ec53818df9c96dab69a9a",
+      "image_digest": "starryzhang/sweb.eval.x86_64.pvlib_1776_pvlib-python-2291@sha256:80890e6de81bedef0197262d26b4db363af46f42ec7d6c7229999b7969fc8c23"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "qtile__qtile-5154",
+      "repo": "qtile/qtile",
+      "base_commit": "fecc37d8b99b8fa20c9e925660fa25c3157c206c",
+      "image": "starryzhang/sweb.eval.x86_64.qtile_1776_qtile-5154",
+      "statement_sha256": "1b4d0789d909002b5e5410b4b6f9e76a8253efc9f5f5a4353b99fd9d7a856db4",
+      "image_digest": "starryzhang/sweb.eval.x86_64.qtile_1776_qtile-5154@sha256:e056d40b5f5c1422f7fa100de61a43f8ac38ff8aaf3f441c019880b447fb0db6"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "arviz-devs__arviz-2413",
+      "repo": "arviz-devs/arviz",
+      "base_commit": "0fc11178e3802de9e2e6557ce455cced9a22974f",
+      "image": "starryzhang/sweb.eval.x86_64.arviz-devs_1776_arviz-2413",
+      "statement_sha256": "c72dff8488a75ec39c6dc21bffd23de6e1d11f47d4fedad933738549bf6705f2",
+      "image_digest": "starryzhang/sweb.eval.x86_64.arviz-devs_1776_arviz-2413@sha256:ba0f72743455df00addcdfdfe326e3645761a019b166652318a5c828f1231a80"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "ipython__ipython-14838",
+      "repo": "ipython/ipython",
+      "base_commit": "978324813ce6a4a39156c549436b89eb22944038",
+      "image": "starryzhang/sweb.eval.x86_64.ipython_1776_ipython-14838",
+      "statement_sha256": "991164a58a01847d350f3a9822bd4b2c0575cd25080a08334b59d402cabf5a38",
+      "image_digest": "starryzhang/sweb.eval.x86_64.ipython_1776_ipython-14838@sha256:10aa4cfa3d25836e97ac83ecbbef07e1b2fcbfd173a98d8d9ced31386f6ce50a"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "sissbruecker__linkding-989",
+      "repo": "sissbruecker/linkding",
+      "base_commit": "78608135d9dd2d14a569253c80c5a959cf32bff7",
+      "image": "starryzhang/sweb.eval.x86_64.sissbruecker_1776_linkding-989",
+      "statement_sha256": "2bc8cc8786e96746edbfbc9ac83bfecde90cf0fe016ed7e965443b8d195a67af",
+      "image_digest": "starryzhang/sweb.eval.x86_64.sissbruecker_1776_linkding-989@sha256:65193413bcbc10c342db18d0cecabf61c1cf7c7fb15e0002371069d9b3cc7ee3"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "joke2k__faker-2190",
+      "repo": "joke2k/faker",
+      "base_commit": "2a1053c5ca995c30d52f60ae575f8bb2ef92b0d2",
+      "image": "starryzhang/sweb.eval.x86_64.joke2k_1776_faker-2190",
+      "statement_sha256": "95a683825394a4b56e51deeef96394ddcceb3f971b9906f04ec73830008a577f",
+      "image_digest": "starryzhang/sweb.eval.x86_64.joke2k_1776_faker-2190@sha256:a92de4a23d2ae854456e7da2adafdacb780bfbef51fb53c16619eeb89becd2f1"
+    },
+    {
+      "flow": "fix",
+      "instance_id": "pylint-dev__pylint-10240",
+      "repo": "pylint-dev/pylint",
+      "base_commit": "abb81878fd114f309297b35e1d392bee0d196fbf",
+      "image": "starryzhang/sweb.eval.x86_64.pylint-dev_1776_pylint-10240",
+      "statement_sha256": "ff221adb88e53258c42483f59976cfb51f1e263059342c596bceb06d662d9183",
+      "image_digest": "starryzhang/sweb.eval.x86_64.pylint-dev_1776_pylint-10240@sha256:3f5669fac8204918c4ef221e3b2d00417cb0f711501996d2f9ffeeccac8f7537"
+    },
+    {
+      "flow": "full",
+      "instance_id": "pytest-dev__pytest.68016f0e.test_local.40fb2f1f.lv1",
+      "repo": "pytest-dev/pytest",
+      "base_commit": "68016f0effe59cd91120112f5170fdd057dba1d9",
+      "image": "libercoders/featurebench-specs_pytest-instance_2b74d6c4",
+      "statement_sha256": "8d1e6680aee884d164c47b860587dd8c3d3b52474afae489a7b94896a4a20483",
+      "image_digest": "libercoders/featurebench-specs_pytest-instance_2b74d6c4@sha256:90aad241a5422d096bff4b5a796300bcb737fbe347531f5c0dc71ea93421f291"
+    },
+    {
+      "flow": "full",
+      "instance_id": "matplotlib__matplotlib.86a476d2.test_backend_registry.872ba384.lv1",
+      "repo": "matplotlib/matplotlib",
+      "base_commit": "86a476d26aa86a280fa000560bdfc773a07d1a41",
+      "image": "libercoders/featurebench-specs_matplotlib-instance_1a84341f",
+      "statement_sha256": "271d353a0585c0c0ea25132a979f30026eea885f2779c0b9f8e019d60e8b5351",
+      "image_digest": "libercoders/featurebench-specs_matplotlib-instance_1a84341f@sha256:6356bd09b20e4291aadfaa649146b3e59c57446ea2fcb36e959147b756bd5dbc"
+    },
+    {
+      "flow": "full",
+      "instance_id": "mwaskom__seaborn.7001ebe7.test_statistics.0f2ae277.lv1",
+      "repo": "mwaskom/seaborn",
+      "base_commit": "7001ebe72423238e99c0434a2ef0a0ebc9cb55c1",
+      "image": "libercoders/featurebench-specs_seaborn-instance_52738fbb",
+      "statement_sha256": "8f06598e193bceada4a80346a5bb9a66b865d4bb96eeaa5ed96ad51e5b9f495a",
+      "image_digest": "libercoders/featurebench-specs_seaborn-instance_52738fbb@sha256:fe27a1a5205fa0939453e79d0f40c74cb402bad8ea1d42fff7de5e2106e77ce1"
+    },
+    {
+      "flow": "full",
+      "instance_id": "mlflow__mlflow.93dab383.test_jsonpath_utils.eb851c42.lv1",
+      "repo": "mlflow/mlflow",
+      "base_commit": "93dab383a1a3fc9882ebc32283ad2a05d79ff70f",
+      "image": "libercoders/featurebench-specs_mlflow-instance_efffa87e",
+      "statement_sha256": "d4378cfcfb8e78c63d7d614d403d4671b026d3ff26f0642d2e5cfe31cc256720",
+      "image_digest": "libercoders/featurebench-specs_mlflow-instance_efffa87e@sha256:5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4"
+    },
+    {
+      "flow": "full",
+      "instance_id": "fastapi__fastapi.02e108d1.test_compat.71e8518f.lv1",
+      "repo": "fastapi/fastapi",
+      "base_commit": "02e108d1663149faac4156dd23595cbdf74287c2",
+      "image": "libercoders/featurebench-specs_fastapi-instance_835a08db",
+      "statement_sha256": "1bd0c3c13a250dc16785fb339106d5e7eb5352ad42d3f2b14d14214d84bb6701",
+      "image_digest": "libercoders/featurebench-specs_fastapi-instance_835a08db@sha256:f98cb81c4d36a7f5edcecfaf53028db48c1df2ec53f8e53cd9accc9ac322dd5e"
+    },
+    {
+      "flow": "full",
+      "instance_id": "pydata__xarray.97f3a746.test_treenode.aa8ba777.lv1",
+      "repo": "pydata/xarray",
+      "base_commit": "97f3a7465a66638f68129581b658853a3992dd89",
+      "image": "libercoders/featurebench-specs_xarray-instance_62de996a",
+      "statement_sha256": "f56a50819e8d8563f54358b6401467b9799513695a3e9ec9cfa9e0de7a18c46b",
+      "image_digest": "libercoders/featurebench-specs_xarray-instance_62de996a@sha256:075803e6495efc4aa64c015effcae52986a62352655127f69a262dfbedfbb7d7"
+    },
+    {
+      "flow": "full",
+      "instance_id": "pydantic__pydantic.e1dcaf9e.test_titles.e806bda8.lv1",
+      "repo": "pydantic/pydantic",
+      "base_commit": "e1dcaf9e68fc89731b45235e53245447edf35084",
+      "image": "libercoders/featurebench-specs_pydantic-instance_78693714",
+      "statement_sha256": "8fc64855408a334627e895622bb4e2abbb0dbd599b3511fcdf8ca0b15b543dc6",
+      "image_digest": "libercoders/featurebench-specs_pydantic-instance_78693714@sha256:755c424c73170faf66d88006022ed2733f8e269446f330f301d762b0d0ab7d6b"
+    },
+    {
+      "flow": "full",
+      "instance_id": "sphinx-doc__sphinx.e347e59c.test_util_nodes.08cdc62d.lv1",
+      "repo": "sphinx-doc/sphinx",
+      "base_commit": "e347e59ccc27a646c974526252e39a63870f6ea3",
+      "image": "libercoders/featurebench-specs_sphinx-instance_6191afb1",
+      "statement_sha256": "479274c9c14e07121c8297e535c2b00387fd8463a026440f6746a54a6f6c093a",
+      "image_digest": "libercoders/featurebench-specs_sphinx-instance_6191afb1@sha256:15b434473e16386e33c864d8b7f4a3bddb9c5585961758c0ed0f06b51b3f0268"
+    },
+    {
+      "flow": "full",
+      "instance_id": "mesonbuild__meson.f5d81d07.cargotests.8e49c2d0.lv1",
+      "repo": "mesonbuild/meson",
+      "base_commit": "f5d81d071e411618ca0c1ec270565aa6f4b12dbc",
+      "image": "libercoders/featurebench-specs_meson-instance_80dbfb11",
+      "statement_sha256": "f271c58da81094b3368cfc061461831196763b5d5acc657336b82ae5f938dc70",
+      "image_digest": "libercoders/featurebench-specs_meson-instance_80dbfb11@sha256:fa8e46b573d2153376c6e089996712d3aa67c3cb8b8569ec232e7a4b7934ec24"
+    },
+    {
+      "flow": "full",
+      "instance_id": "pandas-dev__pandas.82fa2715.test_iceberg.85771c70.lv1",
+      "repo": "pandas-dev/pandas",
+      "base_commit": "82fa27153e5b646ecdb78cfc6ecf3e1750443892",
+      "image": "libercoders/featurebench-specs_pandas-instance_15f634a6",
+      "statement_sha256": "a20e3ffdbf6a6564d33a517ed968be8715043006fdacd7a5a3d055b68d6a94fb",
+      "image_digest": "libercoders/featurebench-specs_pandas-instance_15f634a6@sha256:e484ae407255b4c2c481a842e476c3c3285d2032738adf0abd410fb5f776dab7"
+    }
+  ]
+}

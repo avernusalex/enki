@@ -48,6 +48,7 @@ that is created once and then left alone. A **versioned project-owned template**
 | `docs/llm/reviewer/project.md` | Enki-managed | Reviewer procedure, coverage and completeness for standalone development review. | Coordinator includes in standalone development review invocations under pipeline.md. |
 | `docs/llm/commands.md` | Enki-managed | Chat command grammar for Enki flows. | Authoritative for `enki <flow>` commands. |
 | `docs/llm/tasks.md` | Enki-managed | Task CRUD, records, lifecycle and flow-selected execution. | Authoritative task contract; ADR 0003. |
+| `docs/llm/decisions/0007-coordinator.md` | Enki-managed | Local Coordinator actions, verified role assignments, receipts, trusted state and blocking waits. | `AGENTS.md`, `docs/llm/pipeline.md` and `docs/llm/reporting.md`. |
 | `docs/llm/decisions/0003-task-records.md` | Enki-managed | ADR for persistent tasks and Coordinator-owned lifecycle. | `docs/llm/tasks.md`. |
 | `docs/llm/model-selection.md` | Enki-managed | Compute mode parsing, profile resolution, native application and evidence rules. | Coordinator reads before dispatch. |
 | `docs/llm/model-profiles.toml` | Enki-managed | Per-role/per-runtime model and effort profiles; no role grants. | `model-selection.md`. |

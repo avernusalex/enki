@@ -374,3 +374,35 @@ def test_install_never_copies_bundled_task_records_into_project(installer, empty
     assert existing.read_bytes() == before, "Installing instructions must not overwrite task history"
     assert not (empty_target / "docs/llm/tasks/T-002.json").exists(), "Bundled task records must never become project tasks"
     assert not (empty_target / ".enki/reference/agent-pipeline/docs/llm/tasks").exists()
+
+
+def test_install_and_update_ship_the_standalone_coordinator_helpers(installer, empty_target, tmp_path):
+    installer(empty_target, "install")
+    helpers = [empty_target / ".enki" / f"{name}.py" for name in ("runtime", "process_context")]
+    for script in helpers:
+        assert script.is_file(), f"Both installers must ship {script.name}"
+        assert script.read_bytes() == (REPO_ROOT / "src/enki" / script.name).read_bytes()
+        script.write_text("# obsolete helper\n")
+    policy = write(empty_target, "docs/llm/ownership.toml", GO_POLICY + "\n# existing project rules\n")
+    original_policy = policy.read_bytes()
+
+    installer(empty_target)
+
+    env = dict(os.environ)
+    env.pop("PYTHONPATH", None)
+    for script in helpers:
+        assert script.read_bytes() == (REPO_ROOT / "src/enki" / script.name).read_bytes()
+    context = subprocess.run(
+        [sys.executable, "-B", str(helpers[1]), "--root", str(empty_target),
+         "--pipeline", "task", "--runtime", "codex"],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=15, check=False,
+    )
+    assert context.returncode == 0, context.stdout + context.stderr
+    assert {"text", "sources", "profile"} <= set(json.loads(context.stdout))
+    runtime = subprocess.run(
+        [sys.executable, "-B", str(helpers[0]), "--help"],
+        cwd=empty_target, env=env, capture_output=True, text=True, timeout=15, check=False,
+    )
+    assert runtime.returncode == 0, runtime.stderr
+    assert all(command in runtime.stdout for command in ("init", "step", "prepare", "complete"))
+    assert policy.read_bytes() == original_policy

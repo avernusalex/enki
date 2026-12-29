@@ -1,7 +1,15 @@
 {
-  "commit": "bc36ef4046423fce79742269bef3b9fb1ed62bae",
+  "commit": "2ffc207dc6eba50b80e9badd3ae9a8403836c415",
+  "coordinator_helpers": true,
   "flow": "agent-pipeline",
-  "installed_at": "2026-12-03T15:29:04.389265+00:00",
+  "installed_at": "2026-12-28T19:44:43.319975+00:00",
+  "managed_decisions": [
+    "0000-template.md",
+    "0001-semantic-agent-boundaries.md",
+    "0002-command-run-reporting.md",
+    "0003-task-records.md",
+    "0007-coordinator.md"
+  ],
   "ref": "main",
   "repo_url": "https://github.com/avernusalex/enki.git",
   "source": "enki"

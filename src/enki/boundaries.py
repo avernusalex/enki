@@ -57,8 +57,6 @@ def normalized(value: str, *, pattern: bool = False) -> tuple[str, ...]:
     if pattern:
         if any("**" in part and part != "**" for part in parts):
             raise Invalid("Recursive wildcard must occupy an entire component")
-    elif any(char in value for char in "*?["):
-        raise Invalid("Invocation paths must be exact, without globs")
     return parts
 
 
@@ -66,8 +64,10 @@ def matches(pattern: str, path: str) -> bool:
     pattern_parts, path_parts = pattern.split("/"), path.split("/")
     positions = {0}
     for component in pattern_parts:
+        if not positions:
+            return False
         if component == "**":
-            positions = {end for start in positions for end in range(start, len(path_parts) + 1)}
+            positions = set(range(min(positions), len(path_parts) + 1))
         else:
             positions = {start + 1 for start in positions if start < len(path_parts)
                          and fnmatch.fnmatchcase(path_parts[start], component)}
@@ -119,12 +119,31 @@ def protected(path: str) -> bool:
 
 
 def safe_path(root: Path, path: str) -> None:
+    inspect_path(root, path, allow_leaf_symlink=False)
+
+
+def inspect_path(root: Path, path: str, *, allow_leaf_symlink=True):
     parts = normalized(path)
     current = root
-    for part in parts:
-        current = current / part
-        if current.is_symlink():
+    for part in parts[:-1]:
+        current /= part
+        try:
+            mode = current.lstat().st_mode
+        except FileNotFoundError:
+            return None
+        if stat.S_ISREG(mode):
+            return None
+        if stat.S_ISLNK(mode):
             raise Denied("Symlink paths and ancestors are not authorized")
+        if not stat.S_ISDIR(mode):
+            raise Invalid("Unsupported filesystem ancestor: " + str(current))
+    try:
+        info = (current / parts[-1]).lstat()
+    except FileNotFoundError:
+        return None
+    if not allow_leaf_symlink and stat.S_ISLNK(info.st_mode):
+        raise Denied("Symlink paths and ancestors are not authorized")
+    return info
 
 
 def grant(role: str, chain: str, path: str, pair: tuple[str, str]) -> bool:
@@ -159,10 +178,14 @@ def load_plan(data: bytes, rules: list[dict], root: Path) -> dict:
         raise Invalid("Plan allowed must be a list")
     entries = {}
     for item in plan["allowed"]:
-        if not isinstance(item, dict) or set(item) - {"path", "category", "domain"} or "path" not in item:
+        if not isinstance(item, dict) or set(item) - {"path", "category", "domain", "literal"} or "path" not in item:
             raise Invalid("Malformed plan entry")
         path = item["path"]
         normalized(path)
+        if "literal" in item and item["literal"] is not True:
+            raise Invalid("The literal marker must be true")
+        if any(char in path for char in "*?") or "[" in path and "literal" not in item:
+            raise Invalid("Invocation paths must be exact, without globs")
         pair = label(item)
         if path in entries and entries[path] != pair:
             raise Invalid("Inconsistent duplicate plan path")
@@ -222,6 +245,10 @@ def external(root: Path, value: str) -> Path:
     return path
 
 
+def fail_walk(error):
+    raise error
+
+
 def inventory(root: Path) -> dict:
     index = {}
     for record in git(root, "ls-files", "--stage", "-z").split(b"\0"):
@@ -239,7 +266,7 @@ def inventory(root: Path) -> dict:
     paths = set(index)
     # Git's unfiltered inventory includes ignored paths; walk also detects empty nested repos.
     paths.update(os.fsdecode(path) for path in git(root, "ls-files", "--others", "-z").split(b"\0") if path)
-    for directory, dirs, files in os.walk(root, followlinks=False):
+    for directory, dirs, files in os.walk(root, followlinks=False, onerror=fail_walk):
         parent = Path(directory)
         if parent == root:
             dirs[:] = [name for name in dirs if name != ".git"]
@@ -256,16 +283,15 @@ def inventory(root: Path) -> dict:
     for path in sorted(paths):
         normalized(path)
         target = root / path
-        try:
-            info = target.lstat()
-        except FileNotFoundError:
+        info = inspect_path(root, path)
+        if info is None or stat.S_ISDIR(info.st_mode):
             continue
         mode = stat.S_IMODE(info.st_mode)
         if stat.S_ISLNK(info.st_mode):
             worktree[path] = {"type": "symlink", "mode": mode, "digest": digest(os.fsencode(os.readlink(target)))}
         elif stat.S_ISREG(info.st_mode):
-            safe_path(root, path)
-            worktree[path] = {"type": "file", "mode": mode, "digest": digest(target.read_bytes())}
+            with os.fdopen(os.open(target, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                worktree[path] = {"type": "file", "mode": mode, "digest": hashlib.file_digest(stream, "sha256").hexdigest()}
         else:
             raise Invalid("Unsupported filesystem entry: " + path)
     return {"index": index, "worktree": worktree}
@@ -288,7 +314,7 @@ def parser() -> argparse.ArgumentParser:
     return result
 
 
-def main(argv=None) -> int:
+def main(argv=None, *, observation=None) -> int:
     payload = {"allowed": False, "reason": "", "changes": [], "violations": []}
     try:
         try:
@@ -327,12 +353,16 @@ def main(argv=None) -> int:
                         "policy_sha256": digest(policy_bytes), "plan_sha256": digest(plan_bytes),
                         "policy_bytes": policy_bytes.decode("utf-8"), "plan_bytes": plan_bytes.decode("utf-8"),
                         "plan_path": str(plan_path), "state": inventory(root)}
+            if observation is not None:
+                observation.update(identity=identity, inventory=baseline["state"])
             data = (json.dumps(baseline, sort_keys=True, ensure_ascii=True) + "\n").encode()
             output.write_bytes(data)
             payload = {"allowed": True, "snapshot_sha256": digest(data)}
             code = 0
         else:
             before, after = baseline["state"], inventory(root)
+            if observation is not None:
+                observation.update(identity=identity, inventory=after)
             changes = []
             paths = set(before["index"]) | set(after["index"]) | set(before["worktree"]) | set(after["worktree"])
             for path in sorted(paths):

@@ -32,6 +32,7 @@ SHIPPED_DECISIONS = {
     "0001-semantic-agent-boundaries.md",
     "0002-command-run-reporting.md",
     "0003-task-records.md",
+    "0007-coordinator.md",
 }
 AUDIT_EVIDENCE = re.compile(
     r"\[(?:verified|user|assumption)(?:\]|:[^\]]*\])", re.IGNORECASE
@@ -504,6 +505,23 @@ def repository_path(root: Path, relative: Path) -> Path:
     return path
 
 
+def shipped_decisions(root):
+    lock = root / ".enki/flow.lock"
+    if lock.is_symlink() or lock.parent.is_symlink():
+        raise ValueError("Enki installation metadata must be a regular file.")
+    if not lock.is_file():
+        return SHIPPED_DECISIONS
+    record = json.loads(lock.read_text(encoding="utf-8"))
+    decisions = record.get("managed_decisions") if isinstance(record, dict) else None
+    if decisions is None:
+        return SHIPPED_DECISIONS
+    if not isinstance(decisions, list) or not all(
+        isinstance(name, str) and Path(name).name == name and name.endswith(".md") for name in decisions
+    ):
+        raise ValueError("Invalid managed decisions in Enki installation.")
+    return {*decisions, *SHIPPED_DECISIONS}
+
+
 def markdown_sources(root: Path, selected: list[Path]) -> list[Path]:
     if selected:
         return sorted(set(selected))
@@ -516,6 +534,7 @@ def markdown_sources(root: Path, selected: list[Path]) -> list[Path]:
     has_enki_source = (root / "src/enki/cli.py").is_file() and (
         root / "flows/agent-pipeline/templates/AGENTS.md"
     ).is_file()
+    managed = shipped_decisions(root) if not has_enki_source else set()
     return sorted(
         p
         for p in files
@@ -523,7 +542,7 @@ def markdown_sources(root: Path, selected: list[Path]) -> list[Path]:
         and (
             has_enki_source
             or p.parts[:3] != ("docs", "llm", "decisions")
-            or p.name not in SHIPPED_DECISIONS
+            or p.name not in managed
         )
     )
 
@@ -735,11 +754,15 @@ def watch_outbox(outbox, settings):
     import fcntl
 
     scope = fingerprint(json.dumps(outbox.scope).encode())
-    with (outbox.path.parent / f"enki-memory-{scope}.lock").open("a") as lock:
+    lock_path = outbox.path.parent / f"enki-memory-{scope}.lock"
+    with lock_path.open("a") as lock, lock_path.with_suffix(".waiter").open("a") as waiter:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(waiter, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return {"applied": 0, **outbox.summary()}
+        # One successor waits for the current flusher to finish its last check.
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        fcntl.flock(waiter, fcntl.LOCK_UN)
         applied, pause = 0, 2
         while True:
             result = flush_outbox(outbox, settings)
@@ -932,6 +955,8 @@ def repository_snapshot(outbox, settings):
     ) or {"tasks": [], "documents": []}
     tasks = {item["key"]: item for item in snapshot["tasks"]}
     documents = {(item["kind"], item["key"]): item for item in snapshot["documents"]}
+    identities = {item["id"]: key for key, item in tasks.items()}
+    aliases = {alias: key for key, item in tasks.items() for alias in (key, *item.get("aliases", []))}
     projectable = outbox.projectable()
     for entry in outbox.entries():
         if entry["operation"] != "repository_apply":
@@ -964,18 +989,21 @@ def repository_snapshot(outbox, settings):
         else:
             continue
         if action.startswith("task-"):
-            match = next(
-                (
-                    alias
-                    for alias, item in tasks.items()
-                    if row["key"] in {alias, *item.get("aliases", [])}
-                    or row["id"] == item["id"]
-                ),
-                key,
-            )
+            match = identities.get(row["id"])
+            if match is None:
+                match = aliases.get(row["key"], key)
+                if match in tasks and tasks[match]["id"] != row["id"]:
+                    continue
             previous = tasks.get(match, {})
-            if row["version"] > previous.get("version", 0):
-                tasks[match] = {**previous, **row}
+            updated = {**previous, **row} if row["version"] > previous.get("version", 0) else dict(previous)
+            if entry["state"] == "applied":
+                confirmed = dict.fromkeys([*previous.get("aliases", []), *row.get("aliases", [])])
+                if confirmed:
+                    updated["aliases"] = [alias for alias in confirmed if alias not in aliases or aliases[alias] == match]
+            tasks[match] = updated
+            identities[row["id"]] = match
+            for alias in (match, updated["key"], *updated.get("aliases", [])):
+                aliases.setdefault(alias, match)
         elif row["version"] > documents.get((action, key), {}).get("version", 0):
             documents[action, key] = row
     return {"tasks": list(tasks.values()), "documents": list(documents.values())}
@@ -999,16 +1027,13 @@ def shared_milestone(snapshot, selector):
     return matches[0]
 
 
-def import_repository(args, settings, outbox):
+def plan_repository_import(args, root, source, revision, branch):
     if __package__:
-        from .tasks import load_store, validate_record
+        from .tasks import load_store, local_task_location, validate_record
     else:
-        from tasks import load_store, validate_record
+        from tasks import load_store, local_task_location, validate_record
 
-    root = Path(git(args.root, "rev-parse", "--show-toplevel")).resolve()
-    revision = git(root, "rev-parse", "--verify", "HEAD")
-    source = outbox.source_id()
-    branch = git(root, "branch", "--show-current") or revision
+    primary, _ = local_task_location(root)
     staged = []
     parents = {}
 
@@ -1019,23 +1044,25 @@ def import_repository(args, settings, outbox):
         staged.append((action, key, data, operation, after))
         return operation
 
-    directory = repository_path(root, Path("docs/llm/milestones"))
-    for path in sorted(directory.glob("*.md")):
-        if path.name == "00-template.md":
-            continue
-        relative = path.relative_to(root)
-        body = repository_path(root, relative).read_text(encoding="utf-8")
-        if not body.strip():
-            continue
-        key = relative.with_stem(
-            f"{relative.stem}--{fingerprint(body.encode())[:16]}"
-        ).as_posix()
-        operation = stage(
-            "milestone", key, {"body": body, "source": relative.as_posix()}
-        )
-        parents[relative.as_posix()] = (key, operation)
+    milestones = set()
+    for checkout in dict.fromkeys((primary, root)):
+        directory = repository_path(checkout, Path("docs/llm/milestones"))
+        for path in sorted(directory.glob("*.md")):
+            if path.name == "00-template.md":
+                continue
+            relative = path.relative_to(checkout)
+            body = repository_path(checkout, relative).read_text(encoding="utf-8")
+            if not body.strip():
+                continue
+            key = relative.with_stem(
+                f"{relative.stem}--{fingerprint(body.encode())[:16]}"
+            ).as_posix()
+            if key not in milestones:
+                operation = stage("milestone", key, {"body": body, "source": relative.as_posix()})
+                parents.setdefault(relative.as_posix(), (key, operation))
+                milestones.add(key)
 
-    for ident, original in sorted(load_store(root / "docs/llm/tasks").items()):
+    for ident, original in sorted(load_store(repository_path(primary, Path("docs/llm/tasks"))).items()):
         alias = "T-" + str(int(fingerprint(f"{source}:{ident}".encode()), 16) + 2**256)
         parent = original["milestone"]
         if parent is not None and parent not in parents:
@@ -1099,6 +1126,15 @@ def import_repository(args, settings, outbox):
                 + fingerprint(json.dumps(content, sort_keys=True).encode())
             )
             stage("export", key, {**item, "key": key})
+    return staged
+
+
+def import_repository(args, settings, outbox):
+    root = Path(git(args.root, "rev-parse", "--show-toplevel")).resolve()
+    revision = git(root, "rev-parse", "--verify", "HEAD")
+    source = outbox.source_id()
+    branch = git(root, "branch", "--show-current") or revision
+    staged = plan_repository_import(args, root, source, revision, branch)
     result = {
         "project": settings["project"],
         "source": source,
@@ -1130,7 +1166,7 @@ def export_knowledge(args: argparse.Namespace, settings: dict[str, str]) -> dict
 
     entries = []
     outbox = None if args.dry_run else open_outbox(root, settings)
-    pending = {}
+    pending = []
     for record in records:
         item = {"id": record["key"], "source": record["label"]}
         if "skip" in record:
@@ -1138,12 +1174,17 @@ def export_knowledge(args: argparse.Namespace, settings: dict[str, str]) -> dict
         elif args.dry_run:
             item["status"] = "ready"
         else:
-            pending[outbox.enqueue(f"export:{record['key']}", "export", record)] = item
+            operation = outbox.enqueue(f"export:{record['key']}", "export", record, reuse_unresolved=True)
+            pending.append((operation, item))
         entries.append(item)
     if outbox is not None:
         flush_outbox(outbox, settings)
-        for operation, item in pending.items():
+        for operation, item in pending:
             entry = outbox.get(operation)
+            blocker = outbox.resource_blocker(operation)
+            if blocker:
+                item.update(status=blocker["state"], error=blocker["error"])
+                continue
             item["status"] = (
                 entry["result"] if entry["state"] == "applied" else entry["state"]
             )

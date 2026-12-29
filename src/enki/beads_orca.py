@@ -231,6 +231,8 @@ class Queue:
                 "phase", "issue_id", "task_id", "worktree_id", "worktree_path",
                 "run_id", "operation_id", "reason", "session", "candidate",
             ) if item.get(key)})
+        if self.attempt:
+            output["attempt_token"] = self.attempt["token"]
         return output
 
     def bd(self, *args):
@@ -525,6 +527,53 @@ class Queue:
                 and object_response(card.get("metadata") or {}, "Beads metadata").get("enki_result")
                 == self.attempt["token"])
 
+    def recover_claim(self, args):
+        evidence = args.evidence.strip() if isinstance(args.evidence, str) else ""
+        if not args.confirm_not_submitted or not evidence or "\0" in evidence:
+            raise ValueError("Confirm non-submission and supply a reference to independent evidence.")
+        attempt = self.attempt
+        if not attempt or attempt["phase"] != "claim" or attempt["token"] != args.attempt:
+            raise ValueError("The token does not identify the active claim attempt.")
+        if set(attempt) - {"phase", "token", "reason"}:
+            raise ValueError("The claim attempt contains conflicting operation evidence.")
+        if self.owned_cards():
+            raise ValueError("An owned card may belong to this claim. Reconcile it using run.")
+        self.state.setdefault("claim_recoveries", []).append({"attempt_token": attempt["token"], "evidence": evidence})
+        self.state["attempt"] = None
+        self.save()
+        return self.progress("idle")
+
+    def managed_attempt(self, card):
+        goal, task = project_worker.managed_card(self, card)
+        if (goal["id"], task["key"]) != (self.attempt["goal"], self.attempt["project_key"]):
+            raise Hold("The managed worker's project card identity changed.")
+
+    def task_worktree(self):
+        worktree = self.active_worktree()
+        if tasks.local_task_location(worktree) != (self.root, self.common):
+            raise Hold("The worktree's shared task location changed.")
+        return worktree
+
+    def can_reconcile_launch(self, card):
+        try:
+            self.managed_attempt(card)
+            worktree = self.task_worktree()
+        except (Hold, FileNotFoundError):
+            return False
+        if self.retryable_launch():
+            return True
+        try:
+            self.recover_chat(worktree, persist=False)
+            return True
+        except (Hold, FileNotFoundError):
+            return False
+
+    def retryable_launch(self):
+        if self.attempt["phase"] != "launch" or not self.attempt.get("launch_retry"):
+            return False
+        record = self.record()
+        return record is not None and record["status"] == "todo"
+
     def precheck(self):
         if self.attempt is None:
             return bool(self.ready())
@@ -535,6 +584,8 @@ class Queue:
             card = self.active_card()
             if not self.owner(card) or card["status"] != "in_progress":
                 return False
+            if phase == "launch" and self.attempt.get("goal"):
+                return self.can_reconcile_launch(card)
             try:
                 result = self.result(self.active_worktree())
                 return (result is not None or (
@@ -563,22 +614,8 @@ class Queue:
         attempt = self.attempt
         phase = attempt["phase"]
         if phase in {"select", "claim"}:
-            claimed = self.owned_cards()
-            if not claimed:
-                if phase == "claim":
-                    raise Hold("Beads did not confirm the reservation. Waiting for the bound actor's claim.")
-                self.advance("claim")
-                claimed = self.ready(claim=True)
-                if not claimed:
-                    self.state["attempt"] = None
-                    self.save()
-                    return self.progress("idle")
-            card = match_card(claimed)
-            if not self.owner(card) or card["status"] != "in_progress":
-                raise Hold("Cannot confirm the Beads reservation.")
-            if not isinstance(card.get("id"), str) or not ISSUE.fullmatch(card["id"]):
-                raise Hold("Beads returned an unsupported card identifier.")
-            self.advance("contract", issue_id=card["id"])
+            if not self.confirm_claim(phase):
+                return self.progress("idle")
             phase = "contract"
 
         card = self.active_card()
@@ -602,9 +639,7 @@ class Queue:
             phase = "import"
 
         if attempt.get("goal"):
-            goal, task = project_worker.managed_card(self, card)
-            if (goal["id"], task["key"]) != (attempt["goal"], attempt["project_key"]):
-                raise Hold("The managed worker's project card identity changed.")
+            self.managed_attempt(card)
 
         if phase == "import":
             record = self.record()
@@ -651,36 +686,51 @@ class Queue:
             return self.launch()
 
         if phase in {"launch", "running"}:
-            worktree = self.active_worktree()
-            if tasks.local_task_location(worktree) != (self.root, self.common):
-                raise Hold("The worktree's shared task location changed.")
-            if phase == "launch" and attempt.get("goal"):
-                if attempt.get("launch_retry"):
-                    return self.launch(retry=attempt["launch_retry"])
-                self.recover_chat()
-            try:
-                result = self.result(worktree, persist=True)
-            except Hold:
-                record = self.record()
-                if phase == "launch" and attempt.get("launch_retry") and record and record["status"] == "todo":
-                    self.validate_worktree(match_worktree(self.worktree_rows()), before_launch=True)
-                    return self.launch(retry=attempt["launch_retry"])
-                raise
-            if result is None:
-                if attempt.get("goal") and attempt.get("session"):
-                    project_worker.wake_after_restart(self, worktree)
-                if attempt.get("reason"):
-                    self.advance(attempt["phase"])
-                return self.progress("running")
-            status, note = result
-            fields = {}
-            if status == "closed" and attempt.get("goal"):
-                artifact = tasks.safe_path(worktree / ".enki/runs" / attempt["run_id"] / "report.html")
-                fields["candidate"] = project_worker.save_candidate(self, worktree, artifact)
-                note += f"\nProject candidate: {fields['candidate']}"
-            self.advance("writeback", result_status=status, note=note, **fields)
-            return self.finish(card)
+            return self.reconcile_launch(card)
         raise ValueError("Unknown attempt phase.")
+
+    def confirm_claim(self, phase):
+        claimed = self.owned_cards()
+        if not claimed:
+            if phase == "claim":
+                raise Hold("Beads did not confirm the reservation. Waiting for the bound actor's claim.")
+            self.advance("claim")
+            claimed = self.ready(claim=True)
+            if not claimed:
+                self.state["attempt"] = None
+                self.save()
+                return False
+        card = match_card(claimed)
+        if not self.owner(card) or card["status"] != "in_progress":
+            raise Hold("Cannot confirm the Beads reservation.")
+        if not isinstance(card.get("id"), str) or not ISSUE.fullmatch(card["id"]):
+            raise Hold("Beads returned an unsupported card identifier.")
+        self.advance("contract", issue_id=card["id"])
+        return True
+
+    def reconcile_launch(self, card):
+        attempt = self.attempt
+        worktree = self.task_worktree()
+        if self.retryable_launch():
+            self.active_worktree(before_launch=True)
+            return self.launch(retry=attempt["launch_retry"])
+        if attempt["phase"] == "launch" and attempt.get("goal"):
+            self.recover_chat(worktree)
+        result = self.result(worktree, persist=True)
+        if result is None:
+            if attempt.get("goal") and attempt.get("session"):
+                project_worker.wake_after_restart(self, worktree)
+            if attempt.get("reason"):
+                self.advance(attempt["phase"])
+            return self.progress("running")
+        status, note = result
+        fields = {}
+        if status == "closed" and attempt.get("goal"):
+            artifact = tasks.safe_path(worktree / ".enki/runs" / attempt["run_id"] / "report.html")
+            fields["candidate"] = project_worker.save_candidate(self, worktree, artifact)
+            note += f"\nProject candidate: {fields['candidate']}"
+        self.advance("writeback", result_status=status, note=note, **fields)
+        return self.finish(card)
 
     def create_worktree(self, *, retry=None):
         attempt = self.attempt
@@ -728,7 +778,7 @@ class Queue:
             fields.update(session=session, native_instance=self.native_instance)
         self.advance("running", operation_id=result.get("operationId"), **fields)
 
-    def recover_chat(self):
+    def recover_chat(self, worktree, *, persist=True):
         if self.attempt.get("native_chat_unavailable"):
             raise Hold("The managed Orca launch fell back to a terminal. Inspect the bound worktree.")
         worktree_id = self.attempt["worktree_id"]
@@ -745,8 +795,11 @@ class Queue:
                     and isinstance(ident, str) and project_worker.SESSION.fullmatch(ident)
                     and record is not None and record["status"] != "todo"):
                 event = record["history"][-1]
-                self.report(event, Path(self.attempt["worktree_path"]))
-                self.advance("running", session=ident, run_id=event["run_id"], native_instance=self.native_instance)
+                self.report(event, worktree)
+                if self.attempt.get("session", ident) != ident:
+                    raise Hold("The identified chat differs from the original managed session.")
+                if persist:
+                    self.advance("running", session=ident, run_id=event["run_id"], native_instance=self.native_instance)
                 return
         raise Hold("Orca launch was unconfirmed. Waiting for the exact structured chat and its Enki run.")
 
@@ -778,7 +831,7 @@ def command(args):
     try:
         queue = Queue(args.root)
         operation = args.queue_command
-        if operation in {"configure", "run"}:
+        if operation in {"configure", "run", "recover-claim"}:
             lock = tasks.safe_path(queue.common / "enki-beads-orca.sqlite3")
             with closing(sqlite3.connect(lock, timeout=30)) as connection:
                 # The state file checkpoints external effects while this separate lock is held.
@@ -788,7 +841,7 @@ def command(args):
                     output = queue.configure(args)
                 else:
                     queue.check_runtime()
-                    output = queue.run()
+                    output = queue.recover_claim(args) if operation == "recover-claim" else queue.run()
         else:
             queue.load()
             output = queue.progress()
@@ -812,10 +865,15 @@ def add_parser(subparsers):
         ("precheck", "Check whether a queue tick has actionable work."),
         ("run", "Reconcile a pending attempt or start one ready card."),
         ("status", "Show the binding's last result or active attempt."),
+        ("recover-claim", "Clear a held claim with independently verified non-submission."),
     ):
         child = commands.add_parser(operation, help=description)
         child.add_argument("--root", type=Path, default=Path("."), help="Primary Git checkout root.")
         child.set_defaults(func=command)
+        if operation == "recover-claim":
+            child.add_argument("--attempt", required=True)
+            child.add_argument("--confirm-not-submitted", action="store_true", required=True)
+            child.add_argument("--evidence", required=True)
         if operation == "configure":
             child.add_argument("--tracker", type=Path, required=True, help="Local Beads project root.")
             child.add_argument("--component", required=True, help="Slug used in the component label.")

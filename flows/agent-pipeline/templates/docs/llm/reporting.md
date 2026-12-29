@@ -28,6 +28,16 @@ events and producing a report.
 
 ## Record every invocation
 
+For runs initialized by `.enki/runtime.py`, use the trusted `runtime_path`
+returned by init. Its `prepare` records invoke before snapshot and `complete`
+audits before recording completion. Each replaces the matching manual
+operations below. Pass known `--thread-id`, `--turn-id`, `--model` and
+`--effort` to prepare. Leave unavailable fields absent. Requested settings
+belong in the invoke summary. Never submit the events twice. Bind the native operation to
+the returned invocation ID, retain it on interruption and check the audit
+before advancing. Report start, pause, resume, finish and publication remain
+Coordinator actions. See [ADR 0007](decisions/0007-coordinator.md).
+
 Use an event file or a structured JSON argument. The following values are
 examples; use the actual invocation IDs and canonical task names:
 
@@ -51,6 +61,11 @@ Never copy raw reasoning, full prompts, secrets or full tool logs into events.
 
 Journal and report writes MUST happen outside snapshot → role → audit intervals.
 They are Coordinator control actions, not permissions granted to role agents.
+
+Journal records use physical line boundaries. Unicode text separators
+inside a JSON string are part of the recorded text. In a sealed snapshot
+each child row must match the role and parent of its invocation. Row order
+alone does not establish a relationship.
 
 ## Pause, resume and interrupted work
 

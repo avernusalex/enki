@@ -12,6 +12,7 @@ import sys
 from argparse import Namespace
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from boundary_support import GO_POLICY, REPO_ROOT, git, write
@@ -354,3 +355,60 @@ def test_implicit_prepare_preserves_custom_flow_identity_and_executable_mode(
     assert installed.read_text() == "#!/bin/sh\nexit 0\n"
     assert stat.S_IMODE(installed.stat().st_mode) == 0o751, "Cached install changed template permissions"
     assert git(child, "check-ignore", executable) == executable
+
+
+def test_prepare_cached_candidate_restores_both_coordinator_helpers(project, approved_source, tmp_path):
+    assert_success(execute(project, "-m enki.cli", "install", project,
+                           "--source-dir", approved_source))
+    helpers = (".enki/runtime.py", ".enki/process_context.py")
+    for relative in helpers:
+        assert (project / relative).is_file(), f"Primary install is missing {relative}"
+    original = {relative: (project / relative).read_bytes() for relative in helpers}
+    approved_source.rename(tmp_path / "retired coordinator source")
+    child = new_worktree(project, "cached-coordinator")
+
+    assert_success(execute(child, "-m enki.cli", "worktree", "prepare"))
+    for relative in helpers:
+        assert (child / relative).read_bytes() == original[relative]
+        assert git(child, "check-ignore", relative) == relative
+    (child / helpers[0]).unlink()
+
+    assert_success(execute(child, "-m enki.cli", "worktree", "prepare"))
+    assert (child / helpers[0]).read_bytes() == original[helpers[0]]
+    assert (child / helpers[1]).read_bytes() == original[helpers[1]]
+    assert git(child, "status", "--porcelain", "--untracked-files=all") == ""
+
+
+def test_prepare_previous_release_archive_preserves_its_runtime_and_identity(project, approved_source):
+    revision = git(approved_source, "rev-parse", "HEAD")
+    git_dir = Path(git(project, "rev-parse", "--absolute-git-dir"))
+    archive = git_dir / "enki-worktree-source.zip"
+    template = Path("flows/agent-pipeline/templates")
+    legacy_members = [
+        "scripts/sync_agent_flow.py",
+        "src/enki/boundaries.py",
+        "src/enki/run_report.py",
+        "src/enki/tasks.py",
+        "src/enki/memory.py",
+        "src/enki/outbox.py",
+        "src/enki/worktree_source.py",
+    ]
+    identity = {"source": "enki", "repo_url": cli.ENKI_REPO_URL,
+                "ref": cli.DEFAULT_REF, "commit": revision, "flow": "agent-pipeline"}
+    with ZipFile(archive, "w") as saved:
+        saved.writestr("manifest.json", json.dumps({"version": 1, "identity": identity}))
+        for relative in legacy_members:
+            saved.write(approved_source / relative, relative)
+        for file in (approved_source / template).rglob("*"):
+            if file.is_file():
+                saved.write(file, file.relative_to(approved_source))
+    original_runtime = (approved_source / "src/enki/run_report.py").read_bytes()
+    child = new_worktree(project, "cached-previous-release")
+
+    assert_success(execute(child, "-m enki.cli", "worktree", "prepare"))
+
+    assert json.loads((child / ".enki/flow.lock").read_text())["commit"] == revision
+    assert (child / ".enki/run_report.py").read_bytes() == original_runtime
+    assert not (child / ".enki/runtime.py").exists()
+    assert not (child / ".enki/process_context.py").exists()
+    assert git(child, "status", "--porcelain", "--untracked-files=all") == ""

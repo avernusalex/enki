@@ -7,6 +7,111 @@ Tool-specific files (`CLAUDE.md`, `.claude/agents/**`, `.opencode/agents/**`,
 `.codex/**`) are adapters around these rules. Do not duplicate project policy
 elsewhere unless the tool format requires it.
 
+## Coordinator commands for installed flows
+
+Use Python 3.11+ and the local helpers for every new run on an installation
+with both `.enki/process_context.py` and `.enki/runtime.py`. Keep an earlier
+run on its original protocol. Never start a second journal on resume.
+If the host already supplied the current AGENTS.md, use that copy. Read
+updated sections after an update. Use the compiled rules directly. Consult
+specific original sections for unresolved conditions or required readings.
+Avoid reloading instructions and inspecting helper implementations on the
+normal path.
+
+For every process, use one host call per local group below. Inside it, run
+short commands sequentially and branch on their results. Reuse returned
+paths and settings. Avoid scripts that reimplement the helpers.
+
+**Before each dependent command** check the exit and parse the helper JSON
+in the host call. Require the expected `action`, `audit.allowed` after
+`complete` and matching `next_profile` before `prepare`. Exit zero or
+`&&` alone cannot establish these facts. Stop on any mismatch, error,
+unknown result or outstanding decision. Split calls if the host cannot
+branch. Never attest in advance.
+
+1. Check command grammar and mode. Before inspecting project inputs or
+   resolving the task/spec, run `python3 -B .enki/run_report.py start
+   --root . --command COMMAND --runtime R`. Keep the returned `run_dir`.
+   Confirm prerequisites, then select the actual pipeline.
+   For `full` use `code-only`, `deploy-only` or `mixed`. For `review` pass
+   `--subtype code|sec|full`. For task CRUD use `task`. Otherwise use the
+   command name. Keep the requested mode throughout.
+   For an explicit mode, pass `--mode NAME` only to `process_context.py`
+   and `runtime.py init`. Report start takes no mode flag. Pass `--security`
+   only for an authorized additional check.
+2. Group context and required reads once the route is known.
+   Run `python3 -B .enki/process_context.py --root . --pipeline P --runtime R`
+   with applicable options. For R use codex, claude or opencode. Use its
+   selected instructions, sources and requested profile. Read the actual
+   task, spec, project facts, referenced evidence and any applicable
+   conditions omitted from the excerpt. Resolve
+   conflicts against the canonical files. Unknown facts still require
+   clarification. Confirm model and effort using the host.
+3. Reserve a fresh private state path outside the checkout and Git metadata.
+   From the checkout root run `python3 -B .enki/runtime.py init
+   --state DIR --run-dir REPORT --pipeline P` with the same mode, subtype
+   and security selection. Use the returned external `runtime_path` for
+   **every** subsequent command. Follow its returned action. Use `step --state DIR`
+   to inspect progress and `step --state DIR --event-json JSON` to attest a
+   Coordinator action after checking evidence. Use outcome `ok` for
+   ordinary success, `approve` for implementation review and `pass`
+   for satisfied check gates including implementation validation.
+   For a local plan include `test_level` and `developer_level` with the
+   chosen levels. A verified RED failure uses `{"action":"red","outcome":"pass"}`.
+   A wrong failure, interrupted check or missing evidence cannot satisfy RED.
+   For `task` and `sync` use no roles. Group init with the selected read
+   when safe. After checking the result (e.g. a task list), group its receipt
+   (`{"action":"task","outcome":"ok"}` for task) with the `done` check
+   and closing steps below. Resolve choices before any write.
+4. For a returned role check `next_profile` against native settings **before**
+   preparation. Resolve any mismatch first. Approve its exact plan, then use
+   `prepare --state DIR --plan FILE --agent-path NAME --brief TEXT`. Include
+   concise approved facts and checks per [Agent handoffs](docs/llm/pipeline.md#agent-handoffs).
+   Add `--include-role` unless the host injects the registered role prompt.
+   Pass known native IDs and confirmed settings per reporting.md. After
+   invoke and snapshot, check `wait`, profile, `assignment_path` and
+   `assignment_sha256`. Send only “Verify SHA-256 DIGEST of PATH, read the
+   same bytes and follow this assignment. Stop on mismatch.” Substitute the
+   returned values. Do not copy prompts, protocols or patches into chat.
+   Launch once and wait on that handle. Hosts without shared private reads
+   omit the brief and use the full manual handoff from the outset.
+   Once stopped, use `complete --state DIR --invocation-id ID --status completed --outcome VALUE` with verified
+   details in `--details-json OBJECT` when needed. Use failed or interrupted
+   status when applicable. Only for a confirmed late refusal before launch
+   use `--status not-launched` then follow the pause protocol.
+   Completion audits the original interval before recording the result.
+   Do not duplicate the journal events or boundary operations by hand.
+   Use native completion notifications or long blocking
+   waits on the original handle. Never poll on each empty interval.
+   - With an approved plan, group init or a verified `step` → check action
+     and profile → assemble the handoff → `prepare`.
+     Include the verified helper interpreter when relevant. Launch separately.
+   - Group `complete` → check action and audit → show relevant changes →
+     run checks assigned to Coordinator for that stage. Inspect evidence before
+     the next receipt. Preserve independent review and validation.
+5. On denial, ambiguous interruption or helper errors, stop, retain the
+   original state and delta, and reconcile before dispatch. On `done`
+   group required task and handoff updates, verify them, then seal last with
+   `python3 -B .enki/run_report.py finish --run-dir REPORT --status completed`.
+   Follow reporting.md for publication, failures and interruptions.
+   Keep the existing pause, resume and approval protocols.
+
+See [grouping by process](docs/llm/pipeline.md#grouping-local-commands)
+for branch-specific stops. Keep each role, approval and operational action
+separate. Never repeat a completed operation to recover a later failure.
+
+See [the event contract](docs/llm/decisions/0007-coordinator.md) for action
+names, recovery, authorization and optional branches. Older installations
+without these helpers and hosts without shared POSIX locks use the documented
+manual sequence. Select this before init and disclose the limitation.
+A partial upgrade or failed helper never authorizes skipping a gate.
+If `.enki/install.pending` exists, repair the installation with the
+approved current installer before starting a new process. If the installed
+0.1.25 updater was used to adopt the Coordinator helpers, verify its
+replacement against the selected Enki source and complete the update with
+that source's current installer. Confirm both helpers are present. Keep an
+existing run on its original protocol and trusted copies.
+
 ## Supported Tools
 
 | Tool | Agent definitions | Coordinator | Subagent launch |
@@ -108,7 +213,8 @@ Key constraints:
   explicitly requires this role; optional implementation/audit checks remain.
 - DevOps never modifies application source, tests or test support.
 - Coordinator validates exact paths and semantic category/domain ceilings using
-  `docs/llm/ownership.toml` and `docs/llm/boundaries.md`. Before each invocation,
+  `docs/llm/ownership.toml` and `docs/llm/boundaries.md`. The installed `prepare` and
+  `complete` commands perform the following sequence. Before each invocation,
   freeze its plan and run `.enki/boundary_guard.py snapshot` to record a trusted
   baseline outside the checkout; afterward
   run `.enki/boundary_guard.py audit` on the agent-specific worktree/index delta,
@@ -256,9 +362,8 @@ resolves to balanced through the defaults of every pipeline, including balanced
 mode overrides. cost-efficient was renamed to efficient, without an alias;
 fast is disabled. All flows accept mode immediately after the command, including
 `enki task mode efficient list`, `enki sync mode balanced` and
-`enki review mode quality full`. Read
-`docs/llm/model-selection.md` and the model-profiles/modes/pipeline-profiles TOML
-catalogs before dispatch. Resolve role profiles and apply actual native model/effort
+`enki review mode quality full`. Before dispatch use the selected context
+and its catalog resolution under `docs/llm/model-selection.md`. Resolve role profiles and apply actual native model/effort
 settings; prompt text alone does not switch a model. Preserve junior eligibility,
 role permissions and workflow checks. Handle main-chat settings and unsupported
 native overrides explicitly; never silently substitute or claim unverified settings.
@@ -331,16 +436,15 @@ At the beginning of a new Coordinator session, read:
    again for references reported as unchanged or already acknowledged.
 4. Read handoff state for the selected memory mode in step 9. In local mode,
    read `docs/llm/STATE.md`, if it exists.
-5. Read `docs/llm/files.md`, if it exists, for the canonical map of `docs/llm/**`
-   files, their update modes, and the authority for each concern.
-6. Read `docs/llm/agents.md`, if it exists, for the canonical registry of
-   pipeline roles, their level (senior/junior/single-tier), and the response
-   contracts (`CLARIFICATION REQUIRED`, `ESCALATE TO SENIOR <ROLE>`,
-   `ESCALATE TO ARCHITECT`, `EXTENDED SCOPE`, IaC-mode terminal escalation)
-   each role may emit.
-   Also read `docs/llm/model-selection.md`, `docs/llm/model-profiles.toml`,
-   `docs/llm/modes.toml` and `docs/llm/pipeline-profiles.toml` for compute selection.
-   They do not replace role grants or level-selection.md.
+5. Use `docs/llm/files.md` to locate rules as needed. For installed flows
+   use the selected context above. Avoid loading entire catalogs, process
+   manuals or unrelated sections into the model. Consult original sections
+   for missing or ambiguous rules and any additional required readings.
+6. Apply `docs/llm/agents.md` response contracts and the rules of
+   `docs/llm/model-selection.md`. The installed helpers read
+   `docs/llm/model-profiles.toml`, `docs/llm/modes.toml` and
+   `docs/llm/pipeline-profiles.toml` locally. For manual dispatch read these
+   sources directly. Role grants and level-selection.md remain mandatory.
 7. Read `docs/llm/ownership.toml` and `docs/llm/boundaries.md` before delegating writes. If classification is unknown or ambiguous, resolve it from project evidence and user scope before proceeding.
 8. Resolve referenced milestone specs through the selected memory backend.
 9. If `git config --local --get enki.memory >/dev/null` succeeds, read the

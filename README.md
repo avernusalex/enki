@@ -2,7 +2,7 @@
 
 Enki is the canonical home for reusable agentic development flows.
 
-Current version: **0.1.25**.
+Current version: **0.1.26**.
 
 Reviewer receives the protocol for its assigned review, and implementation and
 test authors receive the resolved contract from Coordinator. Model and reasoning
@@ -16,6 +16,43 @@ for installation, mode overrides and native runtime checks.
 The first bundled flow is `agent-pipeline`: a multi-agent milestone workflow
 with synchronized role definitions for Claude Code, OpenCode, and Codex CLI.
 
+## Coordinator helpers
+
+New installations select instructions for the current process from the
+project's rules and model catalogs. To inspect the instructions for a planning
+run without starting it, use this command at the installed checkout root.
+
+```sh
+python3 -B .enki/process_context.py --root . --pipeline plan --runtime codex
+```
+
+The [local decision helper](flows/agent-pipeline/templates/docs/llm/decisions/0007-coordinator.md)
+groups invocation recording with boundary checks. It returns the next permitted
+action after each verified result. The host still launches agents and handles
+approvals, scheduling, messages and cancellation. Clients with a blocking
+callback can wait across empty intervals in one call. Native timeouts may
+still require a model turn. The guarded CLI needs a shared writable host
+temporary directory and POSIX file locks. Other hosts retain the documented
+manual checks. Existing chat commands and mode names are unchanged.
+
+On hosts with shared private files, `prepare --brief` assembles an
+[assignment](flows/agent-pipeline/templates/docs/llm/decisions/0007-coordinator.md#verified-assignments)
+for each delegated role. The Coordinator sends the path and SHA-256 with
+a verification instruction. Reviewers receive their protocol and the
+attributed changes. Hosts without shared access retain manual delivery.
+
+Across all processes the Coordinator groups short local commands in one
+host call up to the next decision. For example, after a role returns it
+can inspect the audit, show the changes and run an assigned check together.
+It evaluates the evidence before confirming the next step. Hosts that cannot
+stop a group on unexpected results use separate calls. See the
+[examples by process](flows/agent-pipeline/templates/docs/llm/pipeline.md#grouping-local-commands).
+
+See [synthetic workflow checks](evals/coordinator/README.md) for a fast local
+suite and a paired comparison on disposable projects. The
+[reliability checks](evals/coordinator/reliability-0.1.26.md) cover
+interrupted runs, installed upgrades and local resource usage.
+
 ## Enki in linked Git worktrees
 
 Use the current system-level Enki CLI to install Enki in the primary checkout
@@ -27,9 +64,14 @@ unavailable.
 Run `enki` or `enki worktree prepare` inside a linked checkout. Enki discovers the
 primary checkout through Git, initializes the flow from that snapshot and
 preserves Git exclusions. A prepared checkout can be opened repeatedly.
-Enki restores missing installed instructions and runtime files from the saved
-snapshot. If there is no
-saved source, update the primary checkout before trying again. An explicit
+Enki checks managed instructions and runtime files against their recorded
+SHA-256 digests and restores missing or damaged files from a matching snapshot.
+Older worktrees need that snapshot or an explicit source once to record digests.
+Project-owned content and tracked project context remain under project control.
+A different source identity or incompatible set of helpers requires
+an explicit source selection. A fresh worktree can still use a complete
+historical snapshot. If there is no saved source, update the primary checkout
+before trying again. An explicit
 source can still be selected with `enki worktree prepare TARGET --from PRIMARY
 --source-dir SOURCE`.
 
@@ -96,6 +138,46 @@ from that checkout. It writes `.enki/flow.lock` with the source commit and
 copies the standalone updater to `.enki/sync_agent_flow.py` in the target
 repository.
 
+### Upgrading from 0.1.25
+
+Upgrade the CLI before preparing linked worktrees with the new cache. The
+archive still uses format 1. Archives containing both Coordinator helpers
+require reader generation 2. A 0.1.25 reader cannot load the extended file
+list. The current reader also accepts original archives without a reader
+declaration.
+
+With an approved local Enki checkout in `SOURCE` and your Git project in
+`TARGET`, use the current installer directly.
+
+```sh
+python3 -B "$SOURCE/scripts/sync_agent_flow.py" "$TARGET" --source-dir "$SOURCE"
+```
+
+If you started the transition with the installed **0.1.25** standalone
+updater, it can replace its own file and exit successfully while leaving the
+two new helpers uninstalled. Keep the same source revision. Verify the
+replacement and complete a second pass before starting an agent.
+
+```sh
+cmp "$TARGET/.enki/sync_agent_flow.py" "$SOURCE/scripts/sync_agent_flow.py" &&
+  python3 -B "$TARGET/.enki/sync_agent_flow.py" "$TARGET" --source-dir "$SOURCE" &&
+  cmp "$TARGET/.enki/process_context.py" "$SOURCE/src/enki/process_context.py" &&
+  cmp "$TARGET/.enki/runtime.py" "$SOURCE/src/enki/runtime.py"
+```
+
+If comparison fails, inspect the selected source and use the current
+installer directly. After an interrupted publication, repair the primary
+checkout from that source before preparing any dependent worktree. Finish
+an already running process with its original frozen helpers.
+
+Maintainers regenerate the portable updater from the package sources with
+`PYTHONPATH=src python3 -B -m enki.standalone --write`. Run the same command
+with `--check` to verify its contents and the process definitions against
+the role catalogs. Keep both checks in the release workflow when changing
+the matrix renderer or installed helpers.
+
+### Standalone installation
+
 From an existing Enki checkout without installing the CLI:
 
 ```bash
@@ -129,7 +211,8 @@ enki install --dry-run
 
 By default the script installs `flows/agent-pipeline/templates` into the target
 repository and creates a backup copy of any overwritten file under
-`.enki/backups/<timestamp>/`.
+an operation-specific directory under `.enki/backups/`. Two updates in the
+same second keep separate backup copies.
 
 Install and update also add Enki-managed paths to the target repository's local
 `.git/info/exclude`, so agent definitions and `.enki/` support files remain
@@ -391,6 +474,11 @@ also retry pending writes. `enki memory queue` shows conflicts with their
 original payload. `enki memory discard OPERATION` retains a rejected write
 and its dependent edits in the journal and allows a fresh write based on the
 server version. Queue records remain bound to the URL and project at enqueue.
+Repeating an export behind an unresolved conflict on the same document
+reports the conflict. Inspect the blocking operation before retrying.
+Confirmed task aliases remain usable from the offline cache even when a
+merge leaves the task version unchanged. An import from a prepared linked
+worktree uses the shared local task store and its parent milestones.
 
 ### Read project memory at the right depth
 
@@ -754,6 +842,22 @@ that worktree when it has paused. If a launch reply was lost, verify which
 agent exists before acting. Enki keeps the reservation while its identity is
 uncertain. To explicitly requeue a resolved card, reopen it, clear its assignee
 and confirm that it still meets the `agent-ready` card contract.
+
+If an assignment is stuck in `claim`, use `status` to identify the current
+`attempt_token`. For a lost response **after** assignment, use the normal
+`run` path to reconcile the owned card. Only the binding operator who has
+independently verified that the request was never submitted and no operation
+is outstanding can clear an interrupted reservation locally.
+
+```sh
+enki beads-orca recover-claim --root "$ROOT" --attempt "$TOKEN" \
+  --confirm-not-submitted --evidence "$REFERENCE"
+```
+
+Supply a nonempty reference to that evidence, without secrets. An empty
+queue or a timeout is insufficient. The command checks the current binding
+and ownership under the queue lock and records the recovery locally. It
+does not issue a new claim. The next normal pass can select work again.
 
 ## Compute modes
 

@@ -8,10 +8,8 @@ from pathlib import Path
 import re
 import shlex
 import sqlite3
-import stat
 import subprocess
 import sys
-import tempfile
 from contextlib import closing
 
 if __package__:
@@ -128,86 +126,9 @@ def worker_instructions(goal, contract):
     )
 
 
-def git_bytes(worktree, *args, data=None, stream=None, env=None):
-    result = subprocess.run(
-        ["git", "-C", str(worktree), *args], input=data, stdin=stream, capture_output=True, env=env, check=False,
-    )
-    if result.returncode:
-        raise ValueError(result.stderr.decode(errors="replace").strip() or f"Git {args[0]} failed.")
-    return result.stdout
-
-
-def snapshot(worktree, *, write_objects=False, baseline=None):
-    paths = git_bytes(worktree, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-    staged = git_bytes(worktree, "ls-files", "-z", "--stage")
-    gitlinks = {}
-    for entry in staged.split(b"\0"):
-        if entry.startswith(b"160000 "):
-            header, raw = entry.split(b"\t", 1)
-            _, oid, stage = header.split()
-            if stage != b"0":
-                raise ValueError(f"Unmerged submodule: {os.fsdecode(raw)}")
-            gitlinks[raw] = oid.decode()
-    records, objects = {}, {}
-    for raw_path in set(paths.split(b"\0")) - {b""}:
-        relative = os.fsdecode(raw_path)
-        path_key = raw_path.hex()
-        if Path(relative).parts[0] == ".enki":
-            continue
-        path = worktree / relative
-        parent = tasks.safe_path(path.parent)
-        if not parent.is_relative_to(worktree):
-            raise ValueError("Candidate path leaves its worker checkout.")
-        try:
-            attributes = path.lstat()
-        except FileNotFoundError:
-            continue
-        if stat.S_ISDIR(attributes.st_mode):
-            if raw_path in gitlinks:
-                # A tracked Git submodule may be present but uninitialized.
-                git_dir = path / ".git"
-                revision = memory.git(path, "rev-parse", "HEAD") if git_dir.exists() else gitlinks[raw_path]
-                records[path_key] = ["160000", revision]
-            continue
-        if stat.S_ISLNK(attributes.st_mode):
-            target = os.fsencode(os.readlink(path))
-            records[path_key] = ["120000", hashlib.sha256(target).hexdigest()]
-            if write_objects and records[path_key] != baseline.get(path_key):
-                objects[path_key] = git_bytes(worktree, "hash-object", "-w", "--stdin", data=target).decode().strip()
-        elif stat.S_ISREG(attributes.st_mode):
-            mode = "100755" if attributes.st_mode & stat.S_IXUSR else "100644"
-            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
-                records[path_key] = [mode, hashlib.file_digest(stream, "sha256").hexdigest()]
-                if write_objects and records[path_key] != baseline.get(path_key):
-                    stream.seek(0)
-                    objects[path_key] = git_bytes(worktree, "hash-object", "-w", "--stdin", stream=stream).decode().strip()
-        else:
-            raise ValueError(f"Unsupported candidate path: {relative}")
-    return records, objects
-
-
-def candidate_tree(worktree, baseline, base):
-    if memory.git(worktree, "rev-parse", "HEAD") != base:
-        raise ValueError("The worker HEAD changed from its authorized base.")
-    files, objects = snapshot(worktree, write_objects=True, baseline=baseline)
-    delta = [name for name in sorted(files.keys() | baseline.keys()) if files.get(name) != baseline.get(name)]
-    if any((files.get(name) or [""])[0] == "160000" or (baseline.get(name) or [""])[0] == "160000"
-           for name in delta):
-        raise ValueError("The worktree changed a submodule.")
-    with tempfile.TemporaryDirectory(prefix="enki-project-index-") as directory:
-        env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
-        git_bytes(worktree, "read-tree", base, env=env)
-        if delta:
-            # Removals precede additions so file-to-directory changes also replay.
-            names = [name for name in delta if name not in files]
-            names.extend(name for name in delta if name in files)
-            rows = []
-            for name in names:
-                mode, oid = (files[name][0], objects[name]) if name in files else ("0", "0" * len(base))
-                rows.append(f"{mode} {oid}\t".encode() + bytes.fromhex(name) + b"\0")
-            git_bytes(worktree, "update-index", "-z", "--index-info", data=b"".join(rows), env=env)
-        tree = git_bytes(worktree, "write-tree", env=env).decode().strip()
-    return tree
+git_bytes = run_report.application_git
+snapshot = run_report.application_snapshot
+candidate_tree = run_report.application_candidate_tree
 
 
 def save_candidate(queue, worktree, report):

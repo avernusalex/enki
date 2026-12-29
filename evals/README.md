@@ -5,6 +5,12 @@ Development-only evaluation data for Enki agent roles.
 This directory is intentionally **not** part of `flows/*/templates`, so it is
 not installed into target repositories by `enki install` or `enki update`.
 
+## Coordinator behavior
+
+[Small synthetic projects](coordinator/README.md) cover workflow order,
+boundary checks, waits and missing counters. Run the offline suite on each
+change and use paired live sessions to measure actual model behavior.
+
 ## Portability checks
 
 Apply the [development rules](../docs/architecture/development.md) to each

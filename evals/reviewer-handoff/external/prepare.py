@@ -3,9 +3,9 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
-import shlex
 import shutil
 import subprocess
 from urllib.parse import quote, urlsplit
@@ -42,18 +42,23 @@ def fetch(url):
 
 
 def diff_paths(diff):
+    result = subprocess.run(
+        ['git', 'apply', '--no-index', '--numstat', '-z'],
+        input=diff.encode('utf-8'), capture_output=True,
+    )
+    if result.returncode:
+        raise ValueError(f'Unsupported Git patch: {result.stderr.decode(errors="replace").strip()}')
     paths = []
-    for line in diff.splitlines():
-        if line.startswith('diff --git '):
-            fields = shlex.split(line)
-            if len(fields) != 4 or not fields[3].startswith('b/'):
-                raise ValueError(f'Unsupported diff header: {line}')
-            name = fields[3][2:]
-            parts = Path(name).parts
-            if not parts or name.startswith('/') or '..' in parts:
-                raise ValueError(f'Unsafe diff path: {name}')
-            if Path(name).name not in CONTROL_NAMES and not CONTROL_DIRS.intersection(parts):
-                paths.append(name)
+    for record in result.stdout.split(b'\0')[:-1]:
+        fields = record.split(b'\t', 2)
+        if len(fields) != 3:
+            raise ValueError('Malformed Git path record')
+        name = os.fsdecode(fields[2])
+        parts = name.split('/')
+        if not name or any(part in ('', '.', '..') for part in parts):
+            raise ValueError(f'Unsafe diff path: {name}')
+        if Path(name).name not in CONTROL_NAMES and not CONTROL_DIRS.intersection(parts):
+            paths.append(name)
     if not paths:
         raise ValueError('No reviewable paths')
     return list(dict.fromkeys(paths))

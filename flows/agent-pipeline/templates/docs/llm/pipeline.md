@@ -10,6 +10,27 @@
 
 Pipeline и роли — **те же**. Различия только в инструмент-специфичном API. Файлы агентов — в `.claude/agents/`, `.opencode/agents/` и `.codex/agents/` с одинаковым телом system prompt'а.
 
+## Grouping local commands
+
+Apply the [Coordinator instructions](../../AGENTS.md#coordinator-commands-for-installed-flows)
+to all routes. Group only adjacent local work already authorized for the
+current action. A group runs sequentially in one host call when supported.
+Return the relevant evidence at each decision. Keep commands, working
+directories, exit codes, source identity and required assertions available.
+
+| Route | Local work to group | Where to stop |
+|---|---|---|
+| `task`, `sync` | After resolving memory, initialize and read the selected records. After verifying the result, record the action and check for `done`. | Resolve selection and permissions before any change. Verify persistence or queued status. Never replay a write to finish reporting. |
+| `plan`, `audit` | Assemble verified inputs with preparation. After completion inspect the audit and returned plan or documentation together. | Check scope, unresolved questions and any required Architect or authorized security branch before saving the result. |
+| `review code/sec/full` | Gather inventory and source identity together. Collect read-only evidence after each audit. For full, assemble the check list and coverage inputs together. | Preserve separate reviewers, Validator and coverage when required. Assess completeness independently of findings. |
+| `fix`, `code`, `full` application phase | Group the authorized plan receipt with first preparation when possible. On return inspect the audited changes with the checks for that stage. Prepare review materials with the next verified transition. | Verify the specific RED failure before implementation. Check targeted evidence before independent review. Account for final checks on the reviewed state with the assigned verifier. |
+| `full` deployment phase, `iac` | Gather applicable operations rules and target facts together. Compare the approved source, artifact and target with the proposed operation together. | Preserve phase boundaries in mixed, disposable IaC checks, review, validation and required risk approvals. Never include a real operation in a local group. |
+
+An interrupted group can leave earlier commands complete. Reconcile the
+original journal, runtime state and actual effects before continuing. For
+example, if report sealing fails after the handoff was saved, verify that
+handoff and retry only the outstanding report action.
+
 ## Ожидание агентов и проверок
 
 Coordinator ждёт завершения агента по нативному уведомлению или через
@@ -26,6 +47,18 @@ handle, продолжает ожидание того же запуска с д
 Исполнитель возвращает команду, фактический код выхода, итог проверок, путь к
 полному логу и при сбое — релевантную выдержку. Если процесс прерван или итог
 неизвестен, сообщает это явно.
+
+Если клиент предоставляет блокирующий callback, адаптер вызывает
+`runtime.wait_for(handle, receive, deadline)`. Вызов `receive` получает тот же
+handle и оставшееся время до абсолютного монотонного срока. Только пустое
+событие `{"status":"pending"}` продолжает ожидание внутри вызова. Сообщение,
+отмена, результат и ошибка сразу возвращают управление клиенту. Статус
+`unknown` по истечении срока требует проверки исходной операции.
+
+Если у клиента только нативные инструменты, используйте уведомления или
+самое длинное прерываемое ожидание в пределах остатка времени. Если после
+каждого тайм-аута клиент возвращает управление модели, укажите ограничение в
+отчёте. Не запускайте отдельный процесс для опроса клиента.
 
 ---
 
@@ -552,6 +585,11 @@ without granting incident-response or real-infrastructure mutation authority.
 
 ## Обязательный gate каждой invocation
 
+Локальные команды `prepare` и `complete` из [ADR 0007](decisions/0007-coordinator.md)
+выполняют регистрацию и проверки границ в указанном ниже порядке. Используйте
+их из доверенной копии, сохранённой при `init`. Повторно выполнять ручные
+команды для того же вызова не нужно. Решение о допуске остаётся за Coordinator.
+
 Planner готовит конкретный allowed-list: path, category, domain, assigned role,
 включая новые/удаляемые пути и оба конца rename. Coordinator формирует отдельный
 JSON-план для каждой роли/активной фазы по boundaries.md. План не может расширить
@@ -599,6 +637,22 @@ Coordinator:
 
 ## Agent handoffs
 
+Use [verified assignments](decisions/0007-coordinator.md#verified-assignments)
+for every delegated role when the host and agent share private files. In
+`prepare --brief TEXT` supply just the approved facts below that the runtime
+cannot derive. Give exact references to existing material when appropriate.
+Keep secrets and raw logs out of command arguments. Let the runtime supply
+the role when requested, exact guard scope, source identity, review protocol,
+round and captured changes. Do not read these solely to relay them. Include
+actual outcomes and any prior findings and responses in the brief.
+
+Send the selected role only the verification instruction, path and SHA-256
+returned by prepare. The agent verifies the bytes before use and checks
+referenced evidence the same way. Stop on unreadable files, mismatches or
+conflicts. An assignment never grants a host capability or approval. Keep the
+manual handoff with all the same inputs on hosts without shared file access.
+Never switch delivery to bypass a failed check.
+
 Coordinator passes only the technical context needed for the invocation.
 Before assigning a Developer or Test-writer (including junior and IaC roles)
 or an implementation Reviewer, resolve one acceptance contract. Supply the
@@ -640,6 +694,8 @@ supporting evidence. Use the ordinary project handoff for standalone review.
 |-------|----------|
 | Planner | Resolved contract, selected pipeline type, relevant paths and applicable project ops rules. |
 | Architect | план + конкретный пункт эскалации |
+| Auditor | Approved audit scope, project evidence, unanswered questions and exact authorized documentation paths. |
+| Security Reviewer | Approved scope, exclusions, source identity, permitted probes and external scratch limits under the security review rules. |
 | Test-writer (senior) | Resolved contract and approved plan, classified test/test_support paths, relevant source and existing test setup, `Test-writer level: senior` and reason. |
 | Test-writer-Junior | Resolved contract and approved plan, exact permitted test paths and neighboring tests, `Test-writer level: junior` and reason. |
 | Developer (senior) | Resolved contract and approved plan, applicable tests and verification plan, classified application/build paths, `Developer level: senior` and reason. For dependency preparation, pass the approved dependency plan and readiness checks. |

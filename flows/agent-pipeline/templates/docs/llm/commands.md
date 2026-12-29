@@ -42,6 +42,13 @@ enki <command> [mode <name>] <prompt>
 
 ## Coordinator dispatch
 
+Use the installed process context and local actions in AGENTS.md. Keep the
+chat command as the report identity even when its pipeline name differs.
+Validate grammar and mode before report start. Start the report before
+resolving a selected task or spec. Initialize the route once the prerequisites
+and any user choices are known. Refer to [ADR 0007](decisions/0007-coordinator.md)
+for the receipt fields. Terminal installation and memory tools stay independent.
+
 1. The message does not start with `enki ` → ordinary conversation; explicit
    command grammar is not active. For an actionable request to correct a local
    defect, use the `fix` suitability rules below. Questions and discussions do

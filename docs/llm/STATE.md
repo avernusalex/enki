@@ -4,15 +4,23 @@ This file is the Coordinator handoff log. Keep it factual and short.
 
 ## Current Status
 
+- Release version: `0.1.26`.
 - Follow the [Enki development and experiment rules](../architecture/development.md)
-  for language, environment and runtime independence. Keep the workflow compiler,
-  role handoff and requirements traceability experiments outside 0.1.25.
-
-- Release version: `0.1.25`.
-- The 0.1.24 working tree based on `4711f80` is the comparison baseline.
-  Keep Adaptive Testing and Requirements Intelligence out of the shipped flow.
+  for language, environment and runtime independence. Keep Adaptive Testing
+  and Requirements Intelligence outside the shipped flow.
 - Pending clarification: none.
-- The 0.1.22 queue release passed 694 tests and closed three cards across two repositories on macOS with Orca 1.4.304 and Beads 1.3.2.
+
+## 0.1.26 release
+
+Milestones 07–09 cover the local Coordinator, reliability fixes and verified
+assignments for all 14 roles. See the [changelog](../../CHANGELOG.md#0126)
+and [upgrade instructions](../../README.md#upgrading-from-0125) before
+updating older installations. Finish active runs with their original helpers.
+
+The [synthetic workflow checks](../../evals/coordinator/README.md) cover
+13 routes. The [handoff measurements](../../evals/coordinator/role-handoffs-0.1.26.md)
+compare two 0.1.26 builds. Estimated Coordinator cost fell in `fix` and rose
+across the full sample. Host limitations and follow-up checks are in TD-018.
 
 ## 0.1.25 local telemetry export
 

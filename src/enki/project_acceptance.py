@@ -105,10 +105,12 @@ def verification(root, goal, heads):
         raise ValueError("The goal verifier changed after confirmation.")
     with tempfile.TemporaryDirectory(prefix="enki-project-accept-") as directory:
         location = Path(directory)
+        components = location / "components"
+        components.mkdir()
         worktrees = {}
         for name, sha in heads.items():
             repo = Path(goal["projects"][name]["repo"])
-            target = location / name
+            target = components / name
             git(repo, "clone", "--quiet", "--shared", "--no-checkout", "--", str(repo), str(target))
             git(target, "checkout", "--quiet", "--detach", sha)
             worktrees[name] = str(target)

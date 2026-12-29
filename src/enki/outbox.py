@@ -123,13 +123,26 @@ class Outbox:
         key: str | None = None,
         *,
         after: tuple[str, ...] = (),
+        reuse_unresolved: bool = False,
     ) -> str:
         """Commit an immutable envelope and preceding same-target prerequisite keys."""
+        if reuse_unresolved and (key is not None or after):
+            raise ValueError("Unresolved operations may only be reused without explicit dependencies or key.")
         if key is None:
             key = str(uuid4())
         data = _encode(payload)
         dependencies = set(after)
         with self._connect() as db:
+            if reuse_unresolved:
+                db.execute("BEGIN IMMEDIATE")
+                previous = db.execute(
+                    """SELECT key FROM operation WHERE url=? AND project=? AND resource=?
+                       AND operation=? AND payload=? AND state IN ('queued','conflict','failed')
+                       ORDER BY seq LIMIT 1""",
+                    (*self.scope, resource, operation, data),
+                ).fetchone()
+                if previous is not None:
+                    return previous["key"]
             created = db.execute(
                 """INSERT INTO operation (url, project, key, resource, operation, payload)
                    VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (url, project, key) DO NOTHING""",
@@ -181,6 +194,18 @@ class Outbox:
         if row is None:
             raise KeyError(key)
         return _envelope(row)
+
+    def resource_blocker(self, key: str) -> dict | None:
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT earlier.state, earlier.error FROM operation AS pending
+                   JOIN operation AS earlier ON earlier.url=pending.url AND earlier.project=pending.project
+                     AND earlier.resource=pending.resource AND earlier.seq<pending.seq
+                   WHERE pending.url=? AND pending.project=? AND pending.key=? AND pending.state='queued'
+                     AND earlier.state IN ('conflict','failed') ORDER BY earlier.seq LIMIT 1""",
+                (*self.scope, key),
+            ).fetchone()
+        return dict(row) if row is not None else None
 
     def queued(self) -> list[dict]:
         """Return pending envelopes in sequence order, including blocked descendants."""
